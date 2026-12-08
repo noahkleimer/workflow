@@ -217,9 +217,28 @@ public final class Cosmetics {
 				p.py = 0.3f + 8f * (float) Math.cos(th1);
 				p.pz = 2.1f + 8f * (float) Math.sin(th1);
 			}
-		} else if (tag.equals("wr") || tag.equals("wl")) {
+		} else if (tag.startsWith("wr") || tag.startsWith("wl")) {
 			float a = 0.30f + 0.20f * (float) Math.sin(t * 2.6f) + limb * 0.25f + (sneak ? 0.3f : 0f);
-			p.ry = tag.equals("wr") ? a : -a;
+			p.ry = tag.startsWith("wr") ? a : -a;
+			if (tag.length() == 3) { // Feder-Welle
+				int idx = tag.charAt(2) >= 'p' ? tag.charAt(2) - 'p' : tag.charAt(2) - 'a';
+				p.rz = p.baseRz + (float) Math.sin(t * 2.6f - idx * 0.35f) * 0.045f * (tag.charAt(0) == 'w' && tag.charAt(1) == 'r' ? 1f : -1f);
+			}
+		} else if (tag.length() == 3 && tag.charAt(0) == 't') {
+			int idx = tag.charAt(2) - '0';
+			float y = 7.5f, z = -3.2f, len = 1.7f;
+			for (int j = 0; j <= idx; j++) {
+				float th = 0.0f + limb * 0.5f + (sneak ? 0.15f : 0f)
+						+ (float) Math.sin(t * 2.2f + (tag.charAt(1) == 'A' ? 0f : 1.1f) - j * 0.5f) * (0.05f + 0.03f * j);
+				if (j == idx) {
+					p.py = y;
+					p.pz = z;
+					p.rx = th;
+					return;
+				}
+				y += len * (float) Math.cos(th);
+				z += len * (float) Math.sin(th);
+			}
 		} else if (tag.length() == 4 && tag.charAt(0) == 'q') {
 			int side = tag.charAt(1) == 'A' ? -1 : 1;
 			int strand = tag.charAt(2) - '0';
@@ -257,23 +276,56 @@ public final class Cosmetics {
 		b.boxAt("cB", 0, 8.3f, 2.1f, -5, 0, 0, 10, 8.1f, 0.6f);
 	}
 
+	private static int shade(int c, float k) {
+		int r = Math.min(255, (int) (((c >> 16) & 255) * k));
+		int g = Math.min(255, (int) (((c >> 8) & 255) * k));
+		int bl = Math.min(255, (int) ((c & 255) * k));
+		return (r << 16) | (g << 8) | bl;
+	}
+
 	private static void bladeWings(PieceBuilder b, int[] cols, int glowFrom, int bladeColor) {
-		float[] len = {21, 20, 18, 16, 14, 11.5f, 9};
+		final float[] len = {24, 23, 21.5f, 19.5f, 17.5f, 15.5f, 13.5f, 11.5f, 9.5f};
+		final int n = len.length;
 		for (int side = -1; side <= 1; side += 2) {
-			String tag = side < 0 ? "wr" : "wl";
-			float px = side * 1.2f, py = 1f, pz = 2.8f;
-			for (int i = 0; i < len.length; i++) {
-				float phi = 0.40f - i * 0.22f;
-				b.color(cols[Math.min(i, cols.length - 1)]).glow(i >= glowFrom);
-				b.boxRot(tag, px, py, pz, 0, 0, -side * phi, side < 0 ? -len[i] : 0f, -0.5f, -0.3f,
-						len[i], 1.9f - i * 0.12f, 0.6f);
+			final String tag = side < 0 ? "wr" : "wl";
+			final float px = side * 1.2f, py = 1f, pz = 2.8f;
+			// Sekundärfedern (Coverts) hinten, dunkel mit leuchtender Kante
+			for (int i = 0; i < 6; i++) {
+				float l = 14f - i * 1.7f, phi = 0.60f - i * 0.27f;
+				b.color(shade(cols[Math.min(i / 2 + 1, cols.length - 1)], 0.55f)).glow(false);
+				b.boxRot(tag + (char) ('p' + i), px, py, pz, 0, 0, -side * phi, side < 0 ? -l : 0f, -0.2f, 0.35f,
+						l, 1.5f - i * 0.08f, 0.5f);
+				b.color(cols[Math.min(i / 2 + 2, cols.length - 1)]).glow(true);
+				b.boxRot(tag + (char) ('p' + i), px, py, pz, 0, 0, -side * phi, side < 0 ? -l : 0f, -0.2f, 0.8f,
+						l, 0.25f, 0.15f);
 			}
-			b.color(0x1C2030).glow(false);
-			b.boxRot(tag, px, py, pz, 0, 0, -side * 0.45f, side < 0 ? -19f : 0f, -1.0f, -0.5f, 19f, 1.3f, 1f);
-			for (int i = 0; i < 4; i++) {
-				float x = side * (3f + 4.5f * i) - 0.45f;
-				b.boxRot(tag, px, py, pz, 0, 0, -side * 0.45f, x, -2.8f, -0.35f, 0.9f, 1.9f, 0.7f);
+			// Primärfedern: Farbverlauf, überlappend, leuchtende Spitzen
+			for (int i = 0; i < n; i++) {
+				float phi = 0.78f - i * 0.205f;
+				float h = 2.1f - i * 0.1f;
+				float zOff = -0.3f + (i % 2) * 0.3f;
+				int c = cols[Math.min(i * (cols.length - 1) / (n - 1), cols.length - 1)];
+				b.color(c).glow(i >= glowFrom + 2);
+				b.boxRot(tag + (char) ('a' + i), px, py, pz, 0, 0, -side * phi, side < 0 ? -len[i] : 0f, -0.5f, zOff,
+						len[i], h, 0.55f);
+				// Klingenspitze
+				b.color(cols[cols.length - 1]).glow(true);
+				b.boxRot(tag + (char) ('a' + i), px, py, pz, 0, 0, -side * phi, side < 0 ? -len[i] - 1.6f : len[i] - 0.4f,
+						-0.2f, zOff + 0.05f, 2.0f, h * 0.35f, 0.5f);
 			}
+			// Knochen: Oberarm + Unterarm mit Gelenk
+			b.color(0x15182A).glow(false);
+			b.boxRot(tag, px, py, pz, 0, 0, -side * 0.62f, side < 0 ? -9f : 0f, -1.0f, -0.6f, 9f, 1.7f, 1.2f);
+			b.boxRot(tag, px, py, pz, 0, 0, -side * 0.12f, side < 0 ? -22f : 0f, -1.9f, -0.5f, 22f, 1.2f, 1.0f);
+			for (int i = 0; i < 5; i++) {
+				float x = side * (4f + 4.2f * i) - 0.4f;
+				b.boxRot(tag, px, py, pz, 0, 0, -side * 0.12f, x, -4.4f + i * 0.35f, -0.35f, 0.8f, 2.6f - i * 0.25f, 0.7f);
+			}
+			// Gelenk-Kugel und leuchtender Kern an der Schulter
+			b.color(bladeColor).glow(true);
+			b.cube(tag, side * 1.4f, 2.0f, 2.8f, 2.0f, PI / 4f);
+			b.cube(tag, side * 1.4f, 2.0f, 3.3f, 1.2f, 0f);
+			b.glow(false);
 		}
 		// hängende Ketten mit leuchtender Klinge am Ende
 		for (int side = -1; side <= 1; side += 2) {
@@ -292,28 +344,56 @@ public final class Cosmetics {
 		}
 	}
 
+	/** Eine Kettenschlinge: Ring (hell) mit dunklem Loch, abwechselnd frontal und kantig, entlang der Diagonale gerollt. */
+	private static void link(PieceBuilder b, String tag, float cx, float cy, float cz, float roll, boolean face, int col) {
+		if (face) {
+			b.color(col).boxRot(tag, cx, cy, cz, 0, 0, roll, -0.95f, -0.5f, -0.2f, 1.9f, 1.0f, 0.4f);
+			b.color(0x0B0D18).boxRot(tag, cx, cy, cz, 0, 0, roll, -0.4f, -0.2f, -0.24f, 0.8f, 0.4f, 0.48f);
+		} else {
+			b.color(shade(col, 0.75f)).boxRot(tag, cx, cy, cz, 0, 0, roll, -0.9f, -0.2f, -0.5f, 1.8f, 0.4f, 1.0f);
+		}
+	}
+
 	private static void bindingChains(PieceBuilder b) {
-		for (int dir = -1; dir <= 1; dir += 2) {
-			for (int i = 0; i < 10; i++) {
-				float u = i / 9f;
-				b.color(i % 2 == 0 ? 0xC9D1E6 : 0x8A93AD);
-				b.cube("k", dir * (-3.4f + 6.8f * u), 0.4f + 10.5f * u, dir > 0 ? -2.5f : -2.65f, 1.0f,
-						(i % 2 == 0) ? 0f : PI / 4f);
+		final int links = 14;
+		for (int side = 0; side < 2; side++) { // 0 = Brust, 1 = Rücken
+			float z = side == 0 ? -2.45f : 2.45f;
+			for (int dir = -1; dir <= 1; dir += 2) {
+				float x0 = dir * -3.6f, y0 = -0.2f, x1 = dir * 3.6f, y1 = 11.2f;
+				float roll = (float) Math.atan2(y1 - y0, x1 - x0);
+				for (int i = 0; i < links; i++) {
+					float u = i / (links - 1f);
+					float sag = (float) Math.sin(u * PI) * 0.35f * (side == 0 ? -1f : 1f); // leichte Wölbung nach außen
+					link(b, "k", x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, z + sag, roll, i % 2 == 0,
+							(dir > 0) ? 0xD6DDF0 : 0xB9C2DC);
+				}
 			}
 		}
-		b.color(0x1C2030);
-		b.box("lock", -1.2f, 4.2f, -3.1f, 2.4f, 2.4f, 0.7f);
+		// Schloss vorn
+		b.color(0x15182A).box("lock", -1.7f, 3.9f, -3.0f, 3.4f, 3.4f, 0.8f);
+		b.color(0x8A93AD);
+		b.box("lock", -2.0f, 3.6f, -3.1f, 0.7f, 0.7f, 0.9f);
+		b.box("lock", 1.3f, 3.6f, -3.1f, 0.7f, 0.7f, 0.9f);
+		b.box("lock", -2.0f, 6.7f, -3.1f, 0.7f, 0.7f, 0.9f);
+		b.box("lock", 1.3f, 6.7f, -3.1f, 0.7f, 0.7f, 0.9f);
 		b.color(0x6FD8FF).glow(true);
-		b.cube("lock", 0f, 5.4f, -3.55f, 1.0f, PI / 4f);
+		b.cube("lock", 0f, 5.6f, -3.6f, 1.5f, PI / 4f);
+		b.cube("lock", 0f, 5.6f, -3.7f, 0.8f, 0f);
 		b.glow(false);
-		// Rückseite: gleiche Ketten gespiegelt
-		for (int dir = -1; dir <= 1; dir += 2) {
-			for (int i = 0; i < 10; i++) {
-				float u = i / 9f;
-				b.color(i % 2 == 0 ? 0xC9D1E6 : 0x8A93AD);
-				b.cube("k", dir * (-3.4f + 6.8f * u), 0.4f + 10.5f * u, dir > 0 ? 2.5f : 2.65f, 1.0f,
-						(i % 2 == 0) ? 0f : PI / 4f);
+		// Schloss hinten (kleiner)
+		b.color(0x15182A).box("lock", -1.2f, 4.4f, 2.5f, 2.4f, 2.4f, 0.6f);
+		b.color(0x6FD8FF).glow(true).cube("lock", 0f, 5.6f, 3.2f, 1.0f, PI / 4f);
+		b.glow(false);
+		// hängende Kettenenden vorn mit Klingenanhänger
+		for (int s = -1; s <= 1; s += 2) {
+			for (int i = 0; i < 6; i++) {
+				b.color(i % 2 == 0 ? 0xD6DDF0 : 0x9AA3BD);
+				if (i % 2 == 0) b.boxRot("t" + (s < 0 ? 'A' : 'B') + i, s * 1.4f, 7.5f, -3.2f, 0, 0, 0, -0.45f, 0, -0.2f, 0.9f, 1.7f, 0.4f);
+				else b.boxRot("t" + (s < 0 ? 'A' : 'B') + i, s * 1.4f, 7.5f, -3.2f, 0, 0, 0, -0.2f, 0, -0.45f, 0.4f, 1.7f, 0.9f);
 			}
+			b.color(0x6FD8FF).glow(true);
+			b.boxRot("t" + (s < 0 ? 'A' : 'B') + 6, s * 1.4f, 7.5f, -3.2f, 0, 0, 0.78f, -0.5f, 0, -0.3f, 1f, 2.4f, 0.6f);
+			b.glow(false);
 		}
 	}
 

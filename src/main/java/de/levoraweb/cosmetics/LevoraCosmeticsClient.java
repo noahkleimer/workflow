@@ -15,7 +15,11 @@ public class LevoraCosmeticsClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		Config.load();
+		try {
+			Config.load();
+		} catch (Throwable e) {
+			System.err.println("[LevoraCosmetics] Config-Fehler: " + e);
+		}
 
 		Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, "main");
 		KeyMapping.Category category;
@@ -30,6 +34,22 @@ public class LevoraCosmeticsClient implements ClientModInitializer {
 				new KeyMapping("key.levoracosmetics.emotes", InputConstants.KEY_B, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			try {
+				tick(client, menuKey, emoteKey);
+			} catch (Throwable e) {
+				if (!tickFailed) {
+					tickFailed = true;
+					System.err.println("[LevoraCosmetics] Fehler im Tick: " + e);
+					e.printStackTrace();
+				}
+			}
+		});
+	}
+
+	private static boolean tickFailed;
+
+	private static void tick(net.minecraft.client.Minecraft client, KeyMapping menuKey, KeyMapping emoteKey) {
+		{
 			while (menuKey.consumeClick()) {
 				client.setScreen(new CosmeticsScreen(null));
 			}
@@ -38,6 +58,6 @@ public class LevoraCosmeticsClient implements ClientModInitializer {
 			}
 			EmoteManager.tick(client);
 			Points.tick(client);
-		});
+		}
 	}
 }

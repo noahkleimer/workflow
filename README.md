@@ -17,7 +17,7 @@ Client-seitige **Fabric-Mod** für Minecraft 1.21.11: ein Cosmetics-Menü direkt
 
 1. Tab **Actions** → neuester grüner Lauf auf dem passenden Branch
 2. Unten bei **Artifacts** → `levora-cosmetics-jar` herunterladen und entpacken
-3. `levora-cosmetics-1.0.0.jar` in den Ordner `mods/` legen
+3. `levora-cosmetics-1.0.1.jar` in den Ordner `mods/` legen
 
 Benötigt: Fabric Loader, **Fabric API**, Java 21.
 
@@ -30,7 +30,7 @@ Benötigt: Fabric Loader, **Fabric API**, Java 21.
 
 ## Selbst bauen
 
-Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-1.0.0.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
+Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-1.0.1.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
 
 ## Struktur
 

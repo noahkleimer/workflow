@@ -16,19 +16,21 @@ public class EmoteWheelScreen extends Screen {
 	protected void init() {
 		Emote[] all = Emote.values();
 		int cx = width / 2, cy = height / 2;
+		int cols = 4, bw = 100, bh = 20, gap = 4;
+		int rows = (all.length + cols - 1) / cols;
+		int left = cx - (cols * bw + (cols - 1) * gap) / 2, top = cy - (rows * (bh + gap)) / 2 - 12;
 		for (int i = 0; i < all.length; i++) {
 			Emote e = all[i];
-			double a = -Math.PI / 2 + 2 * Math.PI * i / all.length;
-			int x = cx + (int) (Math.cos(a) * 90) - 45, y = cy + (int) (Math.sin(a) * 70) - 10;
+			int x = left + (i % cols) * (bw + gap), y = top + (i / cols) * (bh + gap);
 			addRenderableWidget(Button.builder(Component.literal(e.label), b -> {
 				EmoteManager.play(e);
 				onClose();
-			}).bounds(x, y, 90, 20).build());
+			}).bounds(x, y, bw, bh).build());
 		}
 		addRenderableWidget(Button.builder(Component.literal("Stop"), b -> {
 			EmoteManager.stop();
 			onClose();
-		}).bounds(cx - 25, cy - 10, 50, 20).build());
+		}).bounds(cx - 25, top + rows * (bh + gap) + 6, 50, 20).build());
 	}
 
 	@Override
@@ -38,6 +40,6 @@ public class EmoteWheelScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(null);
+		minecraft.gui.setScreen(null);
 	}
 }

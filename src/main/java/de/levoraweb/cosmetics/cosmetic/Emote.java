@@ -76,6 +76,80 @@ public enum Emote {
 		m.head.xRot = amt * 0.5f;
 		m.rightArm.xRot = amt * 0.3f;
 		m.leftArm.xRot = amt * 0.3f;
+	}),
+
+	DAB("Dab", (m, t) -> {
+		float a = Math.min(1f, t * 6f);
+		m.head.xRot = 0.6f * a;
+		m.head.yRot = -0.5f * a;
+		m.rightArm.xRot = -1.6f * a;
+		m.rightArm.zRot = 0.5f * a;
+		m.leftArm.xRot = -1.7f * a;
+		m.leftArm.yRot = 0.9f * a;
+		m.leftArm.zRot = 0f;
+	}),
+
+	FLOSS("Floss", (m, t) -> {
+		float s = (float) Math.sin(t * 8f);
+		m.rightArm.xRot = -0.2f;
+		m.leftArm.xRot = -0.2f;
+		m.rightArm.yRot = s * 0.9f;
+		m.leftArm.yRot = s * 0.9f;
+		m.rightArm.zRot = 0.3f;
+		m.leftArm.zRot = -0.3f;
+		m.body.yRot = -s * 0.5f;
+		m.rightLeg.yRot = s * 0.4f;
+		m.leftLeg.yRot = s * 0.4f;
+		m.head.yRot = s * 0.2f;
+	}),
+
+	CLAP("Klatschen", (m, t) -> {
+		float c = 0.5f + 0.5f * (float) Math.sin(t * 12f);
+		m.rightArm.xRot = -1.4f;
+		m.leftArm.xRot = -1.4f;
+		m.rightArm.yRot = -0.15f - 0.55f * c;
+		m.leftArm.yRot = 0.15f + 0.55f * c;
+		m.rightArm.zRot = 0f;
+		m.leftArm.zRot = 0f;
+	}),
+
+	SALUTE("Salutieren", (m, t) -> {
+		float a = Math.min(1f, t * 5f);
+		m.rightArm.xRot = -2.9f * a;
+		m.rightArm.zRot = 0.35f * a;
+		m.head.xRot = -0.1f * a;
+	}),
+
+	CHEER("Jubeln", (m, t) -> {
+		float s = (float) Math.sin(t * 7f);
+		m.rightArm.xRot = 0f;
+		m.leftArm.xRot = 0f;
+		m.rightArm.zRot = 2.7f + s * 0.3f;
+		m.leftArm.zRot = -2.7f - s * 0.3f;
+		m.head.xRot = -0.3f;
+		m.rightLeg.zRot = 0.1f;
+		m.leftLeg.zRot = -0.1f;
+	}),
+
+	WINGS("Flügel ausbreiten", (m, t) -> {
+		float s = (float) Math.sin(t * 2.2f);
+		m.rightArm.xRot = 0f;
+		m.leftArm.xRot = 0f;
+		m.rightArm.zRot = 1.4f + s * 0.25f;
+		m.leftArm.zRot = -1.4f - s * 0.25f;
+		m.head.xRot = -0.15f;
+	}),
+
+	FIGHT("Kampfpose", (m, t) -> {
+		float s = (float) Math.sin(t * 3f) * 0.05f;
+		m.body.yRot = 0.4f;
+		m.head.yRot = -0.4f;
+		m.rightArm.xRot = -1.3f + s;
+		m.rightArm.yRot = -0.3f;
+		m.leftArm.xRot = -1.0f - s;
+		m.leftArm.yRot = 0.5f;
+		m.rightLeg.xRot = 0.5f;
+		m.leftLeg.xRot = -0.4f;
 	});
 
 	@FunctionalInterface

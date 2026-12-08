@@ -5,6 +5,7 @@ import de.levoraweb.cosmetics.Config;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.Map;
 
 /** Alle eingebauten Cosmetics. Bandana und Kette (eigene Anime-Entwürfe aus Quadern). */
@@ -315,7 +316,7 @@ public final class Cosmetics {
 	private static void bindingChains(PieceBuilder b, int tint, int coin) {
 		b.texture("chains_curse").color(0xFFFFFF);
 		if (coin != 0) { // zuerst: Teile ohne UV nutzen den weißen Atlas-Mittelpixel
-			b.color(coin).glow(coin == 0x9FE6FF);
+			b.color(coin & 0xFFFFFF).glow((coin >>> 24) != 0);
 			b.cube("coin", 0f, 4.9f, -2.8f, 1.7f, PI / 4f);
 			b.glow(false);
 		}
@@ -381,7 +382,7 @@ public final class Cosmetics {
 			b.box("end", 0.8f, 8.3f, -3.4f, 2.2f, 0.5f, 0.8f);
 		}));
 		reg(new Cosmetic("winter_crystal", "Winter: Eiskristall-Kette", Slot.CHAIN, Attach.BODY,
-				b -> bindingChains(b, 0xBEE9FF, 0x9FE6FF)));
+				b -> bindingChains(b, 0xBEE9FF, 0x019FE6FF)));
 		reg(new Cosmetic("aura_winter", "Winter: Schneeaura", Slot.AURA, Attach.BODY,
 				b -> aura(b, 0xFFFFFF, 0x9FE6FF), Cosmetics::sorcery));
 	}
@@ -449,6 +450,238 @@ public final class Cosmetics {
 				b -> aura(b, 0x9A5BFF, 0x3A2A6A), Cosmetics::sorcery));
 	}
 
+	private static void beanie(PieceBuilder b, int body, int stripe, int fur, int pom) {
+		b.color(fur);
+		ring(b, "hat", -8.8f, 2.0f, 4.6f, 0.9f);
+		for (int i = 0; i < 6; i++) {
+			float sz = 9.0f - i * 1.3f;
+			b.color(i == 1 ? stripe : body);
+			b.box("hat", -sz / 2f, -9.6f - i * 1.2f, -sz / 2f, sz, 1.2f, sz);
+		}
+		b.color(pom);
+		b.cube("hat", 0.8f, -17.6f, 0f, 2.2f, 0f);
+	}
+
+	private static void scarf(PieceBuilder b, int c1, int c2) {
+		b.color(c1);
+		b.box("sc", -4.7f, -0.6f, -3.0f, 9.4f, 2.4f, 0.9f);
+		b.box("sc", -4.7f, -0.6f, 2.1f, 9.4f, 2.4f, 0.9f);
+		b.box("sc", -4.7f, -0.6f, -2.1f, 0.9f, 2.4f, 4.2f);
+		b.box("sc", 3.8f, -0.6f, -2.1f, 0.9f, 2.4f, 4.2f);
+		b.color(c2);
+		b.box("sc", -4.7f, 0.4f, -3.1f, 9.4f, 0.6f, 0.3f);
+		b.color(c1);
+		b.box("end", 0.8f, 1.0f, -3.4f, 2.2f, 7.5f, 0.8f);
+		b.color(c2);
+		b.box("end", 0.8f, 4.0f, -3.5f, 2.2f, 0.7f, 0.3f);
+		b.box("end", 0.8f, 6.0f, -3.5f, 2.2f, 0.7f, 0.3f);
+		b.box("end", 0.8f, 8.3f, -3.4f, 2.2f, 0.5f, 0.8f);
+	}
+
+	private static void wings(String id, String name, String atlas) {
+		reg(new Cosmetic(id, name, Slot.BACK, Attach.BODY, b -> pixelWings(b, atlas), Cosmetics::sorcery));
+	}
+
+	private static void hat(String id, String name, Consumer<PieceBuilder> d) {
+		reg(new Cosmetic(id, name, Slot.HAT, Attach.HEAD, d));
+	}
+
+	private static void aura(String id, String name, int c1, int c2) {
+		reg(new Cosmetic(id, name, Slot.AURA, Attach.BODY, b -> aura(b, c1, c2), Cosmetics::sorcery));
+	}
+
+	// ------------------------------------------------ Winter, Teil 2: Mützen, Schals, mehr Capes
+	private static void registerWinter2() {
+		cape("cape_winter_blizzard", "Winter: Schneesturm", "cape_blizzard_#");
+		cape("cape_winter_tree", "Winter: Weihnachtsbaum", "cape_tree_#");
+		cape("cape_winter_snowman", "Winter: Schneemann", "cape_snowman_#");
+		hat("winter_beanie_blue", "Winter: Mütze Blau", b -> beanie(b, 0x1976D2, 0xF2F4FA, 0xF2F4FA, 0xF2F4FA));
+		hat("winter_beanie_green", "Winter: Mütze Grün", b -> beanie(b, 0x2E7D32, 0xD32F2F, 0xF2F4FA, 0xD32F2F));
+		hat("winter_beanie_purple", "Winter: Mütze Lila", b -> beanie(b, 0x6A1B9A, 0xF48FB1, 0xE1BEE7, 0xF48FB1));
+		hat("winter_beanie_black", "Winter: Mütze Schwarz-Gold", b -> beanie(b, 0x1E1E24, 0xFFD54F, 0x424250, 0xFFD54F));
+		hat("winter_beanie_pink", "Winter: Mütze Rosa", b -> beanie(b, 0xF48FB1, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF));
+		hat("winter_beanie_polar", "Winter: Mütze Polar", b -> beanie(b, 0xE8F1FA, 0x7EC8F0, 0xBEE9FF, 0x7EC8F0));
+		hat("winter_santa", "Winter: Weihnachtsmütze", b -> {
+			b.color(0xF2F4FA);
+			ring(b, "hat", -8.8f, 2.0f, 4.6f, 0.9f);
+			for (int i = 0; i < 6; i++) {
+				float sz = 9.0f - i * 1.2f;
+				b.color(0xD32F2F);
+				b.box("hat", -sz / 2f, -9.6f - i * 1.2f, -sz / 2f + i * 0.9f, sz, 1.2f, sz);
+			}
+			b.color(0xD32F2F);
+			b.boxRot("hat", 0f, -16.6f, 4.0f, 0.9f, 0, 0, -1.6f, 0f, -0.8f, 3.2f, 3.6f, 3.2f);
+			b.color(0xF2F4FA);
+			b.cube("hat", 0f, -14.0f, 8.6f, 2.6f, 0f);
+		});
+		hat("winter_antlers", "Winter: Rentiergeweih", b -> {
+			b.color(0x6D4C41);
+			for (int s = -1; s <= 1; s += 2) {
+				b.boxRot("an", s * 2.6f, -8.2f, 0f, 0, 0, -s * 0.35f, -0.4f, -6.5f, -0.4f, 0.8f, 6.5f, 0.8f);
+				b.boxRot("an", s * 3.2f, -12.0f, 0f, 0, 0, -s * 0.9f, -0.35f, -3.0f, -0.35f, 0.7f, 3.0f, 0.7f);
+				b.boxRot("an", s * 3.8f, -10.0f, 0f, 0, 0, -s * 1.1f, -0.35f, -2.5f, -0.35f, 0.7f, 2.5f, 0.7f);
+			}
+			b.color(0xD32F2F);
+			b.cube("bell", 0f, -8.6f, -4.3f, 1.2f, 0f);
+		});
+		hat("winter_earmuffs", "Winter: Ohrenwärmer", b -> {
+			b.color(0x3A3F4F);
+			b.box("em", -4.9f, -9.4f, -0.4f, 9.8f, 0.7f, 0.8f);
+			b.box("em", -4.9f, -9.4f, -0.4f, 0.7f, 4.4f, 0.8f);
+			b.box("em", 4.2f, -9.4f, -0.4f, 0.7f, 4.4f, 0.8f);
+			b.color(0xF2F4FA);
+			b.box("em", -6.1f, -5.7f, -1.7f, 1.5f, 3.4f, 3.4f);
+			b.box("em", 4.6f, -5.7f, -1.7f, 1.5f, 3.4f, 3.4f);
+		});
+		hat("winter_ushanka", "Winter: Fellmütze", b -> {
+			b.color(0x6D4C41);
+			b.box("hat", -4.9f, -10.3f, -4.9f, 9.8f, 2.4f, 9.8f);
+			b.box("hat", -5.2f, -8.4f, -5.2f, 10.4f, 1.4f, 1.0f);
+			b.box("hat", -5.2f, -8.4f, 4.2f, 10.4f, 1.4f, 1.0f);
+			b.box("flap", -5.4f, -8.4f, -4.2f, 1.2f, 6.2f, 8.4f);
+			b.box("flap", 4.2f, -8.4f, -4.2f, 1.2f, 6.2f, 8.4f);
+			b.color(0xA1887F);
+			b.box("hat", -3.6f, -10.8f, -3.6f, 7.2f, 0.6f, 7.2f);
+			b.color(0xFFD54F);
+			b.cube("badge", 0f, -9.0f, -5.4f, 1.2f, PI / 4f);
+		});
+		reg(new Cosmetic("winter_goggles", "Winter: Skibrille", Slot.FACE, Attach.HEAD, b -> {
+			b.color(0x2B2F3B);
+			ring(b, "strap", -6.6f, 2.2f, 4.4f, 0.4f);
+			b.box("frame", -4.2f, -6.8f, -4.9f, 8.4f, 2.8f, 0.7f);
+			b.color(0x5EC8E8).glow(true);
+			b.box("lens", -3.8f, -6.4f, -5.2f, 3.6f, 2.0f, 0.4f);
+			b.box("lens", 0.2f, -6.4f, -5.2f, 3.6f, 2.0f, 0.4f);
+			b.glow(false);
+		}));
+		reg(new Cosmetic("winter_nose", "Winter: Rentiernase", Slot.FACE, Attach.HEAD, b -> {
+			b.color(0xE53935).glow(true);
+			b.cube("nose", 0f, -2.6f, -4.7f, 1.8f, 0f);
+			b.color(0xFF8A80);
+			b.cube("nose", -0.3f, -2.9f, -5.1f, 0.5f, 0f);
+			b.glow(false);
+		}));
+		reg(new Cosmetic("winter_scarf_blue", "Winter: Schal Blau", Slot.CHAIN, Attach.BODY, b -> scarf(b, 0x1976D2, 0xF2F4FA)));
+		reg(new Cosmetic("winter_scarf_green", "Winter: Schal Grün-Gold", Slot.CHAIN, Attach.BODY, b -> scarf(b, 0x2E7D32, 0xFFD54F)));
+		reg(new Cosmetic("winter_scarf_rose", "Winter: Schal Rosa", Slot.CHAIN, Attach.BODY, b -> scarf(b, 0xEC407A, 0xFFFFFF)));
+		aura("aura_winter_ice", "Winter: Eisaura", 0x7EE8FA, 0x4F8CFF);
+	}
+
+	// ------------------------------------------------ Samurai
+	private static void registerSamurai() {
+		cape("cape_samurai_sakura", "Samurai: Kirschblütenberg", "cape_sakura_#");
+		cape("cape_samurai_torii", "Samurai: Torii-Sonnenuntergang", "cape_torii_#");
+		hat("samurai_helmet", "Samurai: Kampfhelm", b -> {
+			b.color(0x8B1A1A);
+			b.box("hm", -4.9f, -10.0f, -4.9f, 9.8f, 2.4f, 9.8f);
+			b.color(0x23232B);
+			b.box("hm", -5.5f, -7.8f, -5.5f, 11.0f, 0.9f, 11.0f);
+			b.box("hm", -5.1f, -7.2f, 4.5f, 10.2f, 3.6f, 0.9f);
+			b.box("hm", -5.4f, -7.2f, -4.5f, 0.9f, 2.4f, 9.0f);
+			b.box("hm", 4.5f, -7.2f, -4.5f, 0.9f, 2.4f, 9.0f);
+			b.color(GOLD);
+			b.boxRot("cr", 0f, -9.6f, -4.95f, 0, 0, 0.7f, -3.2f, -0.3f, -0.2f, 3.4f, 0.6f, 0.5f);
+			b.boxRot("cr", 0f, -9.6f, -4.95f, 0, 0, -0.7f, -0.2f, -0.3f, -0.2f, 3.4f, 0.6f, 0.5f);
+			b.cube("cr", 0f, -9.5f, -5.0f, 1.0f, PI / 4f);
+		});
+		reg(new Cosmetic("samurai_oni", "Samurai: Dämonenmaske", Slot.FACE, Attach.HEAD, b -> {
+			b.color(0xB71C1C);
+			b.box("ms", -4.4f, -6.4f, -4.7f, 8.8f, 6.0f, 0.8f);
+			b.color(0x15151C);
+			b.box("ms", -3.4f, -5.2f, -4.95f, 2.4f, 1.0f, 0.4f);
+			b.box("ms", 1.0f, -5.2f, -4.95f, 2.4f, 1.0f, 0.4f);
+			b.box("ms", -2.6f, -1.8f, -4.95f, 5.2f, 0.7f, 0.4f);
+			b.color(0xF2F2E8);
+			b.box("ms", -2.4f, -2.0f, -5.1f, 0.7f, 1.4f, 0.4f);
+			b.box("ms", 1.7f, -2.0f, -5.1f, 0.7f, 1.4f, 0.4f);
+			b.color(0xFFD54F);
+			b.boxRot("horn", -2.6f, -6.4f, -4.7f, 0, 0, -0.25f, -0.5f, -2.8f, -0.3f, 1.0f, 2.8f, 0.8f);
+			b.boxRot("horn", 2.6f, -6.4f, -4.7f, 0, 0, 0.25f, -0.5f, -2.8f, -0.3f, 1.0f, 2.8f, 0.8f);
+		}));
+		reg(new Cosmetic("samurai_beads", "Samurai: Gebetskette", Slot.CHAIN, Attach.BODY,
+				b -> bindingChains(b, 0x8B1A1A, 0xFFD34A)));
+		aura("aura_sakura", "Samurai: Blütenaura", 0xFFB7D5, 0xFF7BAA);
+	}
+
+	// ------------------------------------------------ Drache
+	private static void registerDragon() {
+		cape("cape_dragon_eye", "Drache: Drachenauge", "cape_dragon_#");
+		wings("wings_dragon", "Drache: Glutflügel", "wings_ember");
+		hat("dragon_horns", "Drache: Hörner", b -> {
+			for (int s = -1; s <= 1; s += 2) {
+				b.color(0x2A1A18);
+				b.boxRot("hn", s * 2.8f, -8.2f, -0.5f, 0, 0, -s * 0.3f, -0.7f, -3.0f, -0.7f, 1.4f, 3.0f, 1.4f);
+				b.color(0xE8DCC0);
+				b.boxRot("hn", s * 3.7f, -10.9f, -0.5f, 0, 0, -s * 0.75f, -0.55f, -3.0f, -0.55f, 1.1f, 3.0f, 1.1f);
+				b.color(0xFF7A1A).glow(true);
+				b.boxRot("hn", s * 5.4f, -12.8f, -0.5f, 0, 0, -s * 1.15f, -0.3f, -1.8f, -0.3f, 0.6f, 1.8f, 0.6f);
+				b.glow(false);
+			}
+		});
+		reg(new Cosmetic("dragon_fang", "Drache: Reißzahn-Kette", Slot.CHAIN, Attach.BODY,
+				b -> bindingChains(b, 0xC9A24B, 0x01FF5A1A)));
+		aura("aura_dragon", "Drache: Feueraura", 0xFF7A1A, 0xFFD34A);
+	}
+
+	// ------------------------------------------------ Sternenmädchen
+	private static void registerStar() {
+		cape("cape_star_night", "Stern: Sternennacht", "cape_starnight_#");
+		cape("cape_star_candy", "Stern: Herzbonbon", "cape_candy_#");
+		wings("wings_star", "Stern: Sternenflügel", "wings_star");
+		hat("star_bow", "Stern: Riesenschleife", b -> {
+			b.color(0xFF5FA2);
+			b.box("bw", -1.0f, -10.0f, -1.0f, 2.0f, 2.0f, 2.0f);
+			b.boxRot("bw", 0f, -9.0f, 0f, 0, 0, -0.35f, -6.0f, -2.6f, -0.8f, 6.0f, 3.6f, 1.6f);
+			b.boxRot("bw", 0f, -9.0f, 0f, 0, 0, 0.35f, 0f, -2.6f, -0.8f, 6.0f, 3.6f, 1.6f);
+			b.color(0xFFC1E3);
+			b.boxRot("bw", 0f, -9.0f, 0f, 0, 0, -0.35f, -5.0f, -2.0f, -0.9f, 3.0f, 2.2f, 0.4f);
+			b.boxRot("bw", 0f, -9.0f, 0f, 0, 0, 0.35f, 2.0f, -2.0f, -0.9f, 3.0f, 2.2f, 0.4f);
+			b.color(GOLD).glow(true);
+			b.cube("st", 0f, -9.0f, -1.2f, 1.6f, PI / 4f);
+			b.glow(false);
+		});
+		reg(new Cosmetic("star_glasses", "Stern: Sternbrille", Slot.FACE, Attach.HEAD, b -> {
+			b.color(0xFFE04A).glow(true);
+			for (int s = -1; s <= 1; s += 2) {
+				b.cube("gl", s * 2.0f, -4.6f, -4.7f, 2.6f, PI / 4f);
+				b.cube("gl", s * 2.0f, -4.6f, -4.7f, 2.6f, 0f);
+			}
+			b.box("br", -0.6f, -4.9f, -4.7f, 1.2f, 0.5f, 0.4f);
+			b.glow(false);
+			b.color(0xFFC1E3);
+			ring(b, "strap", -5.1f, 0.4f, 4.3f, 0.3f);
+		}));
+		reg(new Cosmetic("star_choker", "Stern: Sternenkette", Slot.CHAIN, Attach.BODY,
+				b -> bindingChains(b, 0xFFC1E3, 0x01FFE04A)));
+		aura("aura_star", "Stern: Sternenaura", 0xFF9AD5, 0xFFE04A);
+	}
+
+	// ------------------------------------------------ Cyber
+	private static void registerCyber() {
+		cape("cape_cyber_grid", "Cyber: Neon-Horizont", "cape_cybergrid_#");
+		cape("cape_cyber_rain", "Cyber: Datenregen", "cape_cyberrain_#");
+		wings("wings_cyber", "Cyber: Neonflügel", "wings_cyber");
+		reg(new Cosmetic("cyber_visor", "Cyber: Visier", Slot.FACE, Attach.HEAD, b -> {
+			b.color(0x15182A);
+			b.box("vs", -4.5f, -6.0f, -4.9f, 9.0f, 2.6f, 0.9f);
+			b.box("vs", -4.6f, -6.0f, -4.4f, 0.8f, 2.6f, 8.8f);
+			b.box("vs", 3.8f, -6.0f, -4.4f, 0.8f, 2.6f, 8.8f);
+			b.color(0x39E6FF).glow(true);
+			b.box("vs", -4.0f, -5.6f, -5.2f, 8.0f, 1.6f, 0.4f);
+			b.glow(false);
+		}));
+		hat("cyber_halo", "Cyber: Neon-Heiligenschein", b -> {
+			b.color(0x39E6FF).glow(true);
+			ring(b, "hl", -13.0f, 0.6f, 3.6f, 0.6f);
+			b.color(0xFF3BF0);
+			ring(b, "hl", -13.0f, 0.6f, 2.6f, 0.4f);
+			b.glow(false);
+		});
+		reg(new Cosmetic("cyber_chain", "Cyber: Neonkette", Slot.CHAIN, Attach.BODY,
+				b -> bindingChains(b, 0x39E6FF, 0x01FF3BF0)));
+		aura("aura_cyber", "Cyber: Neonaura", 0x39FFE6, 0xFF3BF0);
+	}
+
 	/** Preis in Punkten (0 = kostenlos). */
 	public static int priceOf(Cosmetic c) {
 		switch (c.id) {
@@ -463,8 +696,9 @@ public final class Cosmetics {
 			case "cape_curse_sorcerer": return 1000;
 			case "wings_curse_azure":
 			case "wings_curse_crimson": return 1800;
-			case "wings_winter_frost": return 1800;
-			default: return c.slot == Slot.BACK ? 800 : c.slot == Slot.AURA ? 500 : c.slot == Slot.CHAIN ? 300 : 250;
+			default:
+				if (c.id.startsWith("wings_")) return 1800;
+				return c.slot == Slot.BACK ? 800 : c.slot == Slot.AURA ? 500 : c.slot == Slot.CHAIN ? 300 : 250;
 		}
 	}
 
@@ -504,6 +738,11 @@ public final class Cosmetics {
 		registerWinter();
 		registerPirates();
 		registerNinja();
+		registerWinter2();
+		registerSamurai();
+		registerDragon();
+		registerStar();
+		registerCyber();
 	}
 
 	private Cosmetics() {

@@ -6,7 +6,7 @@ import de.levoraweb.cosmetics.cosmetic.Cosmetics;
 import de.levoraweb.cosmetics.cosmetic.Emote;
 import de.levoraweb.cosmetics.cosmetic.EmoteManager;
 import de.levoraweb.cosmetics.cosmetic.Slot;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -50,7 +50,7 @@ public class CosmeticsScreen extends Screen {
 		emotes.active = !emoteTab;
 		addRenderableWidget(emotes);
 		addRenderableWidget(Button.builder(Component.literal("Skin"),
-				btn -> minecraft.gui.setScreen(new SkinScreen(this)))
+				btn -> minecraft.setScreen(new SkinScreen(this)))
 				.bounds(x + i * (tabW + gap), 24, tabW, 20).build());
 
 		// Einträge
@@ -59,7 +59,7 @@ public class CosmeticsScreen extends Screen {
 			for (Emote e : Emote.values()) {
 				Button b = Button.builder(Component.literal(e.label), btn -> {
 					EmoteManager.play(e);
-					minecraft.gui.setScreen(null);
+					minecraft.setScreen(null);
 				}).bounds(0, 0, 10, 20).build();
 				b.active = minecraft.player != null;
 				entries.add(b);
@@ -113,12 +113,12 @@ public class CosmeticsScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		super.render(g, mouseX, mouseY, partialTick);
 		String title = "Levora Cosmetics";
-		g.text(font, title, width / 2 - font.width(title) / 2, 8, 0xFFFFFFFF, true);
+		g.drawString(font, title, width / 2 - font.width(title) / 2, 8, 0xFFFFFFFF, true);
 		String hint = "Vorschau: Inventar (E) oder F5. Emote-Rad: B. Nur für dich sichtbar.";
-		g.text(font, hint, width / 2 - font.width(hint) / 2, height - 42, 0xFFAAAAAA, true);
+		g.drawString(font, hint, width / 2 - font.width(hint) / 2, height - 42, 0xFFAAAAAA, true);
 	}
 
 	@Override
@@ -128,6 +128,6 @@ public class CosmeticsScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(parent);
+		minecraft.setScreen(parent);
 	}
 }

@@ -6,7 +6,7 @@ import de.levoraweb.cosmetics.screen.CosmeticsScreen;
 import de.levoraweb.cosmetics.screen.EmoteWheelScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 
@@ -24,17 +24,17 @@ public class LevoraCosmeticsClient implements ClientModInitializer {
 		} catch (IllegalArgumentException e) {
 			category = new KeyMapping.Category(id);
 		}
-		KeyMapping menuKey = KeyMappingHelper.registerKeyMapping(
+		KeyMapping menuKey = KeyBindingHelper.registerKeyBinding(
 				new KeyMapping("key.levoracosmetics.menu", InputConstants.KEY_K, category));
-		KeyMapping emoteKey = KeyMappingHelper.registerKeyMapping(
+		KeyMapping emoteKey = KeyBindingHelper.registerKeyBinding(
 				new KeyMapping("key.levoracosmetics.emotes", InputConstants.KEY_B, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (menuKey.consumeClick()) {
-				client.gui.setScreen(new CosmeticsScreen(null));
+				client.setScreen(new CosmeticsScreen(null));
 			}
 			while (emoteKey.consumeClick()) {
-				if (client.player != null) client.gui.setScreen(new EmoteWheelScreen());
+				if (client.player != null) client.setScreen(new EmoteWheelScreen());
 			}
 			EmoteManager.tick(client);
 		});

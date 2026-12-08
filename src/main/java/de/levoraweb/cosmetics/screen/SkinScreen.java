@@ -2,7 +2,7 @@ package de.levoraweb.cosmetics.screen;
 
 import de.levoraweb.cosmetics.Config;
 import de.levoraweb.cosmetics.skin.SkinService;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -61,17 +61,17 @@ public class SkinScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		super.render(g, mouseX, mouseY, partialTick);
 		String title = "Skin ändern";
-		g.text(font, title, width / 2 - font.width(title) / 2, 24, 0xFFFFFFFF, true);
+		g.drawString(font, title, width / 2 - font.width(title) / 2, 24, 0xFFFFFFFF, true);
 		if (!status.isEmpty()) {
-			g.text(font, status, width / 2 - font.width(status) / 2, height - 44, 0xFFFFFF55, true);
+			g.drawString(font, status, width / 2 - font.width(status) / 2, height - 44, 0xFFFFFF55, true);
 		}
 	}
 
 	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(parent);
+		minecraft.setScreen(parent);
 	}
 }

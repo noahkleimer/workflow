@@ -95,6 +95,9 @@ public final class CosmeticGeometry {
 			if (face == 1) { // +Z = Rückseite des Spielers; von hinten gesehen ist x gespiegelt
 				u = ((corner >> 2) & 1) == 1 ? p.uv[0] : p.uv[2];
 				v = ((corner >> 1) & 1) == 1 ? p.uv[3] : p.uv[1];
+			} else if (face == 0) { // -Z = Vorderseite (zum Körper): nicht gespiegelt
+				u = ((corner >> 2) & 1) == 1 ? p.uv[2] : p.uv[0];
+				v = ((corner >> 1) & 1) == 1 ? p.uv[3] : p.uv[1];
 			} else {
 				u = p.uv[0] + 0.01f;
 				v = p.uv[1] + 0.01f;

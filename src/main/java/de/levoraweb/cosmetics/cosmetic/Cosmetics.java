@@ -34,32 +34,89 @@ public final class Cosmetics {
 		BY_ID.put(c.id, c);
 	}
 
+	private static final float PI = (float) Math.PI;
+	private static final int RED = 0xC8312F, DARK = 0x8F1F1F, DEEP = 0x6E1414, CREAM = 0xF4E9D0;
+
+	/** Vier Wände um den Kopf (Ring), r = halbe Außenbreite, thick = Wandstärke. */
+	private static void ring(PieceBuilder b, String tag, float y, float h, float r, float thick) {
+		b.box(tag, -r, y, -r, 2 * r, h, thick);
+		b.box(tag, -r, y, r - thick, 2 * r, h, thick);
+		b.box(tag, -r, y, -r + thick, thick, h, 2 * r - 2 * thick);
+		b.box(tag, r - thick, y, -r + thick, thick, h, 2 * r - 2 * thick);
+	}
+
+	/** Flatterndes Ende aus 3 Segmenten; Position/Winkel setzt tail(). */
+	private static void tailPiece(PieceBuilder b, int side, float[] widths, float len) {
+		String s = side < 0 ? "A" : "B";
+		for (int i = 0; i < widths.length; i++) {
+			b.color(i == widths.length - 1 ? DARK : RED);
+			b.boxAt("t" + s + i, side * 0.8f, -6.9f, 5.0f, -widths[i] / 2f, 0f, -0.2f, widths[i], len + 0.15f, 0.4f);
+		}
+		// Muster auf dem mittleren Segment ist Teil der Segment-Farbe; kleiner Zierstreifen am Ende
+		b.color(CREAM);
+		b.boxAt("t" + s + (widths.length - 1), side * 0.8f, -6.9f, 5.0f,
+				-widths[widths.length - 1] / 2f, len * 0.35f, -0.25f, widths[widths.length - 1], 0.3f, 0.5f);
+	}
+
+	/** Kettenartige Wellenbewegung: jedes Segment hängt am Ende des vorherigen. */
+	private static void tail(Cosmetic.Piece p, float t, float limb, boolean sneak) {
+		if (p.tag.length() != 3 || p.tag.charAt(0) != 't') return;
+		int side = p.tag.charAt(1) == 'A' ? -1 : 1;
+		int idx = p.tag.charAt(2) - '0';
+		float y = -6.9f, z = 5.0f, len = 1.8f;
+		for (int j = 0; j <= idx; j++) {
+			float th = 0.35f + limb * 0.5f + (sneak ? 0.2f : 0f)
+					+ (float) Math.sin(t * 3.2f - j * 0.8f + (side < 0 ? 0f : 1.3f)) * (0.12f + 0.1f * j);
+			if (j == idx) {
+				p.py = y;
+				p.pz = z;
+				p.rx = th;
+				p.rz = side * 0.12f * (float) Math.sin(t * 2.1f + j);
+				return;
+			}
+			y += len * (float) Math.cos(th);
+			z += len * (float) Math.sin(th);
+		}
+	}
+
 	private static void registerAll() {
 		reg(new Cosmetic("bandana", "Bandana", Slot.HAT, Attach.HEAD, b -> {
-			// Band um die Stirn
-			b.color(0xC62828);
-			b.box("band", -4.4f, -7.8f, -4.4f, 8.8f, 1.9f, 0.5f);
-			b.box("band", -4.4f, -7.8f, 3.9f, 8.8f, 1.9f, 0.5f);
-			b.box("band", -4.4f, -7.8f, -3.9f, 0.5f, 1.9f, 7.8f);
-			b.box("band", 3.9f, -7.8f, -3.9f, 0.5f, 1.9f, 7.8f);
-			// weiße Punkte vorne
-			b.color(0xFFFFFF);
-			for (float x : new float[]{-3.2f, -1.2f, 0.8f, 2.8f}) {
-				b.box("dot", x, -7.1f, -4.55f, 0.6f, 0.6f, 0.2f);
+			// Grundband
+			b.color(RED);
+			ring(b, "band", -7.8f, 1.9f, 4.4f, 0.5f);
+			// Säume oben und unten (stehen minimal vor)
+			b.color(DARK);
+			ring(b, "hem", -7.85f, 0.35f, 4.45f, 0.5f);
+			ring(b, "hem", -6.2f, 0.35f, 4.45f, 0.5f);
+			// Falten-Linien vorne und hinten
+			b.color(DEEP);
+			for (float x : new float[]{-2.4f, 0f, 2.4f}) {
+				b.box("fold", x - 0.05f, -7.5f, -4.5f, 0.1f, 1.3f, 0.1f);
 			}
-			// Knoten und zwei wehende Enden hinten
-			b.color(0x9E1B1B);
-			b.box("knot", -0.8f, -7.4f, 4.4f, 1.6f, 1.4f, 1f);
-			b.color(0xC62828);
-			b.boxAt("tail", -0.6f, -6.8f, 5.2f, -0.9f, 0f, 0f, 1.4f, 4.5f, 0.4f);
-			b.boxAt("tail2", 0.6f, -6.8f, 5.2f, -0.5f, 0f, 0f, 1.4f, 3.5f, 0.4f);
-		}, (p, t, limb, sneak) -> {
-			float sway = (float) Math.sin(t * 3f + (p.tag.equals("tail2") ? 1.2f : 0f));
-			if (p.tag.startsWith("tail")) {
-				p.rx = 0.25f + limb * 0.5f + sway * 0.1f;
-				p.rz = sway * 0.15f * (p.tag.equals("tail") ? 1f : -1f);
+			// Muster: Punktereihe, Mittelraute, Seitenpunkte
+			b.color(CREAM);
+			for (float x : new float[]{-3.4f, -1.2f, 1.2f, 3.4f}) {
+				b.box("dot", x - 0.3f, -7.45f, -4.6f, 0.6f, 0.6f, 0.15f);
 			}
-		}));
+			b.cube("dia", 0f, -6.95f, -4.6f, 1.1f, PI / 4f);
+			for (float z : new float[]{-2f, 0f, 2f}) {
+				b.box("dot", -4.6f, -7.2f, z - 0.3f, 0.15f, 0.6f, 0.6f);
+				b.box("dot", 4.45f, -7.2f, z - 0.3f, 0.15f, 0.6f, 0.6f);
+			}
+			b.color(RED);
+			b.cube("dia", 0f, -6.95f, -4.68f, 0.5f, PI / 4f);
+			// Knoten hinten mit Schlaufen
+			b.color(DARK);
+			b.box("knot", -1.1f, -7.6f, 4.4f, 2.2f, 1.6f, 1.1f);
+			b.color(RED);
+			b.boxRot("loop", -1.4f, -7.0f, 4.9f, 0, 0, -0.5f, -1.8f, -0.7f, -0.3f, 1.8f, 1.4f, 0.6f);
+			b.boxRot("loop", 1.4f, -7.0f, 4.9f, 0, 0, 0.5f, 0f, -0.7f, -0.3f, 1.8f, 1.4f, 0.6f);
+			b.color(DEEP);
+			b.box("knot", -0.35f, -7.4f, 5.45f, 0.7f, 1.2f, 0.15f);
+			// zwei flatternde Enden
+			tailPiece(b, -1, new float[]{1.7f, 1.5f, 1.2f}, 1.8f);
+			tailPiece(b, 1, new float[]{1.7f, 1.5f, 1.2f}, 1.8f);
+		}, Cosmetics::tail));
 	}
 
 	static {

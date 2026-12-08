@@ -5,6 +5,7 @@ public enum Slot {
 	HAT("Hüte"),
 	FACE("Brillen"),
 	CHAIN("Ketten"),
+	AURA("Auren"),
 	BACK("Capes & Flügel");
 
 	public final String label;

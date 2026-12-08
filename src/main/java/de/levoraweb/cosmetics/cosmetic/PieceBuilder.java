@@ -14,6 +14,24 @@ public final class PieceBuilder {
 	private int rgb = 0xFFFFFF;
 	private boolean rainbow = false;
 	private boolean glow = false;
+	private String textureName = null;
+	private float[] uv = null;
+
+	/** Alle Cosmetic-Quader nutzen diese Textur (statt Weiß). */
+	public PieceBuilder texture(String name) {
+		this.textureName = name;
+		return this;
+	}
+
+	/** UV-Bereich für die folgenden Quader (nur die Rückseite wird bemalt). */
+	public PieceBuilder uv(float u0, float v0, float u1, float v1) {
+		this.uv = new float[]{u0, v0, u1, v1};
+		return this;
+	}
+
+	String textureName() {
+		return textureName;
+	}
 
 	public PieceBuilder color(int rgb) {
 		this.rgb = rgb;
@@ -44,7 +62,7 @@ public final class PieceBuilder {
 
 	public PieceBuilder boxRot(String tag, float px, float py, float pz, float rx, float ry, float rz,
 							   float x, float y, float z, float w, float h, float d) {
-		pieces.add(new Cosmetic.Piece(tag, rgb, rainbow, glow, px, py, pz, rx, ry, rz, x, y, z, w, h, d));
+		pieces.add(new Cosmetic.Piece(tag, rgb, rainbow, glow, px, py, pz, rx, ry, rz, x, y, z, w, h, d, uv));
 		return this;
 	}
 

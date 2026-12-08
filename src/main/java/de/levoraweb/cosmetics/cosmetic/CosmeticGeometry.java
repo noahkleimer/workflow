@@ -74,22 +74,33 @@ public final class CosmeticGeometry {
 			NRM.set(nv[0], nv[1], nv[2]);
 			n.transform(NRM).normalize();
 			for (int k = 0; k < 4; k++) {
-				vertex(vc, m, xs, ys, zs, FACES[f][k], argb, light, NRM.x, NRM.y, NRM.z);
+				vertex(vc, m, xs, ys, zs, FACES[f][k], argb, light, NRM.x, NRM.y, NRM.z, p, f);
 			}
 			// rückwärts (andere Windung, invertierte Normale)
 			for (int k = 3; k >= 0; k--) {
-				vertex(vc, m, xs, ys, zs, FACES[f][k], argb, light, -NRM.x, -NRM.y, -NRM.z);
+				vertex(vc, m, xs, ys, zs, FACES[f][k], argb, light, -NRM.x, -NRM.y, -NRM.z, p, f);
 			}
 		}
 	}
 
 	private static void vertex(VertexConsumer vc, Matrix4f m, float[] xs, float[] ys, float[] zs, int corner,
-							   int argb, int light, float nx, float ny, float nz) {
+							   int argb, int light, float nx, float ny, float nz,
+							   Cosmetic.Piece p, int face) {
 		float x = xs[(corner >> 2) & 1];
 		float y = ys[(corner >> 1) & 1];
 		float z = zs[corner & 1];
 		m.transformPosition(x, y, z, TMP);
-		vc.addVertex(TMP.x, TMP.y, TMP.z, argb, 0.5f, 0.5f, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+		float u = 0.5f, v = 0.5f;
+		if (p.uv != null) {
+			if (face == 1) { // +Z = Rückseite des Spielers; von hinten gesehen ist x gespiegelt
+				u = ((corner >> 2) & 1) == 1 ? p.uv[0] : p.uv[2];
+				v = ((corner >> 1) & 1) == 1 ? p.uv[3] : p.uv[1];
+			} else {
+				u = p.uv[0] + 0.01f;
+				v = p.uv[1] + 0.01f;
+			}
+		}
+		vc.addVertex(TMP.x, TMP.y, TMP.z, argb, u, v, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
 	}
 
 	/** HSV (alle 0..1) nach 0xRRGGBB. */

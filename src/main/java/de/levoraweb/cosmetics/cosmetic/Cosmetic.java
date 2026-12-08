@@ -24,11 +24,14 @@ public final class Cosmetic {
 		public final float x, y, z, w, h, d;
 		public final float baseX, baseY, baseZ, baseRx, baseRy, baseRz;
 		/** Aktueller Pivot und Rotation (Radiant); werden von Animationen überschrieben. */
+		/** Optional: UV-Bereich u0,v0,u1,v1 (0..1) für texturierte Quader (Cape-Motive). */
+		public final float[] uv;
 		public float px, py, pz, rx, ry, rz;
 
 		Piece(String tag, int rgb, boolean rainbow, boolean glow,
 			  float px, float py, float pz, float rx, float ry, float rz,
-			  float x, float y, float z, float w, float h, float d) {
+			  float x, float y, float z, float w, float h, float d, float[] uv) {
+			this.uv = uv;
 			this.tag = tag;
 			this.rgb = rgb;
 			this.rainbow = rainbow;
@@ -64,6 +67,8 @@ public final class Cosmetic {
 	public final Attach attach;
 	public final Anim anim;
 	public final List<Piece> pieces;
+	/** Name der Textur (assets/levoracosmetics/textures/NAME.png) oder null für einfarbig. */
+	public final String texture;
 
 	public Cosmetic(String id, String name, Slot slot, Attach attach, Consumer<PieceBuilder> design, Anim anim) {
 		this.id = id;
@@ -74,6 +79,7 @@ public final class Cosmetic {
 		PieceBuilder b = new PieceBuilder();
 		design.accept(b);
 		this.pieces = b.build();
+		this.texture = b.textureName();
 	}
 
 	public Cosmetic(String id, String name, Slot slot, Attach attach, Consumer<PieceBuilder> design) {

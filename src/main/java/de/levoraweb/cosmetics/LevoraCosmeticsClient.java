@@ -25,9 +25,9 @@ public class LevoraCosmeticsClient implements ClientModInitializer {
 			category = new KeyMapping.Category(id);
 		}
 		KeyMapping menuKey = KeyMappingHelper.registerKeyMapping(
-				new KeyMapping("key.levoracosmetics.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_K, category));
+				new KeyMapping("key.levoracosmetics.menu", InputConstants.KEY_K, category));
 		KeyMapping emoteKey = KeyMappingHelper.registerKeyMapping(
-				new KeyMapping("key.levoracosmetics.emotes", InputConstants.Type.KEYSYM, InputConstants.KEY_B, category));
+				new KeyMapping("key.levoracosmetics.emotes", InputConstants.KEY_B, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (menuKey.consumeClick()) {

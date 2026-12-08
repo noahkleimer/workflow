@@ -1,6 +1,7 @@
 package de.levoraweb.cosmetics.cosmetic;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -46,12 +47,21 @@ public final class EmoteManager {
 		float t = (System.currentTimeMillis() - startMs) / 1000f;
 		current.pose.apply(model, t);
 		// Overlay-Teile (Hut, Jacke, Ärmel, Hosen) müssen der neuen Pose folgen.
-		model.hat.copyFrom(model.head);
-		model.jacket.copyFrom(model.body);
-		model.leftSleeve.copyFrom(model.leftArm);
-		model.rightSleeve.copyFrom(model.rightArm);
-		model.leftPants.copyFrom(model.leftLeg);
-		model.rightPants.copyFrom(model.rightLeg);
+		copy(model.head, model.hat);
+		copy(model.body, model.jacket);
+		copy(model.leftArm, model.leftSleeve);
+		copy(model.rightArm, model.rightSleeve);
+		copy(model.leftLeg, model.leftPants);
+		copy(model.rightLeg, model.rightPants);
+	}
+
+	private static void copy(ModelPart from, ModelPart to) {
+		to.x = from.x;
+		to.y = from.y;
+		to.z = from.z;
+		to.xRot = from.xRot;
+		to.yRot = from.yRot;
+		to.zRot = from.zRot;
 	}
 
 	private EmoteManager() {

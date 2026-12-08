@@ -34,7 +34,28 @@ public final class CosmeticSubmitter {
 			Identifier tex = name == null ? WHITE
 					: Identifier.fromNamespaceAndPath("levoracosmetics", "textures/" + name + ".png");
 			collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(tex),
-					(pose, consumer) -> CosmeticGeometry.draw(cosmetic, pose, consumer, light, t, limb, sneaking));
+					(pose, consumer) -> {
+						try {
+							CosmeticGeometry.draw(cosmetic, pose, consumer, light, t, limb, sneaking);
+						} catch (Throwable e) {
+							fail(e);
+						}
+					});
+		}
+	}
+
+	private static boolean failed;
+
+	public static boolean isFailed() {
+		return failed;
+	}
+
+	/** Fehler nie das Spiel crashen lassen: einmal loggen und Cosmetics abschalten. */
+	public static void fail(Throwable e) {
+		if (!failed) {
+			failed = true;
+			System.err.println("[LevoraCosmetics] Rendering deaktiviert wegen Fehler:");
+			e.printStackTrace();
 		}
 	}
 

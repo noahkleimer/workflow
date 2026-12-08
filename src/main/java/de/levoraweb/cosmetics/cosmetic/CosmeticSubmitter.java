@@ -26,7 +26,9 @@ public final class CosmeticSubmitter {
 		for (Slot slot : Slot.values()) {
 			final Cosmetic cosmetic = Cosmetics.equipped(slot);
 			if (cosmetic == null) continue;
-			collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(WHITE),
+			Identifier tex = cosmetic.texture == null ? WHITE
+					: Identifier.fromNamespaceAndPath("levoracosmetics", "textures/" + cosmetic.texture + ".png");
+			collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(tex),
 					(pose, consumer) -> CosmeticGeometry.draw(cosmetic, pose, consumer, light, t, limb, sneaking));
 		}
 	}

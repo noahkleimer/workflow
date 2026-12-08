@@ -203,8 +203,151 @@ public final class Cosmetics {
 		}));
 	}
 
+
+	// ===================================================== Fluch-Kollektion
+	private static void sorcery(Cosmetic.Piece p, float t, float limb, boolean sneak) {
+		String tag = p.tag;
+		if (tag.equals("cA") || tag.equals("cB")) {
+			float th1 = (float) Math.toRadians(6f + limb * 45f + Math.sin(t * 1.7f) * 1.5f + (sneak ? 25f : 0f));
+			float th2 = th1 + (float) Math.toRadians(4f + limb * 20f + Math.sin(t * 2.3f + 1f) * 3f);
+			if (tag.equals("cA")) {
+				p.rx = th1;
+			} else {
+				p.rx = th2;
+				p.py = 0.3f + 8f * (float) Math.cos(th1);
+				p.pz = 2.1f + 8f * (float) Math.sin(th1);
+			}
+		} else if (tag.equals("wr") || tag.equals("wl")) {
+			float a = 0.30f + 0.20f * (float) Math.sin(t * 2.6f) + limb * 0.25f + (sneak ? 0.3f : 0f);
+			p.ry = tag.equals("wr") ? a : -a;
+		} else if (tag.length() == 4 && tag.charAt(0) == 'q') {
+			int side = tag.charAt(1) == 'A' ? -1 : 1;
+			int strand = tag.charAt(2) - '0';
+			int idx = tag.charAt(3) - '0';
+			float y = 4f + strand * 2f, z = 3.3f, len = 1.7f;
+			for (int j = 0; j <= idx; j++) {
+				float th = 0.12f + limb * 0.55f + (sneak ? 0.2f : 0f)
+						+ (float) Math.sin(t * 2f + strand * 1.7f + (side < 0 ? 0f : 0.9f) - j * 0.5f) * (0.06f + 0.03f * j);
+				if (j == idx) {
+					p.py = y;
+					p.pz = z;
+					p.rx = th;
+					return;
+				}
+				y += len * (float) Math.cos(th);
+				z += len * (float) Math.sin(th);
+			}
+		} else if (tag.startsWith("au")) {
+			int i = tag.charAt(2) - '0';
+			float a = t * 1.2f + i * PI / 3f;
+			p.px = (float) Math.cos(a) * 7.5f;
+			p.pz = (float) Math.sin(a) * 7.5f;
+			p.py = 5f + (float) Math.sin(t * 2.5f + i * 1.1f) * 2.5f + (i % 2 == 0 ? -3f : 3f);
+			p.ry = -a;
+			p.rx = (float) Math.sin(t * 1.5f + i) * 0.4f;
+		}
+	}
+
+	/** Cape aus zwei Teilen (oben/unten), die Textur zeigt das Motiv auf dem Rücken. */
+	private static void texturedCape(PieceBuilder b, String tex) {
+		b.texture(tex).color(0xFFFFFF);
+		b.uv(0, 0, 1, 0.5f);
+		b.boxAt("cA", 0, 0.3f, 2.1f, -5, 0, 0, 10, 8, 0.6f);
+		b.uv(0, 0.5f, 1, 1);
+		b.boxAt("cB", 0, 8.3f, 2.1f, -5, 0, 0, 10, 8.1f, 0.6f);
+	}
+
+	private static void bladeWings(PieceBuilder b, int[] cols, int glowFrom, int bladeColor) {
+		float[] len = {21, 20, 18, 16, 14, 11.5f, 9};
+		for (int side = -1; side <= 1; side += 2) {
+			String tag = side < 0 ? "wr" : "wl";
+			float px = side * 1.2f, py = 1f, pz = 2.8f;
+			for (int i = 0; i < len.length; i++) {
+				float phi = 0.40f - i * 0.22f;
+				b.color(cols[Math.min(i, cols.length - 1)]).glow(i >= glowFrom);
+				b.boxRot(tag, px, py, pz, 0, 0, -side * phi, side < 0 ? -len[i] : 0f, -0.5f, -0.3f,
+						len[i], 1.9f - i * 0.12f, 0.6f);
+			}
+			b.color(0x1C2030).glow(false);
+			b.boxRot(tag, px, py, pz, 0, 0, -side * 0.45f, side < 0 ? -19f : 0f, -1.0f, -0.5f, 19f, 1.3f, 1f);
+			for (int i = 0; i < 4; i++) {
+				float x = side * (3f + 4.5f * i) - 0.45f;
+				b.boxRot(tag, px, py, pz, 0, 0, -side * 0.45f, x, -2.8f, -0.35f, 0.9f, 1.9f, 0.7f);
+			}
+		}
+		// hängende Ketten mit leuchtender Klinge am Ende
+		for (int side = -1; side <= 1; side += 2) {
+			for (int strand = 0; strand < 2; strand++) {
+				String base = "q" + (side < 0 ? "A" : "B") + strand;
+				float bx = side * (5.5f + strand * 3.5f), by = 4f + strand * 2f, bz = 3.3f;
+				for (int i = 0; i < 8; i++) {
+					b.color(0xC9D1E6).glow(false);
+					if (i % 2 == 0) b.boxAt(base + i, bx, by, bz, -0.45f, 0, -0.25f, 0.9f, 1.7f, 0.5f);
+					else b.boxAt(base + i, bx, by, bz, -0.25f, 0, -0.45f, 0.5f, 1.7f, 0.9f);
+				}
+				b.color(bladeColor).glow(true);
+				b.boxAt(base + 8, bx, by, bz, -0.5f, 0, -0.3f, 1f, 2.2f, 0.6f);
+				b.glow(false);
+			}
+		}
+	}
+
+	private static void bindingChains(PieceBuilder b) {
+		for (int dir = -1; dir <= 1; dir += 2) {
+			for (int i = 0; i < 10; i++) {
+				float u = i / 9f;
+				b.color(i % 2 == 0 ? 0xC9D1E6 : 0x8A93AD);
+				b.cube("k", dir * (-3.4f + 6.8f * u), 0.4f + 10.5f * u, dir > 0 ? -2.5f : -2.65f, 1.0f,
+						(i % 2 == 0) ? 0f : PI / 4f);
+			}
+		}
+		b.color(0x1C2030);
+		b.box("lock", -1.2f, 4.2f, -3.1f, 2.4f, 2.4f, 0.7f);
+		b.color(0x6FD8FF).glow(true);
+		b.cube("lock", 0f, 5.4f, -3.55f, 1.0f, PI / 4f);
+		b.glow(false);
+		// Rückseite: gleiche Ketten gespiegelt
+		for (int dir = -1; dir <= 1; dir += 2) {
+			for (int i = 0; i < 10; i++) {
+				float u = i / 9f;
+				b.color(i % 2 == 0 ? 0xC9D1E6 : 0x8A93AD);
+				b.cube("k", dir * (-3.4f + 6.8f * u), 0.4f + 10.5f * u, dir > 0 ? 2.5f : 2.65f, 1.0f,
+						(i % 2 == 0) ? 0f : PI / 4f);
+			}
+		}
+	}
+
+	private static void aura(PieceBuilder b, int c1, int c2) {
+		for (int i = 0; i < 6; i++) {
+			b.color(i % 2 == 0 ? c1 : c2).glow(true);
+			b.boxRot("au" + i, 0, 5f, 0, 0, 0, PI / 4f, -0.4f, -1.0f, -0.4f, 0.8f, 2.0f, 0.8f);
+		}
+		b.glow(false);
+	}
+
+	private static void registerSorcery() {
+		reg(new Cosmetic("cape_curse_lightning", "Fluch-Cape: Blitz", Slot.BACK, Attach.BODY,
+				b -> texturedCape(b, "cape_lightning"), Cosmetics::sorcery));
+		reg(new Cosmetic("cape_curse_moon", "Fluch-Cape: Blutmond", Slot.BACK, Attach.BODY,
+				b -> texturedCape(b, "cape_moon"), Cosmetics::sorcery));
+		reg(new Cosmetic("cape_curse_seal", "Fluch-Cape: Siegel", Slot.BACK, Attach.BODY,
+				b -> texturedCape(b, "cape_seal"), Cosmetics::sorcery));
+		reg(new Cosmetic("wings_curse_azure", "Fluchflügel: Azur", Slot.BACK, Attach.BODY,
+				b -> bladeWings(b, new int[]{0x0A1030, 0x0F2A7A, 0x1747C8, 0x2F7BFF, 0x5FB4FF, 0x9FE0FF, 0xDFF6FF}, 4, 0x6FD8FF),
+				Cosmetics::sorcery));
+		reg(new Cosmetic("wings_curse_crimson", "Fluchflügel: Purpur", Slot.BACK, Attach.BODY,
+				b -> bladeWings(b, new int[]{0x1A0A1C, 0x4B0F3A, 0x8C1535, 0xD21F4A, 0xFF4F6E, 0xFF9AAE, 0xFFD6DD}, 4, 0xFF4F6E),
+				Cosmetics::sorcery));
+		reg(new Cosmetic("curse_chains", "Fluchketten", Slot.CHAIN, Attach.BODY, Cosmetics::bindingChains));
+		reg(new Cosmetic("aura_curse_blue", "Fluchaura: Blau", Slot.AURA, Attach.BODY,
+				b -> aura(b, 0x4FA8FF, 0xA6E3FF), Cosmetics::sorcery));
+		reg(new Cosmetic("aura_curse_red", "Fluchaura: Rot", Slot.AURA, Attach.BODY,
+				b -> aura(b, 0xFF3B5C, 0xFFB3C1), Cosmetics::sorcery));
+	}
+
 	static {
 		registerAll();
+		registerSorcery();
 	}
 
 	private Cosmetics() {

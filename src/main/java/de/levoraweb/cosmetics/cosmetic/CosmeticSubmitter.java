@@ -30,7 +30,7 @@ public final class CosmeticSubmitter {
 			if (cosmetic == null) continue;
 			String name = cosmetic.texture;
 			if (name != null && name.endsWith("_#")) // animierte Textur: Frames _0 bis _5, ~10 Bilder/s
-				name = name.substring(0, name.length() - 1) + ((int) (t * 10f) % FRAMES);
+				name = name.substring(0, name.length() - 1) + Math.floorMod((int) (t * 10f), FRAMES);
 			Identifier tex = name == null ? WHITE
 					: Identifier.fromNamespaceAndPath("levoracosmetics", "textures/" + name + ".png");
 			collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(tex),

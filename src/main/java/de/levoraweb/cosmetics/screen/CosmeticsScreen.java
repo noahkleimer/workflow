@@ -55,6 +55,15 @@ public class CosmeticsScreen extends Screen {
 
 	@Override
 	protected void init() {
+		try {
+			build();
+		} catch (Throwable e) {
+			System.err.println("[LevoraCosmetics] Store-Fehler: " + e);
+			e.printStackTrace();
+		}
+	}
+
+	private void build() {
 		Config cfg = Config.get();
 		int top = 44, gap = 4;
 		// Seitenleiste

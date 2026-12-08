@@ -218,15 +218,19 @@ public final class Cosmetics {
 				p.pz = 2.1f + 8f * (float) Math.sin(th1);
 			}
 		} else if (tag.startsWith("wr") || tag.startsWith("wl")) {
-			float a = 0.30f + 0.20f * (float) Math.sin(t * 2.6f) + limb * 0.25f + (sneak ? 0.3f : 0f);
+			float speed = 2.2f + limb * 3.2f;
+			float ph = (float) Math.sin(t * speed);
+			float a = 0.50f + 0.32f * ph + limb * 0.2f + (sneak ? 0.3f : 0f);   // Schlag nach hinten/vorn
 			p.ry = tag.startsWith("wr") ? a : -a;
+			float lift = 0.10f * (float) Math.sin(t * speed + 0.7f);          // leichtes Heben/Senken
+			p.rz = p.baseRz + (tag.startsWith("wr") ? lift : -lift);
 			if (tag.length() == 3) { // Feder-Welle
 				int idx = tag.charAt(2) >= 'p' ? tag.charAt(2) - 'p' : tag.charAt(2) - 'a';
 				p.rz = p.baseRz + (float) Math.sin(t * 2.6f - idx * 0.35f) * 0.045f * (tag.charAt(0) == 'w' && tag.charAt(1) == 'r' ? 1f : -1f);
 			}
 		} else if (tag.length() == 3 && tag.charAt(0) == 't') {
 			int idx = tag.charAt(2) - '0';
-			float y = 7.5f, z = -3.2f, len = 1.7f;
+			float y = 7.3f, z = -3.4f, len = 2.3f;
 			for (int j = 0; j <= idx; j++) {
 				float th = 0.0f + limb * 0.5f + (sneak ? 0.15f : 0f)
 						+ (float) Math.sin(t * 2.2f + (tag.charAt(1) == 'A' ? 0f : 1.1f) - j * 0.5f) * (0.05f + 0.03f * j);
@@ -300,61 +304,62 @@ public final class Cosmetics {
 			else b.uv(96f / 128f, 0f, 0f, 64f / 128f);
 			b.boxRot(tag, side * 1.2f, 1f, 2.8f, 0, 0, 0, side < 0 ? -30f : 0f, -14f, -0.2f, 30f, 20f, 0.4f);
 		}
-		for (int side = -1; side <= 1; side += 2) {
-			for (int strand = 0; strand < 2; strand++) {
-				String base = "q" + (side < 0 ? "A" : "B") + strand;
-				float bx = side * (5.5f + strand * 4.5f), by = 4f + strand * 2f, bz = 3.3f;
-				for (int i = 0; i < 12; i++) {
-					char c = i < 10 ? (char) ('0' + i) : (char) ('a' + i - 10);
-					if (i % 2 == 0) sprite(b, base + c, bx, by, bz, 0, 1.5f, 2.6f, 100, 0, 108, 14, 128);
-					else sprite(b, base + c, bx, by, bz, 0, 0.7f, 2.6f, 109, 0, 112, 14, 128);
-				}
-				sprite(b, base + 'c', bx, by, bz, 0, 3.4f, 4.0f, 113, 0, 125, 14, 128);
-			}
-		}
 	}
 
-	/** Gekreuzte Ketten aus Ring-Sprites (Brust + Rücken) mit Schloss und hängenden Enden. */
+	/** Gekreuzte Ketten + Gürtelkette aus Ring-Sprites (Atlas 64x64), Schloss und hängende Enden mit Sichel. */
 	private static void bindingChains(PieceBuilder b) {
-		// einfarbige Teile zuerst (Mittelpixel des Atlas ist weiß)
-		b.texture("chains_curse").color(0x15182A).box("lock", -1.7f, 3.9f, -3.0f, 3.4f, 3.4f, 0.8f);
+		// einfarbige Teile zuerst (Atlas-Mittelpixel ist weiß)
+		b.texture("chains_curse").color(0x15182A).box("lock", -2.0f, 3.6f, -3.0f, 4.0f, 4.0f, 0.9f);
 		b.color(0x8A93AD);
-		b.box("lock", -2.0f, 3.6f, -3.1f, 0.7f, 0.7f, 0.9f);
-		b.box("lock", 1.3f, 3.6f, -3.1f, 0.7f, 0.7f, 0.9f);
-		b.box("lock", -2.0f, 6.7f, -3.1f, 0.7f, 0.7f, 0.9f);
-		b.box("lock", 1.3f, 6.7f, -3.1f, 0.7f, 0.7f, 0.9f);
+		for (int cx = -1; cx <= 1; cx += 2) for (int cy = 0; cy <= 1; cy++)
+			b.box("lock", cx * 1.7f - 0.4f, 3.9f + cy * 3.4f, -3.1f, 0.8f, 0.8f, 1.0f);
 		b.color(0x6FD8FF).glow(true);
-		b.cube("lock", 0f, 5.6f, -3.6f, 1.5f, PI / 4f);
-		b.cube("lock", 0f, 5.6f, -3.7f, 0.8f, 0f);
-		b.color(0x15182A).glow(false).box("lock", -1.2f, 4.4f, 2.5f, 2.4f, 2.4f, 0.6f);
-		b.color(0x6FD8FF).glow(true).cube("lock", 0f, 5.6f, 3.2f, 1.0f, PI / 4f);
+		b.cube("lock", 0f, 5.6f, -3.7f, 1.8f, PI / 4f);
+		b.color(0xE8FAFF).cube("lock", 0f, 5.6f, -3.8f, 0.8f, PI / 4f);
+		b.color(0x15182A).glow(false).box("lock", -1.4f, 4.2f, 2.5f, 2.8f, 2.8f, 0.7f);
+		b.color(0x6FD8FF).glow(true).cube("lock", 0f, 5.6f, 3.3f, 1.2f, PI / 4f);
 		b.glow(false).color(0xFFFFFF);
-		// Ketten (Sprites)
-		final int links = 12;
+		// X-Ketten vorn und hinten, jedes 4. Glied mit Dornen
+		final int links = 7;
 		for (int side = 0; side < 2; side++) {
 			float z = side == 0 ? -2.5f : 2.5f;
 			for (int dir = -1; dir <= 1; dir += 2) {
-				float x0 = dir * -3.7f, y0 = -0.4f, x1 = dir * 3.7f, y1 = 11.4f;
+				float x0 = dir * -3.9f, y0 = -0.6f, x1 = dir * 3.9f, y1 = 11.6f;
 				float roll = (float) Math.atan2(y1 - y0, x1 - x0) - PI / 2f;
+				float ax = -(float) Math.sin(roll), ay = (float) Math.cos(roll);
 				for (int i = 0; i < links; i++) {
 					float u = i / (links - 1f);
 					float cx = x0 + (x1 - x0) * u, cy = y0 + (y1 - y0) * u;
-					boolean face = i % 2 == 0;
-					// Sprite-Mitte auf die Bahn setzen: Pivot = Mitte, Fläche symmetrisch
-					float ax = -(float) Math.sin(roll), ay = (float) Math.cos(roll); // Längsachse des Sprites
-					sprite(b, "k", cx - 1.3f * ax, cy - 1.3f * ay, z, roll, face ? 1.5f : 0.7f, 2.6f,
-							face ? 0 : 9, 0, face ? 8 : 12, 14, 32);
+					chainLink(b, "k", cx, cy, ax, ay, z + (float) Math.sin(u * PI) * (side == 0 ? -0.5f : 0.5f), roll, i);
 				}
 			}
-		}
-		// hängende Enden vorn
-		for (int s = -1; s <= 1; s += 2) {
+			// Gürtelkette (waagerecht)
 			for (int i = 0; i < 6; i++) {
-				char sd = s < 0 ? 'A' : 'B';
-				boolean face = i % 2 == 0;
-				sprite(b, "t" + sd + i, s * 1.4f, 7.5f, -3.3f, 0, face ? 1.5f : 0.7f, 2.6f,
-						face ? 0 : 9, 0, face ? 8 : 12, 14, 32);
+				float cx = -4.6f + i * 1.84f;
+				chainLink(b, "k", cx, 11.0f, -1f, 0f, z + (side == 0 ? -0.2f : 0.2f), PI / 2f, i);
 			}
+		}
+		// hängende Enden vorn mit Sichel
+		for (int s = -1; s <= 1; s += 2) {
+			char sd = s < 0 ? 'A' : 'B';
+			for (int i = 0; i < 5; i++) {
+				boolean face = i % 2 == 0;
+				sprite(b, "t" + sd + i, s * 1.5f, 7.3f, -3.4f, 0, face ? 1.7f : 0.7f, 2.8f,
+						face ? 0 : 13, 0, face ? 12 : 18, 20, 64);
+			}
+			sprite(b, "t" + sd + "5", s * 1.5f, 7.3f, -3.4f, 0, 1.9f, 2.2f, 36, 0, 48, 14, 64);
+		}
+	}
+
+	/** Ein Glied (Ring / Kante / Dornenring), Mitte auf (cx,cy), Längsachse (ax,ay). */
+	private static void chainLink(PieceBuilder b, String tag, float cx, float cy, float ax, float ay, float z, float roll, int i) {
+		float px = cx - 1.4f * ax, py = cy - 1.4f * ay;
+		if (i % 2 == 1) {
+			sprite(b, tag, px, py, z, roll, 0.7f, 2.8f, 13, 0, 18, 20, 64);
+		} else if (i % 4 == 0) {
+			sprite(b, tag, px, py, z, roll, 2.5f, 2.8f, 19, 0, 37, 20, 64);
+		} else {
+			sprite(b, tag, px, py, z, roll, 1.7f, 2.8f, 0, 0, 12, 20, 64);
 		}
 	}
 
@@ -370,11 +375,11 @@ public final class Cosmetics {
 		reg(new Cosmetic("cape_curse_lightning", "Fluch-Cape: Blitz", Slot.BACK, Attach.BODY,
 				b -> texturedCape(b, "cape_lightning_#"), Cosmetics::sorcery));
 		reg(new Cosmetic("cape_curse_moon", "Fluch-Cape: Blutmond", Slot.BACK, Attach.BODY,
-				b -> texturedCape(b, "cape_moon"), Cosmetics::sorcery));
+				b -> texturedCape(b, "cape_moon_#"), Cosmetics::sorcery));
 		reg(new Cosmetic("cape_curse_sorcerer", "Fluch-Cape: Schattenzauberer", Slot.BACK, Attach.BODY,
-				b -> texturedCape(b, "cape_sorcerer"), Cosmetics::sorcery));
+				b -> texturedCape(b, "cape_sorcerer_#"), Cosmetics::sorcery));
 		reg(new Cosmetic("cape_curse_seal", "Fluch-Cape: Siegel", Slot.BACK, Attach.BODY,
-				b -> texturedCape(b, "cape_seal"), Cosmetics::sorcery));
+				b -> texturedCape(b, "cape_seal_#"), Cosmetics::sorcery));
 		reg(new Cosmetic("wings_curse_azure", "Fluchflügel: Azur", Slot.BACK, Attach.BODY,
 				b -> pixelWings(b, "wings_azure"),
 				Cosmetics::sorcery));

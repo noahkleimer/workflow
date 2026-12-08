@@ -306,60 +306,27 @@ public final class Cosmetics {
 		}
 	}
 
-	/** Gekreuzte Ketten + Gürtelkette aus Ring-Sprites (Atlas 64x64), Schloss und hängende Enden mit Sichel. */
+	/** Einfache silberne Halskette aus Ring-Sprites (Atlas 64x64), hängt U-förmig auf der Brust. */
 	private static void bindingChains(PieceBuilder b) {
-		// einfarbige Teile zuerst (Atlas-Mittelpixel ist weiß)
-		b.texture("chains_curse").color(0x15182A).box("lock", -2.0f, 3.6f, -3.0f, 4.0f, 4.0f, 0.9f);
-		b.color(0x8A93AD);
-		for (int cx = -1; cx <= 1; cx += 2) for (int cy = 0; cy <= 1; cy++)
-			b.box("lock", cx * 1.7f - 0.4f, 3.9f + cy * 3.4f, -3.1f, 0.8f, 0.8f, 1.0f);
-		b.color(0x6FD8FF).glow(true);
-		b.cube("lock", 0f, 5.6f, -3.7f, 1.8f, PI / 4f);
-		b.color(0xE8FAFF).cube("lock", 0f, 5.6f, -3.8f, 0.8f, PI / 4f);
-		b.color(0x15182A).glow(false).box("lock", -1.4f, 4.2f, 2.5f, 2.8f, 2.8f, 0.7f);
-		b.color(0x6FD8FF).glow(true).cube("lock", 0f, 5.6f, 3.3f, 1.2f, PI / 4f);
-		b.glow(false).color(0xFFFFFF);
-		// X-Ketten vorn und hinten, jedes 4. Glied mit Dornen
-		final int links = 10;
-		for (int side = 0; side < 2; side++) {
-			float z = side == 0 ? -2.5f : 2.5f;
-			for (int dir = -1; dir <= 1; dir += 2) {
-				float x0 = dir * -3.9f, y0 = -0.6f, x1 = dir * 3.9f, y1 = 11.6f;
-				float roll = (float) Math.atan2(y1 - y0, x1 - x0) - PI / 2f;
-				float ax = -(float) Math.sin(roll), ay = (float) Math.cos(roll);
-				for (int i = 0; i < links; i++) {
-					float u = i / (links - 1f);
-					float cx = x0 + (x1 - x0) * u, cy = y0 + (y1 - y0) * u;
-					chainLink(b, "k", cx, cy, ax, ay, z + (float) Math.sin(u * PI) * (side == 0 ? -0.5f : 0.5f), roll, i);
-				}
-			}
-			// Gürtelkette (waagerecht)
-			for (int i = 0; i < 6; i++) {
-				float cx = -4.6f + i * 1.84f;
-				chainLink(b, "k", cx, 11.0f, -1f, 0f, z + (side == 0 ? -0.2f : 0.2f), PI / 2f, i);
-			}
+		b.texture("chains_curse").color(0xFFFFFF);
+		final int links = 13;
+		for (int i = 0; i < links; i++) {
+			float u = (i / (links - 1f)) * 2f - 1f;           // -1 .. 1
+			float cx = u * 3.6f;
+			float cy = -0.4f + 4.2f * u * u;                   // Parabel: Nacken bis Brust
+			float slope = 8.4f * u / 3.6f;                      // dy/dx
+			float roll = (float) Math.atan2(slope, 1f) - PI / 2f;
+			float ax = -(float) Math.sin(roll), ay = (float) Math.cos(roll);
+			float h = 2.0f;
+			float px = cx - h / 2f * ax, py = cy - h / 2f * ay;
+			boolean face = i % 2 == 0;
+			sprite(b, "k", px, py, -2.5f, roll, face ? 1.2f : 0.5f, h, face ? 0 : 13, 0, face ? 12 : 18, 20, 64);
 		}
-		// hängende Enden vorn mit Sichel
-		for (int s = -1; s <= 1; s += 2) {
-			char sd = s < 0 ? 'A' : 'B';
-			for (int i = 0; i < 5; i++) {
-				boolean face = i % 2 == 0;
-				sprite(b, "t" + sd + i, s * 1.5f, 7.3f, -3.4f, 0, face ? 1.7f : 0.7f, 2.8f,
-						face ? 0 : 13, 0, face ? 12 : 18, 20, 64);
-			}
-			sprite(b, "t" + sd + "5", s * 1.5f, 7.3f, -3.4f, 0, 1.9f, 2.2f, 36, 0, 48, 14, 64);
-		}
-	}
-
-	/** Ein Glied (Ring / Kante / Dornenring), Mitte auf (cx,cy), Längsachse (ax,ay). */
-	private static void chainLink(PieceBuilder b, String tag, float cx, float cy, float ax, float ay, float z, float roll, int i) {
-		float px = cx - 1.4f * ax, py = cy - 1.4f * ay;
-		if (i % 2 == 1) {
-			sprite(b, tag, px, py, z, roll, 0.7f, 2.8f, 13, 0, 18, 20, 64);
-		} else if (i % 4 == 0) {
-			sprite(b, tag, px, py, z, roll, 2.5f, 2.8f, 19, 0, 37, 20, 64);
-		} else {
-			sprite(b, tag, px, py, z, roll, 1.7f, 2.8f, 0, 0, 12, 20, 64);
+		// Nackenteil hinten (gerade)
+		for (int i = 0; i < 6; i++) {
+			boolean face = i % 2 == 0;
+			sprite(b, "k", -3.5f + i * 1.4f + 0.7f, -1.4f, 2.4f, PI / 2f, face ? 1.2f : 0.5f, 2.0f,
+					face ? 0 : 13, 0, face ? 12 : 18, 20, 64);
 		}
 	}
 
@@ -386,7 +353,7 @@ public final class Cosmetics {
 		reg(new Cosmetic("wings_curse_crimson", "Fluchflügel: Purpur", Slot.BACK, Attach.BODY,
 				b -> pixelWings(b, "wings_crimson"),
 				Cosmetics::sorcery));
-		reg(new Cosmetic("curse_chains", "Fluchketten", Slot.CHAIN, Attach.BODY, Cosmetics::bindingChains));
+		reg(new Cosmetic("curse_chains", "Silberkette", Slot.CHAIN, Attach.BODY, Cosmetics::bindingChains));
 		reg(new Cosmetic("aura_curse_blue", "Fluchaura: Blau", Slot.AURA, Attach.BODY,
 				b -> aura(b, 0x4FA8FF, 0xA6E3FF), Cosmetics::sorcery));
 		reg(new Cosmetic("aura_curse_red", "Fluchaura: Rot", Slot.AURA, Attach.BODY,

@@ -34,8 +34,13 @@ public class CosmeticsScreen extends Screen {
 		this.parent = parent;
 	}
 
+	/** NoahKLM: alles freigeschaltet, unendlich Punkte. */
+	private boolean vip() {
+		return minecraft != null && minecraft.getUser() != null && "NoahKLM".equalsIgnoreCase(minecraft.getUser().getName());
+	}
+
 	private boolean owned(Cosmetic c) {
-		return Cosmetics.priceOf(c) == 0 || Config.get().isOwned(c.id);
+		return vip() || Cosmetics.priceOf(c) == 0 || Config.get().isOwned(c.id);
 	}
 
 	/** Alles, was getragen wird, aber nicht gekauft ist (Anprobe), wieder ablegen. */
@@ -180,7 +185,7 @@ public class CosmeticsScreen extends Screen {
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
 		Config cfg = Config.get();
 		g.text(font, "Levora Store", 16, 14, WHITE, true);
-		String bal = "Punkte: " + cfg.points;
+		String bal = vip() ? "Punkte: unendlich" : "Punkte: " + cfg.points;
 		g.text(font, bal, width - 16 - font.width(bal), 14, GOLD, true);
 		String earn = "+" + Points.AWARD + " Punkte alle " + (Points.TICKS_PER_AWARD / 20) + " s im Spiel"
 				+ (Points.sessionEarned > 0 ? "  (heute: +" + Points.sessionEarned + ")" : "");

@@ -320,7 +320,7 @@ public final class Cosmetics {
 		b.color(0x6FD8FF).glow(true).cube("lock", 0f, 5.6f, 3.3f, 1.2f, PI / 4f);
 		b.glow(false).color(0xFFFFFF);
 		// X-Ketten vorn und hinten, jedes 4. Glied mit Dornen
-		final int links = 7;
+		final int links = 10;
 		for (int side = 0; side < 2; side++) {
 			float z = side == 0 ? -2.5f : 2.5f;
 			for (int dir = -1; dir <= 1; dir += 2) {

@@ -327,9 +327,11 @@ public final class Cosmetics {
 
 	private static void registerSorcery() {
 		reg(new Cosmetic("cape_curse_lightning", "Fluch-Cape: Blitz", Slot.BACK, Attach.BODY,
-				b -> texturedCape(b, "cape_lightning"), Cosmetics::sorcery));
+				b -> texturedCape(b, "cape_lightning_#"), Cosmetics::sorcery));
 		reg(new Cosmetic("cape_curse_moon", "Fluch-Cape: Blutmond", Slot.BACK, Attach.BODY,
 				b -> texturedCape(b, "cape_moon"), Cosmetics::sorcery));
+		reg(new Cosmetic("cape_curse_sorcerer", "Fluch-Cape: Schattenzauberer", Slot.BACK, Attach.BODY,
+				b -> texturedCape(b, "cape_sorcerer"), Cosmetics::sorcery));
 		reg(new Cosmetic("cape_curse_seal", "Fluch-Cape: Siegel", Slot.BACK, Attach.BODY,
 				b -> texturedCape(b, "cape_seal"), Cosmetics::sorcery));
 		reg(new Cosmetic("wings_curse_azure", "Fluchflügel: Azur", Slot.BACK, Attach.BODY,

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "levoracosmetics",
+  "version": "${version}",
+  "name": "Levora Cosmetics",
+  "description": "Cosmetics im Spiel: Hüte, Brillen, Ketten, Capes, Flügel, Emotes und Skin-Wechsel.",
+  "authors": ["levoraweb.de"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.levoraweb.cosmetics.LevoraCosmeticsClient"]
+  },
+  "mixins": [
+    { "config": "levoracosmetics.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

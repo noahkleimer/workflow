@@ -1,0 +1,66 @@
+package de.levoraweb.cosmetics;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Persistente Einstellungen: ausgerüstete Cosmetics, Skin-Variante, zuletzt benutzte Skin-Quellen. */
+public final class Config {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static Config instance = new Config();
+
+	/** Slot-Name -> Cosmetic-ID */
+	public Map<String, String> equipped = new HashMap<>();
+	public boolean slimSkin = false;
+	public List<String> recentSkins = new ArrayList<>();
+
+	public static Config get() {
+		return instance;
+	}
+
+	private static Path file() {
+		return FabricLoader.getInstance().getConfigDir().resolve("levoracosmetics.json");
+	}
+
+	public static void load() {
+		Path f = file();
+		if (!Files.exists(f)) {
+			return;
+		}
+		try {
+			Config c = GSON.fromJson(Files.readString(f), Config.class);
+			if (c != null) {
+				if (c.equipped == null) c.equipped = new HashMap<>();
+				if (c.recentSkins == null) c.recentSkins = new ArrayList<>();
+				instance = c;
+			}
+		} catch (Exception e) {
+			System.err.println("[LevoraCosmetics] Konfiguration konnte nicht geladen werden: " + e);
+		}
+	}
+
+	public static void save() {
+		try {
+			Files.writeString(file(), GSON.toJson(instance));
+		} catch (IOException e) {
+			System.err.println("[LevoraCosmetics] Konfiguration konnte nicht gespeichert werden: " + e);
+		}
+	}
+
+	public void addRecentSkin(String source) {
+		recentSkins.remove(source);
+		recentSkins.add(0, source);
+		while (recentSkins.size() > 5) {
+			recentSkins.remove(recentSkins.size() - 1);
+		}
+		save();
+	}
+}

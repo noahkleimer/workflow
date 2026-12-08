@@ -309,24 +309,18 @@ public final class Cosmetics {
 	/** Einfache silberne Halskette aus Ring-Sprites (Atlas 64x64), hängt U-förmig auf der Brust. */
 	private static void bindingChains(PieceBuilder b) {
 		b.texture("chains_curse").color(0xFFFFFF);
-		final int links = 13;
+		final int links = 17;
 		for (int i = 0; i < links; i++) {
 			float u = (i / (links - 1f)) * 2f - 1f;           // -1 .. 1
-			float cx = u * 3.6f;
-			float cy = -0.4f + 4.2f * u * u;                   // Parabel: Nacken bis Brust
-			float slope = 8.4f * u / 3.6f;                      // dy/dx
+			float cx = u * 3.5f;
+			float cy = 4.0f - 4.4f * u * u;                    // Enden oben am Nacken, tiefster Punkt in der Mitte
+			float slope = -8.8f * u / 3.5f;                     // dy/dx
 			float roll = (float) Math.atan2(slope, 1f) - PI / 2f;
 			float ax = -(float) Math.sin(roll), ay = (float) Math.cos(roll);
-			float h = 2.0f;
+			float h = 1.5f;
 			float px = cx - h / 2f * ax, py = cy - h / 2f * ay;
 			boolean face = i % 2 == 0;
-			sprite(b, "k", px, py, -2.5f, roll, face ? 1.2f : 0.5f, h, face ? 0 : 13, 0, face ? 12 : 18, 20, 64);
-		}
-		// Nackenteil hinten (gerade)
-		for (int i = 0; i < 6; i++) {
-			boolean face = i % 2 == 0;
-			sprite(b, "k", -3.5f + i * 1.4f + 0.7f, -1.4f, 2.4f, PI / 2f, face ? 1.2f : 0.5f, 2.0f,
-					face ? 0 : 13, 0, face ? 12 : 18, 20, 64);
+			sprite(b, "k", px, py, -2.5f, roll, face ? 0.8f : 0.3f, h, face ? 0 : 13, 0, face ? 12 : 18, 20, 64);
 		}
 	}
 

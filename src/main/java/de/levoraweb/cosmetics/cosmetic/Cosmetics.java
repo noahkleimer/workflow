@@ -324,6 +324,24 @@ public final class Cosmetics {
 		}
 	}
 
+	/** Preis in Punkten (0 = kostenlos). */
+	public static int priceOf(Cosmetic c) {
+		switch (c.id) {
+			case "bandana": return 0;
+			case "curse_chains": return 120;
+			case "chibi_chain": return 150;
+			case "aura_curse_blue":
+			case "aura_curse_red": return 500;
+			case "cape_curse_seal": return 600;
+			case "cape_curse_moon": return 700;
+			case "cape_curse_lightning": return 900;
+			case "cape_curse_sorcerer": return 1000;
+			case "wings_curse_azure":
+			case "wings_curse_crimson": return 1800;
+			default: return 200;
+		}
+	}
+
 	private static void aura(PieceBuilder b, int c1, int c2) {
 		for (int i = 0; i < 6; i++) {
 			b.color(i % 2 == 0 ? c1 : c2).glow(true);

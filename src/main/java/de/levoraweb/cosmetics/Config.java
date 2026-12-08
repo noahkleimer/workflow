@@ -21,6 +21,17 @@ public final class Config {
 	public Map<String, String> equipped = new HashMap<>();
 	public boolean slimSkin = false;
 	public List<String> recentSkins = new ArrayList<>();
+	/** Store: Punktestand (werden beim Spielen verdient) und gekaufte Cosmetics. */
+	public int points = 250;
+	public List<String> owned = new ArrayList<>();
+
+	public boolean isOwned(String id) {
+		return owned.contains(id);
+	}
+
+	public void own(String id) {
+		if (!owned.contains(id)) owned.add(id);
+	}
 
 	public static Config get() {
 		return instance;
@@ -40,6 +51,8 @@ public final class Config {
 			if (c != null) {
 				if (c.equipped == null) c.equipped = new HashMap<>();
 				if (c.recentSkins == null) c.recentSkins = new ArrayList<>();
+				if (c.owned == null) c.owned = new ArrayList<>();
+				for (String id : c.equipped.values()) c.own(id); // bereits getragene Cosmetics gehören dir
 				instance = c;
 			}
 		} catch (Exception e) {

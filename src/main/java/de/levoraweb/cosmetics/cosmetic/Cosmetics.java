@@ -308,7 +308,18 @@ public final class Cosmetics {
 
 	/** Einfache silberne Halskette aus Ring-Sprites (Atlas 64x64), hängt U-förmig auf der Brust. */
 	private static void bindingChains(PieceBuilder b) {
+		bindingChains(b, 0xFFFFFF, 0);
+	}
+
+	/** tint färbt die Silberglieder um (z. B. Gold); coin != 0 hängt einen Anhänger in dieser Farbe dran. */
+	private static void bindingChains(PieceBuilder b, int tint, int coin) {
 		b.texture("chains_curse").color(0xFFFFFF);
+		if (coin != 0) { // zuerst: Teile ohne UV nutzen den weißen Atlas-Mittelpixel
+			b.color(coin).glow(coin == 0x9FE6FF);
+			b.cube("coin", 0f, 4.9f, -2.8f, 1.7f, PI / 4f);
+			b.glow(false);
+		}
+		b.color(tint);
 		final int links = 17;
 		for (int i = 0; i < links; i++) {
 			float u = (i / (links - 1f)) * 2f - 1f;           // -1 .. 1
@@ -322,6 +333,120 @@ public final class Cosmetics {
 			boolean face = i % 2 == 0;
 			sprite(b, "k", px, py, -2.5f, roll, face ? 0.8f : 0.3f, h, face ? 0 : 13, 0, face ? 12 : 18, 20, 64);
 		}
+	}
+
+	private static void cape(String id, String name, String tex) {
+		reg(new Cosmetic(id, name, Slot.BACK, Attach.BODY, b -> texturedCape(b, tex), Cosmetics::sorcery));
+	}
+
+	private static void ninjaTail(PieceBuilder b, int side, float[] widths, float len, int c1, int c2) {
+		String s = side < 0 ? "A" : "B";
+		for (int i = 0; i < widths.length; i++) {
+			b.color(i % 2 == 0 ? c1 : c2);
+			b.boxAt("t" + s + i, side * 0.8f, -6.9f, 5.0f, -widths[i] / 2f, 0f, -0.2f, widths[i], len + 0.15f, 0.4f);
+		}
+	}
+
+	// ------------------------------------------------ Winter-Kollektion
+	private static void registerWinter() {
+		cape("cape_winter_aurora", "Winter: Polarlicht", "cape_aurora_#");
+		cape("cape_winter_snow", "Winter: Schneedorf", "cape_snow_#");
+		cape("cape_winter_frost", "Winter: Eiskristall", "cape_frost_#");
+		reg(new Cosmetic("wings_winter_frost", "Winter: Frostflügel", Slot.BACK, Attach.BODY,
+				b -> pixelWings(b, "wings_ice"), Cosmetics::sorcery));
+		reg(new Cosmetic("winter_beanie", "Winter: Zipfelmütze", Slot.HAT, Attach.HEAD, b -> {
+			b.color(0xF2F4FA);
+			ring(b, "hat", -8.8f, 2.0f, 4.6f, 0.9f);
+			for (int i = 0; i < 6; i++) {
+				float sz = 9.0f - i * 1.3f;
+				b.color(i == 1 ? 0xF2F4FA : (i % 2 == 0 ? 0xD32F2F : 0xB71C1C));
+				b.box("hat", -sz / 2f, -9.6f - i * 1.2f, -sz / 2f, sz, 1.2f, sz);
+			}
+			b.color(0xF2F4FA);
+			b.cube("hat", 0.8f, -17.6f, 0f, 2.2f, 0f);
+		}));
+		reg(new Cosmetic("winter_scarf", "Winter: Wollschal", Slot.CHAIN, Attach.BODY, b -> {
+			b.color(0xC62828);
+			b.box("sc", -4.7f, -0.6f, -3.0f, 9.4f, 2.4f, 0.9f);
+			b.box("sc", -4.7f, -0.6f, 2.1f, 9.4f, 2.4f, 0.9f);
+			b.box("sc", -4.7f, -0.6f, -2.1f, 0.9f, 2.4f, 4.2f);
+			b.box("sc", 3.8f, -0.6f, -2.1f, 0.9f, 2.4f, 4.2f);
+			b.color(0xF2F4FA);
+			b.box("sc", -4.7f, 0.4f, -3.1f, 9.4f, 0.6f, 0.3f);
+			b.color(0xC62828);
+			b.box("end", 0.8f, 1.0f, -3.4f, 2.2f, 7.5f, 0.8f);
+			b.color(0xF2F4FA);
+			b.box("end", 0.8f, 4.0f, -3.5f, 2.2f, 0.7f, 0.3f);
+			b.box("end", 0.8f, 6.0f, -3.5f, 2.2f, 0.7f, 0.3f);
+			b.box("end", 0.8f, 8.3f, -3.4f, 2.2f, 0.5f, 0.8f);
+		}));
+		reg(new Cosmetic("winter_crystal", "Winter: Eiskristall-Kette", Slot.CHAIN, Attach.BODY,
+				b -> bindingChains(b, 0xBEE9FF, 0x9FE6FF)));
+		reg(new Cosmetic("aura_winter", "Winter: Schneeaura", Slot.AURA, Attach.BODY,
+				b -> aura(b, 0xFFFFFF, 0x9FE6FF), Cosmetics::sorcery));
+	}
+
+	// ------------------------------------------------ Piraten-Kollektion
+	private static void registerPirates() {
+		cape("cape_pirate_flag", "Piraten: Totenkopf-Flagge", "cape_pirate_flag_#");
+		cape("cape_pirate_map", "Piraten: Schatzkarte", "cape_pirate_map_#");
+		cape("cape_pirate_storm", "Piraten: Sturmsee", "cape_pirate_storm_#");
+		reg(new Cosmetic("pirate_tricorn", "Piraten: Dreispitz", Slot.HAT, Attach.HEAD, b -> {
+			b.color(0x15151C);
+			b.box("hat", -3.7f, -11.4f, -3.7f, 7.4f, 2.6f, 7.4f);
+			b.box("hat", -5.4f, -9.0f, -5.4f, 10.8f, 0.7f, 10.8f);
+			b.boxRot("hat", -5.4f, -8.7f, 0f, 0, 0, 0.55f, -2.4f, -0.35f, -5.4f, 2.4f, 0.7f, 10.8f);
+			b.boxRot("hat", 5.4f, -8.7f, 0f, 0, 0, -0.55f, 0f, -0.35f, -5.4f, 2.4f, 0.7f, 10.8f);
+			b.boxRot("hat", 0f, -8.7f, 5.4f, 0.55f, 0, 0, -5.4f, -0.35f, 0f, 10.8f, 0.7f, 2.4f);
+			b.color(GOLD);
+			b.box("trim", -5.4f, -9.1f, -5.5f, 10.8f, 0.35f, 0.3f);
+			b.box("trim", -3.8f, -9.4f, -3.8f, 7.6f, 0.4f, 0.3f);
+			b.color(0xEDEDE3);
+			b.cube("skull", 0f, -10.2f, -3.9f, 1.8f, 0f);
+			b.color(0x15151C);
+			b.cube("skull", -0.5f, -10.35f, -4.1f, 0.45f, 0f);
+			b.cube("skull", 0.5f, -10.35f, -4.1f, 0.45f, 0f);
+		}));
+		reg(new Cosmetic("pirate_patch", "Piraten: Augenklappe", Slot.FACE, Attach.HEAD, b -> {
+			b.color(0x101014);
+			b.box("patch", -3.3f, -5.7f, -4.5f, 2.6f, 2.4f, 0.6f);
+			ring(b, "strap", -6.6f, 0.5f, 4.35f, 0.35f);
+			b.color(0x2A2A36);
+			b.box("patch", -3.0f, -5.4f, -4.7f, 2.0f, 1.8f, 0.2f);
+		}));
+		reg(new Cosmetic("pirate_gold", "Piraten: Goldkette", Slot.CHAIN, Attach.BODY,
+				b -> bindingChains(b, 0xFFD34A, 0xE8B83A)));
+	}
+
+	// ------------------------------------------------ Ninja-Kollektion
+	private static void registerNinja() {
+		cape("cape_ninja_bamboo", "Ninja: Bambusmond", "cape_ninja_bamboo_#");
+		cape("cape_ninja_shuriken", "Ninja: Wurfstern", "cape_ninja_shuriken_#");
+		reg(new Cosmetic("ninja_band", "Ninja: Stirnband", Slot.HAT, Attach.HEAD, b -> {
+			b.color(0x1C2A52);
+			ring(b, "band", -7.4f, 1.8f, 4.4f, 0.5f);
+			b.color(0xC9D1E6);
+			b.box("plate", -2.7f, -7.5f, -4.65f, 5.4f, 1.9f, 0.3f);
+			b.color(0x5B6685);
+			b.box("plate", -1.9f, -6.6f, -4.8f, 3.8f, 0.25f, 0.15f);
+			b.box("plate", -0.12f, -7.2f, -4.8f, 0.25f, 1.3f, 0.15f);
+			b.color(0x1C2A52);
+			b.box("knot", -1.1f, -7.6f, 4.4f, 2.2f, 1.6f, 1.1f);
+			float[] w = {1.6f, 1.5f, 1.3f, 1.1f};
+			ninjaTail(b, -1, w, 1.8f, 0x1C2A52, 0x2A3B6E);
+			ninjaTail(b, 1, w, 1.8f, 0x1C2A52, 0x2A3B6E);
+		}, Cosmetics::tail));
+		reg(new Cosmetic("ninja_mask", "Ninja: Maske", Slot.FACE, Attach.HEAD, b -> {
+			b.color(0x1B2238);
+			b.box("mask", -4.3f, -3.4f, -4.5f, 8.6f, 3.6f, 0.6f);
+			b.box("mask", -4.5f, -3.4f, -4.3f, 0.6f, 3.6f, 8.6f);
+			b.box("mask", 3.9f, -3.4f, -4.3f, 0.6f, 3.6f, 8.6f);
+			b.box("mask", -4.3f, -3.4f, 3.9f, 8.6f, 3.6f, 0.6f);
+			b.color(0x3A4466);
+			b.box("mask", -4.4f, -3.7f, -4.6f, 8.8f, 0.45f, 0.4f);
+		}));
+		reg(new Cosmetic("aura_ninja", "Ninja: Schattenaura", Slot.AURA, Attach.BODY,
+				b -> aura(b, 0x9A5BFF, 0x3A2A6A), Cosmetics::sorcery));
 	}
 
 	/** Preis in Punkten (0 = kostenlos). */
@@ -338,7 +463,8 @@ public final class Cosmetics {
 			case "cape_curse_sorcerer": return 1000;
 			case "wings_curse_azure":
 			case "wings_curse_crimson": return 1800;
-			default: return 200;
+			case "wings_winter_frost": return 1800;
+			default: return c.slot == Slot.BACK ? 800 : c.slot == Slot.AURA ? 500 : c.slot == Slot.CHAIN ? 300 : 250;
 		}
 	}
 
@@ -375,6 +501,9 @@ public final class Cosmetics {
 	static {
 		registerAll();
 		registerSorcery();
+		registerWinter();
+		registerPirates();
+		registerNinja();
 	}
 
 	private Cosmetics() {

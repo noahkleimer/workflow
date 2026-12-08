@@ -14,6 +14,8 @@ import net.minecraft.resources.Identifier;
 public final class CosmeticSubmitter {
 	private static final Identifier WHITE = Identifier.fromNamespaceAndPath("levoracosmetics", "textures/white.png");
 
+	private static final int FRAMES = 6;
+
 	public static void submit(PoseStack poseStack, SubmitNodeCollector collector, int light) {
 		if (!LocalPose.valid) return;
 		LocalPlayer player = Minecraft.getInstance().player;
@@ -26,8 +28,11 @@ public final class CosmeticSubmitter {
 		for (Slot slot : Slot.values()) {
 			final Cosmetic cosmetic = Cosmetics.equipped(slot);
 			if (cosmetic == null) continue;
-			Identifier tex = cosmetic.texture == null ? WHITE
-					: Identifier.fromNamespaceAndPath("levoracosmetics", "textures/" + cosmetic.texture + ".png");
+			String name = cosmetic.texture;
+			if (name != null && name.endsWith("_#")) // animierte Textur: Frames _0 bis _5, ~10 Bilder/s
+				name = name.substring(0, name.length() - 1) + ((int) (t * 10f) % FRAMES);
+			Identifier tex = name == null ? WHITE
+					: Identifier.fromNamespaceAndPath("levoracosmetics", "textures/" + name + ".png");
 			collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(tex),
 					(pose, consumer) -> CosmeticGeometry.draw(cosmetic, pose, consumer, light, t, limb, sneaking));
 		}

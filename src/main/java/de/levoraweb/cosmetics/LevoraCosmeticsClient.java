@@ -37,6 +37,7 @@ public class LevoraCosmeticsClient implements ClientModInitializer {
 				if (client.player != null) client.setScreen(new EmoteWheelScreen());
 			}
 			EmoteManager.tick(client);
+			Points.tick(client);
 		});
 	}
 }

@@ -1,6 +1,7 @@
 package de.levoraweb.cosmetics.mixin;
 
 import de.levoraweb.cosmetics.LocalRenderState;
+import de.levoraweb.cosmetics.cosmetic.CosmeticSubmitter;
 import de.levoraweb.cosmetics.cosmetic.EmoteManager;
 import de.levoraweb.cosmetics.cosmetic.LocalPose;
 import net.minecraft.client.model.player.PlayerModel;
@@ -19,8 +20,12 @@ public abstract class PlayerModelMixin {
 		if (!(state instanceof LocalRenderState local) || !local.levora$isLocal()) {
 			return;
 		}
-		PlayerModel model = (PlayerModel) (Object) this;
-		EmoteManager.apply(model);
-		LocalPose.capture(model);
+		try {
+			PlayerModel model = (PlayerModel) (Object) this;
+			EmoteManager.apply(model);
+			LocalPose.capture(model);
+		} catch (Throwable e) {
+			CosmeticSubmitter.fail(e);
+		}
 	}
 }

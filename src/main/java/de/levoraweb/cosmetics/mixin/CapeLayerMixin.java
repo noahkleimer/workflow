@@ -22,8 +22,13 @@ public abstract class CapeLayerMixin {
 			at = @At("HEAD"))
 	private void levora$submitCosmetics(PoseStack poseStack, SubmitNodeCollector collector, int light,
 										AvatarRenderState state, float yRot, float xRot, CallbackInfo ci) {
-		if (state instanceof LocalRenderState local && local.levora$isLocal()) {
-			CosmeticSubmitter.submit(poseStack, collector, light);
+		if (CosmeticSubmitter.isFailed()) return;
+		try {
+			if (state instanceof LocalRenderState local && local.levora$isLocal()) {
+				CosmeticSubmitter.submit(poseStack, collector, light);
+			}
+		} catch (Throwable e) {
+			CosmeticSubmitter.fail(e);
 		}
 	}
 }

@@ -1,5 +1,5 @@
 {
-  "required": true,
+  "required": false,
   "package": "de.levoraweb.cosmetics.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
@@ -9,6 +9,6 @@
     "PlayerModelMixin"
   ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   }
 }

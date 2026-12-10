@@ -61,22 +61,6 @@ public final class Cosmetic {
 		}
 	}
 
-	/** Textur-Name für Store-Vorschau (null = keine). */
-	public String texture;
-	public int thumbW = 96, thumbH = 64;
-
-	public Cosmetic tex(String t) {
-		texture = t;
-		return this;
-	}
-
-	public Cosmetic tex(String t, int w, int h) {
-		texture = t;
-		thumbW = w;
-		thumbH = h;
-		return this;
-	}
-
 	public final String id;
 	public final String name;
 	public final Slot slot;

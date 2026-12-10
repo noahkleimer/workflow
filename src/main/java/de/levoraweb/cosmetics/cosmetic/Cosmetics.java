@@ -344,7 +344,7 @@ public final class Cosmetics {
         }
 
         private static void cape(String id, String name, String tex) {
-                reg(new Cosmetic(id, name, Slot.BACK, Attach.BODY, b -> texturedCape(b, tex), Cosmetics::sorcery).tex(tex));
+                reg(new Cosmetic(id, name, Slot.BACK, Attach.BODY, b -> texturedCape(b, tex), Cosmetics::sorcery));
         }
 
         private static void ninjaTail(PieceBuilder b, int side, float[] widths, float len, int c1, int c2) {
@@ -361,7 +361,7 @@ public final class Cosmetics {
                 cape("cape_winter_snow", "Winter: Schneedorf", "cape_snow_#");
                 cape("cape_winter_frost", "Winter: Eiskristall", "cape_frost_#");
                 reg(new Cosmetic("wings_winter_frost", "Winter: Frostflügel", Slot.WINGS, Attach.BODY,
-                                b -> pixelWings(b, "wings_ice"), Cosmetics::sorcery.tex("wings_ice")));
+                                b -> pixelWings(b, "wings_ice"), Cosmetics::sorcery));
                 reg(new Cosmetic("winter_beanie", "Winter: Zipfelmütze", Slot.HAT, Attach.HEAD, b -> {
                         b.color(0xF2F4FA);
                         ring(b, "hat", -8.8f, 2.0f, 4.6f, 0.9f);
@@ -497,7 +497,7 @@ public final class Cosmetics {
         }
 
         private static void wings(String id, String name, String atlas) {
-                reg(new Cosmetic(id, name, Slot.WINGS, Attach.BODY, b -> pixelWings(b, atlas), Cosmetics::sorcery).tex(atlas));
+                reg(new Cosmetic(id, name, Slot.WINGS, Attach.BODY, b -> pixelWings(b, atlas), Cosmetics::sorcery));
         }
 
         private static void hat(String id, String name, Consumer<PieceBuilder> d) {
@@ -761,7 +761,7 @@ public final class Cosmetics {
 
         /** Flügel mit eigenem Atlas-Ausschnitt. */
         private static void wingsPx(String id, String name, String atlas, int wPx, int hPx) {
-                reg(new Cosmetic(id, name, Slot.WINGS, Attach.BODY, b -> pixelWings(b, atlas, wPx, hPx), Cosmetics::sorcery).tex(atlas, wPx, hPx));
+                reg(new Cosmetic(id, name, Slot.WINGS, Attach.BODY, b -> pixelWings(b, atlas, wPx, hPx), Cosmetics::sorcery));
         }
 
         // ---------------------------------- Anime: Hunter x Hunter · Jujutsu Kaisen · One Piece · Sakura x Ninja
@@ -824,19 +824,19 @@ public final class Cosmetics {
 
         private static void registerSorcery() {
                 reg(new Cosmetic("cape_curse_lightning", "Fluch-Cape: Blitz", Slot.BACK, Attach.BODY,
-                                b -> texturedCape(b, "cape_lightning_#"), Cosmetics::sorcery.tex("cape_lightning_#")));
+                                b -> texturedCape(b, "cape_lightning_#"), Cosmetics::sorcery));
                 reg(new Cosmetic("cape_curse_moon", "Fluch-Cape: Blutmond", Slot.BACK, Attach.BODY,
-                                b -> texturedCape(b, "cape_moon_#"), Cosmetics::sorcery.tex("cape_moon_#")));
+                                b -> texturedCape(b, "cape_moon_#"), Cosmetics::sorcery));
                 reg(new Cosmetic("cape_curse_sorcerer", "Fluch-Cape: Schattenzauberer", Slot.BACK, Attach.BODY,
-                                b -> texturedCape(b, "cape_sorcerer_#"), Cosmetics::sorcery.tex("cape_sorcerer_#")));
+                                b -> texturedCape(b, "cape_sorcerer_#"), Cosmetics::sorcery));
                 reg(new Cosmetic("cape_curse_seal", "Fluch-Cape: Siegel", Slot.BACK, Attach.BODY,
-                                b -> texturedCape(b, "cape_seal_#"), Cosmetics::sorcery.tex("cape_seal_#")));
+                                b -> texturedCape(b, "cape_seal_#"), Cosmetics::sorcery));
                 reg(new Cosmetic("wings_curse_azure", "Fluchflügel: Azur", Slot.WINGS, Attach.BODY,
                                 b -> pixelWings(b, "wings_azure"),
-                                Cosmetics::sorcery.tex("wings_azure")));
+                                Cosmetics::sorcery));
                 reg(new Cosmetic("wings_curse_crimson", "Fluchflügel: Purpur", Slot.WINGS, Attach.BODY,
                                 b -> pixelWings(b, "wings_crimson"),
-                                Cosmetics::sorcery.tex("wings_crimson")));
+                                Cosmetics::sorcery));
                 reg(new Cosmetic("curse_chains", "Silberkette", Slot.CHAIN, Attach.BODY, Cosmetics::bindingChains));
                 reg(new Cosmetic("aura_curse_blue", "Fluchaura: Blau", Slot.AURA, Attach.BODY,
                                 b -> aura(b, 0x4FA8FF, 0xA6E3FF), Cosmetics::sorcery));

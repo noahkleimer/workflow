@@ -36,8 +36,10 @@ final class Thumbs {
 		if (img == null) return false;
 		int sx0 = 0, sy0 = 0, sw = img.getWidth(), sh = img.getHeight();
 		if (wings) {
-			sw = Math.min(c.thumbW, img.getWidth());
-			sh = Math.min(c.thumbH, img.getHeight());
+			if (img.getWidth() == 128 && img.getHeight() == 128) {
+				sw = 96;
+				sh = 64;
+			}
 		}
 		for (int dy = 0; dy < h; dy++) {
 			int sy = sy0 + dy * sh / h;

@@ -27,7 +27,7 @@ final class Thumbs {
 	/** @return true, wenn ein Bild gezeichnet wurde */
 	static boolean draw(GuiGraphicsExtractor g, Cosmetic c, int x, int y, int w, int h, float t) {
 		if (c.texture == null) return false;
-		boolean wings = c.id.startsWith("wings_");
+		boolean wings = c.slot == de.levoraweb.cosmetics.cosmetic.Slot.WINGS;
 		boolean cape = c.slot == de.levoraweb.cosmetics.cosmetic.Slot.BACK;
 		if (!wings && !cape) return false;
 		String name = c.texture;
@@ -36,8 +36,8 @@ final class Thumbs {
 		if (img == null) return false;
 		int sx0 = 0, sy0 = 0, sw = img.getWidth(), sh = img.getHeight();
 		if (wings) {
-			sw = 96;
-			sh = 64;
+			sw = Math.min(c.thumbW, img.getWidth());
+			sh = Math.min(c.thumbH, img.getHeight());
 		}
 		for (int dy = 0; dy < h; dy++) {
 			int sy = sy0 + dy * sh / h;

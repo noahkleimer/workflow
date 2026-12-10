@@ -3,7 +3,7 @@
   "id": "levoracosmetics",
   "version": "${version}",
   "name": "Levora Cosmetics",
-  "description": "Cosmetics im Spiel: Hüte, Brillen, Ketten, Capes, Flügel, Emotes und Skin-Wechsel.",
+  "description": "Cosmetics im Spiel: Hüte, Brillen, Ketten, Capes, Flügel, Auren, Schuhe, Begleiter und Skin-Wechsel.",
   "authors": ["levoraweb.de"],
   "license": "All-Rights-Reserved",
   "environment": "client",

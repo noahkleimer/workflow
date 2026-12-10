@@ -21,5 +21,8 @@ public abstract class AvatarRendererMixin {
 					&& entity == Minecraft.getInstance().player
 					&& !entity.isInvisible());
 		}
+		if (de.levoraweb.cosmetics.Preview.active && entity == Minecraft.getInstance().player) {
+			state.bodyRot += de.levoraweb.cosmetics.Preview.yaw;
+		}
 	}
 }

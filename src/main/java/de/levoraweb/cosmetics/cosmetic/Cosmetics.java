@@ -360,7 +360,7 @@ public final class Cosmetics {
                 cape("cape_winter_aurora", "Winter: Polarlicht", "cape_aurora_#");
                 cape("cape_winter_snow", "Winter: Schneedorf", "cape_snow_#");
                 cape("cape_winter_frost", "Winter: Eiskristall", "cape_frost_#");
-                reg(new Cosmetic("wings_winter_frost", "Winter: Frostflügel", Slot.BACK, Attach.BODY,
+                reg(new Cosmetic("wings_winter_frost", "Winter: Frostflügel", Slot.WINGS, Attach.BODY,
                                 b -> pixelWings(b, "wings_ice"), Cosmetics::sorcery));
                 reg(new Cosmetic("winter_beanie", "Winter: Zipfelmütze", Slot.HAT, Attach.HEAD, b -> {
                         b.color(0xF2F4FA);
@@ -457,6 +457,17 @@ public final class Cosmetics {
                                 b -> aura(b, 0x9A5BFF, 0x3A2A6A), Cosmetics::sorcery));
         }
 
+	/** Bommel wippt, Tierohren zucken. */
+	private static void hatAnim(Cosmetic.Piece p, float t, float limb, boolean sneak) {
+		if (p.tag.equals("pom")) {
+			p.py += (float) Math.sin(t * 3.2f) * 0.25f + limb * 0.4f;
+			p.px += (float) Math.sin(t * 2.1f) * 0.3f;
+		} else if (p.tag.equals("ear")) {
+			float tw = (float) Math.sin(t * 1.3f);
+			p.rz += tw > 0.92f ? (tw - 0.92f) * 3.5f * (p.px >= 0 ? 1f : -1f) : 0f;
+		}
+	}
+
         private static void beanie(PieceBuilder b, int body, int stripe, int fur, int pom) {
                 b.color(fur);
                 ring(b, "hat", -8.8f, 2.0f, 4.6f, 0.9f);
@@ -466,7 +477,7 @@ public final class Cosmetics {
                         b.box("hat", -sz / 2f, -9.6f - i * 1.2f, -sz / 2f, sz, 1.2f, sz);
                 }
                 b.color(pom);
-                b.cube("hat", 0.8f, -17.6f, 0f, 2.2f, 0f);
+                b.cube("pom", 0.8f, -17.6f, 0f, 2.2f, 0f);
         }
 
         private static void scarf(PieceBuilder b, int c1, int c2) {
@@ -486,11 +497,11 @@ public final class Cosmetics {
         }
 
         private static void wings(String id, String name, String atlas) {
-                reg(new Cosmetic(id, name, Slot.BACK, Attach.BODY, b -> pixelWings(b, atlas), Cosmetics::sorcery));
+                reg(new Cosmetic(id, name, Slot.WINGS, Attach.BODY, b -> pixelWings(b, atlas), Cosmetics::sorcery));
         }
 
         private static void hat(String id, String name, Consumer<PieceBuilder> d) {
-                reg(new Cosmetic(id, name, Slot.HAT, Attach.HEAD, d));
+                reg(new Cosmetic(id, name, Slot.HAT, Attach.HEAD, d, Cosmetics::hatAnim));
         }
 
         private static void aura(String id, String name, int c1, int c2) {
@@ -750,7 +761,7 @@ public final class Cosmetics {
 
         /** Flügel mit eigenem Atlas-Ausschnitt. */
         private static void wingsPx(String id, String name, String atlas, int wPx, int hPx) {
-                reg(new Cosmetic(id, name, Slot.BACK, Attach.BODY, b -> pixelWings(b, atlas, wPx, hPx), Cosmetics::sorcery));
+                reg(new Cosmetic(id, name, Slot.WINGS, Attach.BODY, b -> pixelWings(b, atlas, wPx, hPx), Cosmetics::sorcery));
         }
 
         // ---------------------------------- Anime: Hunter x Hunter · Jujutsu Kaisen · One Piece · Sakura x Ninja
@@ -799,7 +810,7 @@ public final class Cosmetics {
                                 if (c.id.startsWith("wings_")) return 1800;
                                 if (c.id.startsWith("pet_")) return 450;
                                 if (c.id.startsWith("shoes_")) return 300;
-                                return c.slot == Slot.BACK ? 800 : c.slot == Slot.AURA ? 500 : c.slot == Slot.CHAIN ? 300 : 250;
+                                return (c.slot == Slot.BACK) ? 800 : c.slot == Slot.AURA ? 500 : c.slot == Slot.CHAIN ? 300 : 250;
                 }
         }
 
@@ -820,10 +831,10 @@ public final class Cosmetics {
                                 b -> texturedCape(b, "cape_sorcerer_#"), Cosmetics::sorcery));
                 reg(new Cosmetic("cape_curse_seal", "Fluch-Cape: Siegel", Slot.BACK, Attach.BODY,
                                 b -> texturedCape(b, "cape_seal_#"), Cosmetics::sorcery));
-                reg(new Cosmetic("wings_curse_azure", "Fluchflügel: Azur", Slot.BACK, Attach.BODY,
+                reg(new Cosmetic("wings_curse_azure", "Fluchflügel: Azur", Slot.WINGS, Attach.BODY,
                                 b -> pixelWings(b, "wings_azure"),
                                 Cosmetics::sorcery));
-                reg(new Cosmetic("wings_curse_crimson", "Fluchflügel: Purpur", Slot.BACK, Attach.BODY,
+                reg(new Cosmetic("wings_curse_crimson", "Fluchflügel: Purpur", Slot.WINGS, Attach.BODY,
                                 b -> pixelWings(b, "wings_crimson"),
                                 Cosmetics::sorcery));
                 reg(new Cosmetic("curse_chains", "Silberkette", Slot.CHAIN, Attach.BODY, Cosmetics::bindingChains));
@@ -832,6 +843,77 @@ public final class Cosmetics {
                 reg(new Cosmetic("aura_curse_red", "Fluchaura: Rot", Slot.AURA, Attach.BODY,
                                 b -> aura(b, 0xFF3B5C, 0xFFB3C1), Cosmetics::sorcery));
         }
+
+	private static void earBeanie(PieceBuilder b, int body, int inner, int fur, boolean round) {
+		beanie(b, body, fur, fur, fur);
+		for (int s = -1; s <= 1; s += 2) {
+			b.color(body);
+			if (round) b.cube("ear", s * 3.2f, -10.4f, 0f, 2.6f, 0f);
+			else b.boxRot("ear", s * 2.8f, -9.8f, 0f, 0, 0, s * 0.35f, -0.9f, -2.6f, -0.9f, 1.8f, 2.6f, 1.8f);
+			b.color(inner);
+			b.cube("ear", s * 3.2f, -10.4f, -0.9f, 1.3f, 0f);
+		}
+	}
+
+	// ------------------------------------------------ Mehr Mützen + Packs (Dämonenjäger, Abenteurer)
+	private static void registerMore() {
+		hat("beanie_orange", "Winter: Mütze Orange", b -> beanie(b, 0xFB8C00, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF));
+		hat("beanie_yellow", "Winter: Mütze Gelb", b -> beanie(b, 0xFDD835, 0x212121, 0x212121, 0x212121));
+		hat("beanie_mint", "Winter: Mütze Mint", b -> beanie(b, 0x4DB6AC, 0xFFFFFF, 0xE0F2F1, 0xFFFFFF));
+		hat("beanie_navy", "Winter: Mütze Navy", b -> beanie(b, 0x1A237E, 0xFFD54F, 0x3949AB, 0xFFD54F));
+		hat("beanie_grey", "Winter: Mütze Grau", b -> beanie(b, 0x757575, 0xFFFFFF, 0xBDBDBD, 0xFFFFFF));
+		hat("beanie_cream", "Winter: Mütze Creme", b -> beanie(b, 0xF5E6C8, 0x8D6E63, 0xFFFFFF, 0x8D6E63));
+		hat("beanie_cat", "Winter: Katzenmütze", b -> earBeanie(b, 0x212121, 0xF48FB1, 0x424250, false));
+		hat("beanie_bear", "Winter: Bärenmütze", b -> earBeanie(b, 0x8D6E63, 0xD7B8A8, 0xA1887F, true));
+		hat("beanie_neon", "Cyber: Neon-Mütze", b -> { beanie(b, 0x15182A, 0x39E6FF, 0x15182A, 0xFF3BF0); });
+		cape("cape_slayer_slash", "Dämonenjäger: Klingenschnitt", "cape_slayer_slash_#");
+		cape("cape_slayer_haori", "Dämonenjäger: Wabenmuster", "cape_slayer_haori_#");
+		hat("slayer_band", "Dämonenjäger: Kampfstirnband", b -> {
+			b.color(0x7A1020);
+			ring(b, "band", -7.4f, 1.8f, 4.4f, 0.5f);
+			b.color(0xE8E0D0);
+			b.box("plate", -2.2f, -7.5f, -4.65f, 4.4f, 1.9f, 0.3f);
+		});
+		reg(new Cosmetic("slayer_mask", "Dämonenjäger: Halbmaske", Slot.FACE, Attach.HEAD, b -> {
+			b.color(0xEDE6D8);
+			b.box("ms", -4.4f, -3.6f, -4.6f, 8.8f, 3.8f, 0.7f);
+			b.color(0xC62828);
+			b.box("ms", -0.2f, -3.6f, -4.95f, 0.4f, 3.8f, 0.3f);
+			b.box("ms", -3.2f, -2.4f, -4.95f, 2.2f, 0.4f, 0.3f);
+			b.box("ms", 1.0f, -2.4f, -4.95f, 2.2f, 0.4f, 0.3f);
+			b.color(0x15151C);
+			b.boxRot("horn", -3.0f, -3.6f, -4.6f, 0, 0, -0.3f, -0.4f, -2.0f, -0.3f, 0.8f, 2.0f, 0.8f);
+			b.boxRot("horn", 3.0f, -3.6f, -4.6f, 0, 0, 0.3f, -0.4f, -2.0f, -0.3f, 0.8f, 2.0f, 0.8f);
+		}));
+		reg(new Cosmetic("slayer_beads", "Dämonenjäger: Perlenkette", Slot.CHAIN, Attach.BODY,
+				b -> bindingChains(b, 0x3A3A44, 0x01E53935)));
+		aura("aura_slayer", "Dämonenjäger: Flammenaura", 0xFF3B30, 0xFFB020);
+		cape("cape_hunter_map", "Abenteurer: Kompasskarte", "cape_hunter_map_#");
+		cape("cape_hunter_forest", "Abenteurer: Glühwürmchenwald", "cape_hunter_forest_#");
+		hat("hunter_cap", "Abenteurer: Kappe", b -> {
+			b.color(0x2E7D32);
+			b.box("cap", -4.6f, -9.8f, -4.6f, 9.2f, 2.0f, 9.2f);
+			b.color(0x1B5E20);
+			b.box("cap", -4.0f, -10.6f, -4.0f, 8.0f, 0.8f, 8.0f);
+			b.box("cap", -4.4f, -8.0f, -6.6f, 8.8f, 0.7f, 2.4f);
+			b.color(0xFFD54F);
+			b.cube("badge", 0f, -9.0f, -4.8f, 1.2f, PI / 4f);
+		});
+		reg(new Cosmetic("hunter_goggles", "Abenteurer: Fliegerbrille", Slot.FACE, Attach.HEAD, b -> {
+			b.color(0x5D4037);
+			ring(b, "strap", -5.8f, 1.0f, 4.4f, 0.4f);
+			b.color(0xB08D57);
+			b.cube("lens", -2.0f, -5.0f, -4.8f, 2.8f, 0f);
+			b.cube("lens", 2.0f, -5.0f, -4.8f, 2.8f, 0f);
+			b.color(0x9FE6FF).glow(true);
+			b.cube("lens", -2.0f, -5.0f, -5.2f, 1.9f, 0f);
+			b.cube("lens", 2.0f, -5.0f, -5.2f, 1.9f, 0f);
+			b.glow(false);
+		}));
+		reg(new Cosmetic("hunter_compass", "Abenteurer: Kompass-Kette", Slot.CHAIN, Attach.BODY,
+				b -> bindingChains(b, 0xC9A24B, 0xE8B83A)));
+		aura("aura_hunter", "Abenteurer: Waldaura", 0x7CFF6B, 0xE8FF8A);
+	}
 
         static {
                 registerAll();
@@ -845,6 +927,7 @@ public final class Cosmetics {
                 registerStar();
                 registerCyber();
                 registerAnime();
+                registerMore();
         }
 
         private Cosmetics() {

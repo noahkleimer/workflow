@@ -6,7 +6,8 @@ public enum Slot {
         FACE("Brillen"),
         CHAIN("Ketten"),
         AURA("Auren"),
-        BACK("Capes & Flügel"),
+        BACK("Capes"),
+        WINGS("Flügel"),
         SHOES("Schuhe"),
         PET("Begleiter");
 

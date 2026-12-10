@@ -52,6 +52,8 @@ public final class Config {
 				if (c.equipped == null) c.equipped = new HashMap<>();
 				if (c.recentSkins == null) c.recentSkins = new ArrayList<>();
 				if (c.owned == null) c.owned = new ArrayList<>();
+				String bk = c.equipped.get("BACK");
+				if (bk != null && bk.startsWith("wings_")) { c.equipped.remove("BACK"); c.equipped.put("WINGS", bk); }
 				for (String id : c.equipped.values()) c.own(id); // bereits getragene Cosmetics gehören dir
 				instance = c;
 			}

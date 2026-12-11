@@ -749,12 +749,18 @@ public final class Cosmetics {
                 reg(new Cosmetic(id, name, Slot.PET, Attach.BODY, b -> {
                         b.texture(atlas).color(0xFFFFFF).glow(true);
                         b.uv(10 / 64f, 10 / 64f, 58 / 64f, 58 / 64f);
-                        b.boxRot("petA", 8.5f, -3f, 2.5f, 0, 0, 0, -6.5f, -6.5f, -0.25f, 13f, 13f, 0.5f);
-                        b.boxRot("petB", 8.5f, -3f, 2.5f, 0, PI / 2f, 0, -6.5f, -6.5f, -0.25f, 13f, 13f, 0.5f);
+                        // am Boden neben dem Spieler (Fuesse bei y=24)
+                        b.boxRot("petA", 11.5f, 19f, -3f, 0, 0, 0, -5f, -5f, -0.25f, 10f, 10f, 0.5f);
+                        b.boxRot("petB", 11.5f, 19f, -3f, 0, PI / 2f, 0, -5f, -5f, -0.25f, 10f, 10f, 0.5f);
                 }, (p, t, limb, sneak) -> {
                         if (p.tag.startsWith("pet")) {
-                                p.py = p.baseY + (float) Math.sin(t * 2.2f) * 1.5f;
-                                p.rz = (float) Math.sin(t * 1.6f) * 0.06f;
+                                float walk = Math.min(1f, limb * 2f);
+                                // Idle: leichtes Atmen; beim Laufen: Huepfen im Takt, Neigung nach vorn
+                                p.py = p.baseY - (float) Math.abs(Math.sin(t * 8f)) * 1.8f * walk
+                                                - (float) Math.sin(t * 2.2f) * 0.25f * (1f - walk);
+                                p.pz = p.baseZ + (float) Math.sin(t * 4f) * 1.2f * walk;
+                                p.rz = (float) Math.sin(t * (walk > 0.1f ? 8f : 1.6f)) * (0.05f + 0.08f * walk);
+                                if (sneak) p.py += 1.5f;
                         }
                 }));
         }

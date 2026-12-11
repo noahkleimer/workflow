@@ -16,4 +16,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: levora-cosmetics-mc26.3
-          path: build/libs/levora-cosmetics-mc26.3-1.0.6.jar
+          path: build/libs/levora-cosmetics-mc26.3-1.0.7.jar

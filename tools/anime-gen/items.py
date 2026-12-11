@@ -264,25 +264,53 @@ EMBLEMS = {
 
 # ==================================================================== SHOES (64x64 atlas, L at 4..29 x 8..23, R at 34..59 x 8..23)
 def _shoe(cv, x0, y0, pal, mirror=False, motif=None):
-    """26x16 shoe sprite drawn with origin at (x0,y0), facing right (or left if mirrored)."""
+    """26x16 Sneaker-Seitenansicht (Spitze rechts, bei mirror links), Pixel fuer Pixel gezeichnet."""
+    from PIL import Image, ImageDraw
+    W, H = 26, 16
     def mx(x):
         return x0 + (25 - (x - x0)) if mirror else x
-    d = cv.d
-    # sole
-    d.rounded_rectangle([x0 + 1, y0 + 11, x0 + 24, y0 + 15], 2, fill=pal['sole'], outline=pal['outline'])
-    # body
-    d.polygon([(mx(x0 + 2), y0 + 11), (mx(x0 + 2), y0 + 6), (mx(x0 + 5), y0 + 3),
-               (mx(x0 + 12), y0 + 3), (mx(x0 + 18), y0 + 6), (mx(x0 + 23), y0 + 10),
-               (mx(x0 + 23), y0 + 11)], fill=pal['body'], outline=pal['outline'])
-    # toe cap
-    cv.rot_ellipse(mx(x0 + 20), y0 + 8, 4, 3.4, 0, pal['toe'], pal['outline'])
-    # heel patch
-    cv.rot_ellipse(mx(x0 + 4), y0 + 8, 2.4, 3.4, 0, pal['toe'], pal['outline'])
-    # lace / strap band
+    def put(lx, ly, col):
+        if 0 <= lx < W and 0 <= ly < H:
+            cv.px(mx(x0 + lx), y0 + ly, col)
+    def mask(poly):
+        m = Image.new('L', (W, H), 0)
+        ImageDraw.Draw(m).polygon(poly, fill=255)
+        return [(x, y) for y in range(H) for x in range(W) if m.getpixel((x, y))]
+    out, body, toe, sole, strap = pal['outline'], pal['body'], pal['toe'], pal['sole'], pal['strap']
+    light, dark = mix(body, C('FFFFFF'), 0.35), mix(body, out, 0.35)
+    upper = mask([(1, 12), (1, 5), (3, 2), (10, 2), (12, 5), (18, 7), (23, 9), (25, 12)])
+    for (x, y) in upper:
+        col = body
+        if y <= 3 or (y == 4 and x < 9): col = light
+        if y >= 11: col = dark
+        if x <= 4: col = toe                      # Fersenkappe
+        if x >= 20 and y >= 8: col = toe          # Zehenkappe
+        put(x, y, col)
+    # Kragen (gepolsterter Rand)
+    for x in range(3, 11): put(x, 2, mix(toe, out, 0.2))
+    # Zunge
+    for x, y in ((10, 3), (11, 3), (11, 4), (12, 4)): put(x, y, light)
+    # Schnuersenkel: drei diagonale Paare
     for i in range(3):
-        lx = x0 + 8 + i * 3
-        cv.px(mx(lx), y0 + 5, pal['strap'])
-        cv.px(mx(lx + 1), y0 + 6, pal['strap'])
+        lx, ly = 11 + i * 3, 4 + i
+        put(lx, ly, C('FFFFFF')); put(lx + 1, ly, strap); put(lx, ly + 1, strap)
+    # Naht
+    for x in range(5, 20): put(x, 10 if x < 14 else 9 + (x - 14) // 3, mix(body, out, 0.55))
+    # Sohle: Zwischensohle hell + Laufsohle + leicht hochgezogene Spitze
+    for x in range(0, 26):
+        top = 12 - (1 if x >= 24 else 0)
+        for y in range(top, 16):
+            col = sole if y < 14 else mix(sole, out, 0.45)
+            if y == top: col = mix(sole, C('FFFFFF'), 0.5)
+            put(x, y, col)
+    # Profil-Rillen
+    for x in range(2, 24, 3): put(x, 15, out)
+    # Kontur um alles
+    mm = {}
+    for y in range(H):
+        for x in range(W):
+            pass
+    cv.outline(out)
     if motif:
         motif(cv, x0, y0, mx)
 
@@ -330,14 +358,15 @@ SHOE_PALS = {
 def shoes(name):
     pal = SHOE_PALS[name]
     cv = Cv(64, 64)
-    # Deckendes Weiss als Hintergrund: Teile ohne UV sampeln den Mittelpixel (32,32)
-    cv.d.rectangle([0, 0, 63, 63], fill=C('FFFFFF'))
     # Im Spiel: aeussere Seitenflaeche des linken Schuhs ry=+90 (nutzt rechte Atlas-Region),
     # des rechten Schuhs ry=-90 (linke Atlas-Region) -> Spitzen zeigen nach vorne
     _shoe(cv, 4, 8, pal, mirror=True, motif=pal['motif'])
     _shoe(cv, 34, 8, pal, mirror=False, motif=pal['motif'])
-    cv.outline(pal['outline'])
-    return cv.img
+    # Deckendes Weiss als Hintergrund: Teile ohne UV sampeln den Mittelpixel (32,32)
+    from PIL import Image
+    bg = Image.new('RGBA', (64, 64), (255, 255, 255, 255))
+    bg.alpha_composite(cv.img)
+    return bg
 
 
 # ==================================================================== PETS (64x64 sprites, 6 frames)

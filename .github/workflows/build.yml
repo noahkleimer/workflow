@@ -3,6 +3,8 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -16,4 +18,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: levora-cosmetics-mc26.3
-          path: build/libs/levora-cosmetics-mc26.3-1.0.7.jar
+          path: build/libs/levora-cosmetics-mc26.3-1.0.8.jar
+      - name: Release (nightly) fuer den WingClient
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NAME=$(grep '^archives_base_name=' gradle.properties | cut -d= -f2)
+          VER=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          gh release view nightly >/dev/null 2>&1 || gh release create nightly --prerelease --title "Levora Cosmetics nightly" --notes "Automatische Builds (Minecraft 26.3 und 1.21.11). Der WingClient waehlt die passende Datei selbst." || true
+          for old in $(gh release view nightly --json assets -q '.assets[].name' | grep "^${NAME}-" || true); do gh release delete-asset nightly "$old" --yes; done
+          gh release upload nightly "build/libs/${NAME}-${VER}.jar" --clobber

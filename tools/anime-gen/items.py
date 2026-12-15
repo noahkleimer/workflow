@@ -121,7 +121,44 @@ def wings_sakura():
     return _wing_out(cv.img)
 
 
+def wings_naruto():
+    pal = dict(outline=C('5A1A06'), dark=C('C8400A'), mid=C('F07A1E'),
+               light=C('FFB060'), tip=C('FFF2B0'))
+    cv = _wing_base(pal)
+    for (fx, fy) in ((28, 8), (18, 14), (40, 12), (56, 20), (72, 32), (84, 44)):
+        cv.halo(fx, fy, 3.5, C('FF7A1A', 140))
+        cv.petal(fx, fy - 2, 2.8, -math.pi / 2, C('FFB060'), C('FFF2B0'))
+    for (sx, sy) in ((66, 28), (36, 18), (50, 40)):
+        cv.sparkle(sx, sy, C('FFD34A'), C('FFFFFF'), 2)
+    return _wing_out(cv.img)
+
+
+def wings_slayer():
+    pal = dict(outline=C('3A0A04'), dark=C('A81A10'), mid=C('E8461A'),
+               light=C('FFA020'), tip=C('FFF0A0'))
+    cv = _wing_base(pal)
+    for (fx, fy) in ((24, 10), (44, 14), (64, 26), (80, 40), (34, 30), (56, 44)):
+        cv.halo(fx, fy, 4, C('FFB020', 130))
+        cv.petal(fx, fy - 2, 3.0, -math.pi / 2, C('FF7A1A'), C('FFE080'))
+    return _wing_out(cv.img)
+
+
+def wings_db():
+    pal = dict(outline=C('5A3A04'), dark=C('C88A0A'), mid=C('FFC83A'),
+               light=C('FFE88A'), tip=C('FFFFFF'))
+    cv = _wing_base(pal)
+    bolts = [[(70, 46), (62, 38), (66, 34), (56, 26)], [(40, 30), (34, 22), (38, 19), (28, 10)]]
+    for b in bolts:
+        cv.bolt(b, C('39C8FF', 220), C('EAFBFF'))
+    for (sx, sy) in ((78, 40), (44, 22), (30, 34)):
+        cv.sparkle(sx, sy, C('FFF4B0'), C('FFFFFF'), 2)
+    return _wing_out(cv.img)
+
+
 WINGS = {
+    'wings_naruto_chakra': wings_naruto,
+    'wings_slayer_flame': wings_slayer,
+    'wings_db_ki': wings_db,
     'wings_hxh_godspeed': wings_hxh,
     'wings_jjk_crimson': wings_jjk,
     'wings_op_phoenix': wings_op,
@@ -254,7 +291,38 @@ def emblem_sakura():
     return cv.img
 
 
+def emblem_naruto():
+    # Blatt-Stirnband: blaues Tuch, Metallplatte mit eingraviertem Blatt-Wirbel
+    cv = Cv(64, 64)
+    x0, y0, x1, y1 = PLATE
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            t = (y - y0) / max(1, y1 - y0)
+            base = mix(C('EEF1F6'), C('B8C0CE'), t)
+            if (x * 7 + y * 13) % 11 == 0:
+                base = mix(base, C('F8FAFD'), 0.6)
+            cv.px(x, y, base)
+            if x in (x0, x1) or y in (y0, y1):
+                cv.px(x, y, C('6E7684'))
+    cx, cy = 32, 19
+    G = C('39404E')
+    for s in range(40):
+        t = s / 40.0
+        a = -math.pi / 2 + t * 3.4 * math.pi
+        r = 1 + t * 6
+        cv.px(cx + math.cos(a) * r, cy + math.sin(a) * r * 0.9, G)
+    cv.line(cx + 6, cy + 2, cx + 9, cy + 8, G)
+    cv.line(cx + 6, cy + 2, cx + 1, cy + 9, G)
+    cv.line(cx + 1, cy + 9, cx + 9, cy + 8, G)
+    cv.line(cx - 4, cy - 6, cx + 6, cy - 8, G)
+    for sx, sy in ((x0 + 2, y0 + 2), (x1 - 2, y0 + 2), (x0 + 2, y1 - 2), (x1 - 2, y1 - 2)):
+        cv.px(sx, sy, C('8A93A6'))
+    _anchor(cv)
+    return cv.img
+
+
 EMBLEMS = {
+    'bandana_naruto': emblem_naruto,
     'bandana_hxh': emblem_hxh,
     'bandana_jjk': emblem_jjk,
     'bandana_op': emblem_op,
@@ -342,7 +410,30 @@ def _motif_sakura(cv, x0, y0, mx):
     cv.petal(mx(x0 + 6), y0 + 12, 1.4, 0.6, C('FFB1CB'), None)
 
 
+def _motif_naruto(cv, x0, y0, mx):
+    for dx in range(3):
+        cv.px(mx(x0 + 10 + dx), y0 + 8, C('F07A1E'))
+    cv.px(mx(x0 + 11), y0 + 9, C('FFB060'))
+
+
+def _motif_db(cv, x0, y0, mx):
+    cv.px(mx(x0 + 11), y0 + 8, C('FF9A1E')); cv.px(mx(x0 + 12), y0 + 8, C('FF9A1E'))
+    cv.px(mx(x0 + 11), y0 + 9, C('FF9A1E')); cv.px(mx(x0 + 12), y0 + 9, C('E21B1B'))
+
+
+def _motif_slayer(cv, x0, y0, mx):
+    for dx in range(0, 12, 3):
+        cv.px(mx(x0 + 6 + dx), y0 + 9, C('2E7D5A'))
+        cv.px(mx(x0 + 7 + dx), y0 + 9, C('1C1C24'))
+
+
 SHOE_PALS = {
+    'shoes_naruto': dict(outline=C('10183A'), body=C('2E4AA8'), toe=C('1F3F8C'),
+                         sole=C('E8DCC0'), strap=C('1C2E5E'), motif=_motif_naruto),
+    'shoes_db': dict(outline=C('0A1030'), body=C('1F3A8C'), toe=C('E8C030'),
+                     sole=C('C8261A'), strap=C('E8C030'), motif=_motif_db),
+    'shoes_slayer': dict(outline=C('2A2418'), body=C('F2F0E8'), toe=C('1C1C24'),
+                         sole=C('C9A45E'), strap=C('2E7D5A'), motif=_motif_slayer),
     'shoes_hxh': dict(outline=C('10243A'), body=C('F2F6FA'), toe=C('2E74C8'),
                       sole=C('57E8FF'), strap=C('1E4E8C'), motif=_motif_hxh),
     'shoes_jjk': dict(outline=C('08080C'), body=C('1A1A22'), toe=C('26262E'),

@@ -30,16 +30,25 @@ public final class Cosmetics {
                 return id == null ? null : BY_ID.get(id);
         }
 
-        private static void reg(Cosmetic c) {
+        /** In dieser Version neu hinzugekommene Cosmetics (Badge "NEU" im Store). */
+        public static final java.util.Set<String> NEW = new java.util.HashSet<>();
+        private static boolean markNew;
+
+        public static boolean isNew(String id) {
+                return NEW.contains(id);
+        }
+
+        static void reg(Cosmetic c) {
+                if (markNew) NEW.add(c.id);
                 ALL.add(c);
                 BY_ID.put(c.id, c);
         }
 
-        private static final float PI = (float) Math.PI;
+        static final float PI = (float) Math.PI;
         private static final int PINK = 0xF48FB1, ROSE = 0xC2185B, SNOW = 0xFFF5F8, SILVER = 0xD5DAE3,
                         GOLD = 0xFFD54F, CYAN = 0x7EE8FA, INK = 0x3B1B5E;
 
-        private static void ring(PieceBuilder b, String tag, float y, float h, float r, float thick) {
+        static void ring(PieceBuilder b, String tag, float y, float h, float r, float thick) {
                 b.box(tag, -r, y, -r, 2 * r, h, thick);
                 b.box(tag, -r, y, r - thick, 2 * r, h, thick);
                 b.box(tag, -r, y, -r + thick, thick, h, 2 * r - 2 * thick);
@@ -81,7 +90,7 @@ public final class Cosmetics {
                 b.boxAt("t" + s + last, side * 0.8f, -6.9f, 5.0f, -widths[last] / 2f, len * 0.7f, -0.25f, widths[last], 0.3f, 0.5f);
         }
 
-        private static void tail(Cosmetic.Piece p, float t, float limb, boolean sneak) {
+        static void tail(Cosmetic.Piece p, float t, float limb, boolean sneak) {
                 if (p.tag.length() == 3 && p.tag.charAt(0) == 't') {
                         int side = p.tag.charAt(1) == 'A' ? -1 : 1;
                         int idx = p.tag.charAt(2) - '0';
@@ -206,9 +215,11 @@ public final class Cosmetics {
 
 
         // ===================================================== Fluch-Kollektion
-        private static void sorcery(Cosmetic.Piece p, float t, float limb, boolean sneak) {
+        static void sorcery(Cosmetic.Piece p, float t, float limb, boolean sneak) {
                 String tag = p.tag;
-                if (tag.equals("cA") || tag.equals("cB")) {
+                if (tag.length() == 2 && tag.charAt(0) == 'c' && Character.isDigit(tag.charAt(1))) {
+                        capeAnim(p, t, limb, sneak);
+                } else if (tag.equals("cA") || tag.equals("cB")) {
                         float th1 = (float) Math.toRadians(6f + limb * 45f + Math.sin(t * 1.7f) * 1.5f + (sneak ? 25f : 0f));
                         float th2 = th1 + (float) Math.toRadians(4f + limb * 20f + Math.sin(t * 2.3f + 1f) * 3f);
                         if (tag.equals("cA")) {
@@ -273,16 +284,54 @@ public final class Cosmetics {
                 }
         }
 
-        /** Cape aus zwei Teilen (oben/unten), die Textur zeigt das Motiv auf dem Rücken. */
-        private static void texturedCape(PieceBuilder b, String tex) {
+        /** Cape-Segmente: Anzahl, Länge, Breite. */
+        static final int CAPE_SEGS = 4;
+        static final float CAPE_LEN = 4.05f, CAPE_W = 10.4f;
+
+        /**
+         * Cape aus 4 Stoff-Segmenten (fallen und wehen wie Stoff, Welle läuft nach unten), Kragen auf den
+         * Schultern und Saum. Die Textur zeigt das Motiv auf dem Rücken.
+         */
+        static void texturedCape(PieceBuilder b, String tex) {
                 b.texture(tex).color(0xFFFFFF).glow(true);
-                b.uv(0, 0, 1, 0.5f);
-                b.boxAt("cA", 0, 0.3f, 2.1f, -5, 0, 0, 10, 8, 0.6f);
-                b.uv(0, 0.5f, 1, 1);
-                b.boxAt("cB", 0, 8.3f, 2.1f, -5, 0, 0, 10, 8.1f, 0.6f);
+                for (int j = 0; j < CAPE_SEGS; j++) {
+                        b.uv(0, j / (float) CAPE_SEGS, 1, (j + 1) / (float) CAPE_SEGS);
+                        b.boxAt("c" + j, 0, 0.3f + j * CAPE_LEN, 2.1f, -CAPE_W / 2f, 0, 0, CAPE_W, CAPE_LEN + 0.05f, 0.55f);
+                }
+                // Kragen/Schulterteile: oberster Texturstreifen
+                b.glow(false);
+                b.uv(0.05f, 0f, 0.95f, 0.04f);
+                b.box("cl", -5.4f, -0.45f, 1.6f, 10.8f, 0.9f, 1.3f);
+                b.uv(0.0f, 0f, 0.2f, 0.04f);
+                b.box("cl", -5.4f, -0.4f, -2.4f, 2.6f, 0.6f, 4.2f);
+                b.uv(0.8f, 0f, 1.0f, 0.04f);
+                b.box("cl", 2.8f, -0.4f, -2.4f, 2.6f, 0.6f, 4.2f);
+                b.noUv();
         }
 
-        private static int shade(int c, float k) {
+        /** Stoff-Simulation light: Segmentwinkel aus Laufen, Schleichen und einer nach unten laufenden Welle. */
+        static void capeAnim(Cosmetic.Piece p, float t, float limb, boolean sneak) {
+                int idx = p.tag.charAt(1) - '0';
+                float y = 0.3f, z = 2.1f;
+                float base = (float) Math.toRadians(5f + limb * 62f + (sneak ? 22f : 0f));
+                float speed = 2.0f + limb * 7f;
+                for (int j = 0; j <= idx; j++) {
+                        float lag = (float) Math.toRadians(j * (3f + limb * 4f));
+                        float wave = (float) Math.sin(t * speed - j * 1.1f) * (0.035f + 0.03f * j) * (0.6f + limb);
+                        float th = base + lag + wave;
+                        if (j == idx) {
+                                p.py = y;
+                                p.pz = z;
+                                p.rx = th;
+                                p.rz = (float) Math.sin(t * 1.3f - j * 0.7f) * 0.025f * j;
+                                return;
+                        }
+                        y += CAPE_LEN * (float) Math.cos(th);
+                        z += CAPE_LEN * (float) Math.sin(th);
+                }
+        }
+
+        static int shade(int c, float k) {
                 int r = Math.min(255, (int) (((c >> 16) & 255) * k));
                 int g = Math.min(255, (int) (((c >> 8) & 255) * k));
                 int bl = Math.min(255, (int) ((c & 255) * k));
@@ -290,19 +339,19 @@ public final class Cosmetics {
         }
 
         /** Pixel-Sprite als dünne Fläche (Atlas 128x128): u/v in Texeln. */
-        private static void sprite(PieceBuilder b, String tag, float px, float py, float pz, float rz,
+        static void sprite(PieceBuilder b, String tag, float px, float py, float pz, float rz,
                                                         float w, float h, float u0, float v0, float u1, float v1, float atlas) {
                 b.uv(u0 / atlas, v0 / atlas, u1 / atlas, v1 / atlas);
                 b.boxRot(tag, px, py, pz, 0, 0, rz, -w / 2f, 0f, -0.03f, w, h, 0.06f);
         }
 
         /** Pixel-Art-Flügel: je eine texturierte Fläche, dazu hängende Ketten mit Ring-Sprites und Sichel am Ende. */
-        private static void pixelWings(PieceBuilder b, String atlas) {
+        static void pixelWings(PieceBuilder b, String atlas) {
                 pixelWings(b, atlas, 96, 64);
         }
 
         /** Wie oben, mit eigenem Atlas-Ausschnitt (Anime-Atlanten nutzen 100x76 Texel). */
-        private static void pixelWings(PieceBuilder b, String atlas, int wPx, int hPx) {
+        static void pixelWings(PieceBuilder b, String atlas, int wPx, int hPx) {
                 b.texture(atlas).color(0xFFFFFF).glow(true);
                 float u = wPx / 128f, v = hPx / 128f;
                 float h = 30f * hPx / wPx; // Seitenverhältnis des Ausschnitts erhalten
@@ -315,12 +364,12 @@ public final class Cosmetics {
         }
 
         /** Einfache silberne Halskette aus Ring-Sprites (Atlas 64x64), hängt U-förmig auf der Brust. */
-        private static void bindingChains(PieceBuilder b) {
+        static void bindingChains(PieceBuilder b) {
                 bindingChains(b, 0xFFFFFF, 0);
         }
 
         /** tint färbt die Silberglieder um (z. B. Gold); coin != 0 hängt einen Anhänger in dieser Farbe dran. */
-        private static void bindingChains(PieceBuilder b, int tint, int coin) {
+        static void bindingChains(PieceBuilder b, int tint, int coin) {
                 b.texture("chains_curse").color(0xFFFFFF);
                 if (coin != 0) { // zuerst: Teile ohne UV nutzen den weißen Atlas-Mittelpixel
                         b.color(coin & 0xFFFFFF).glow((coin >>> 24) != 0);
@@ -343,11 +392,11 @@ public final class Cosmetics {
                 }
         }
 
-        private static void cape(String id, String name, String tex) {
+        static void cape(String id, String name, String tex) {
                 reg(new Cosmetic(id, name, Slot.BACK, Attach.BODY, b -> texturedCape(b, tex), Cosmetics::sorcery));
         }
 
-        private static void ninjaTail(PieceBuilder b, int side, float[] widths, float len, int c1, int c2) {
+        static void ninjaTail(PieceBuilder b, int side, float[] widths, float len, int c1, int c2) {
                 String s = side < 0 ? "A" : "B";
                 for (int i = 0; i < widths.length; i++) {
                         b.color(i % 2 == 0 ? c1 : c2);
@@ -458,7 +507,7 @@ public final class Cosmetics {
         }
 
 	/** Bommel wippt, Tierohren zucken. */
-	private static void hatAnim(Cosmetic.Piece p, float t, float limb, boolean sneak) {
+	static void hatAnim(Cosmetic.Piece p, float t, float limb, boolean sneak) {
 		if (p.tag.equals("pom")) {
 			p.py += (float) Math.sin(t * 3.2f) * 0.25f + limb * 0.4f;
 			p.px += (float) Math.sin(t * 2.1f) * 0.3f;
@@ -468,7 +517,7 @@ public final class Cosmetics {
 		}
 	}
 
-        private static void beanie(PieceBuilder b, int body, int stripe, int fur, int pom) {
+        static void beanie(PieceBuilder b, int body, int stripe, int fur, int pom) {
                 b.color(fur);
                 ring(b, "hat", -8.8f, 2.0f, 4.6f, 0.9f);
                 for (int i = 0; i < 6; i++) {
@@ -480,7 +529,7 @@ public final class Cosmetics {
                 b.cube("pom", 0.8f, -17.6f, 0f, 2.2f, 0f);
         }
 
-        private static void scarf(PieceBuilder b, int c1, int c2) {
+        static void scarf(PieceBuilder b, int c1, int c2) {
                 b.color(c1);
                 b.box("sc", -4.7f, -0.6f, -3.0f, 9.4f, 2.4f, 0.9f);
                 b.box("sc", -4.7f, -0.6f, 2.1f, 9.4f, 2.4f, 0.9f);
@@ -496,15 +545,15 @@ public final class Cosmetics {
                 b.box("end", 0.8f, 8.3f, -3.4f, 2.2f, 0.5f, 0.8f);
         }
 
-        private static void wings(String id, String name, String atlas) {
+        static void wings(String id, String name, String atlas) {
                 reg(new Cosmetic(id, name, Slot.WINGS, Attach.BODY, b -> pixelWings(b, atlas), Cosmetics::sorcery));
         }
 
-        private static void hat(String id, String name, Consumer<PieceBuilder> d) {
+        static void hat(String id, String name, Consumer<PieceBuilder> d) {
                 reg(new Cosmetic(id, name, Slot.HAT, Attach.HEAD, d, Cosmetics::hatAnim));
         }
 
-        private static void aura(String id, String name, int c1, int c2) {
+        static void aura(String id, String name, int c1, int c2) {
                 reg(new Cosmetic(id, name, Slot.AURA, Attach.BODY, b -> aura(b, c1, c2), Cosmetics::sorcery));
         }
 
@@ -702,7 +751,7 @@ public final class Cosmetics {
 
         // ------------------------------------------------ Anime-Serien (eigenständige Fanart-Hommagen)
         /** Bandana mit Stoffring, Knoten, wehenden Enden und texturierter Emblem-Platte. */
-        private static void animeBandana(String id, String name, String plate, int c1, int c2) {
+        static void animeBandana(String id, String name, String plate, int c1, int c2) {
                 reg(new Cosmetic(id, name, Slot.HAT, Attach.HEAD, b -> {
                         b.texture(plate);
                         b.color(c1);
@@ -721,52 +770,34 @@ public final class Cosmetics {
                 }, Cosmetics::tail));
         }
 
-        /** Schuhe: Sohle, Zehenkappe, Schaft, Riegel und seitliche Schuh-Grafik (Spitze zeigt nach vorne). */
-        private static void animeShoes(String id, String name, String atlas, int sole, int toe, int cuff, int strap) {
+        /** Schuhe: hängen an den Beinen (laufen mit), Sohle, Zehenkappe, Schaft, Riegel und seitliche Schuh-Grafik. */
+        static void animeShoes(String id, String name, String atlas, int sole, int toe, int cuff, int strap) {
                 reg(new Cosmetic(id, name, Slot.SHOES, Attach.BODY, b -> {
                         b.texture(atlas);
                         for (int s = -1; s <= 1; s += 2) {
                                 String tag = s < 0 ? "A" : "B";
+                                b.attach(s < 0 ? Attach.RIGHT_LEG : Attach.LEFT_LEG).noUv();
                                 b.color(sole);
-                                b.box("sole" + tag, s * 2f - 2.3f, 22.8f, -4.4f, 4.6f, 1.2f, 7.6f);
+                                b.box("sole" + tag, -2.3f, 10.8f, -4.4f, 4.6f, 1.25f, 7.0f);
                                 b.color(toe);
-                                b.box("toe" + tag, s * 2f - 2.1f, 21.4f, -4.5f, 4.2f, 1.6f, 1.6f);
+                                b.box("toe" + tag, -2.15f, 9.3f, -4.5f, 4.3f, 1.6f, 2.0f);
                                 b.color(cuff);
-                                b.box("cuff" + tag, s * 2f - 2.2f, 18.6f, -2.4f, 4.4f, 2.8f, 4.8f);
+                                b.box("cuff" + tag, -2.25f, 6.5f, -2.3f, 4.5f, 3.0f, 4.6f);
+                                b.box("cuff" + tag, -2.2f, 9.3f, -2.6f, 4.4f, 1.6f, 4.9f);
                                 b.color(strap);
-                                b.box("strap" + tag, s * 2f - 2.2f, 20.6f, -2.5f, 4.4f, 0.7f, 4.9f);
+                                b.box("strap" + tag, -2.3f, 8.4f, -2.4f, 4.6f, 0.7f, 4.8f);
                                 // äußere Seitenfläche: ry = -s*PI/2 richtet die Schuhspitze nach vorne
                                 if (s < 0) b.uv(34 / 64f, 10 / 64f, 60 / 64f, 25 / 64f);
                                 else b.uv(4 / 64f, 10 / 64f, 30 / 64f, 25 / 64f);
                                 b.color(0xFFFFFF);
-                                b.boxRot("side" + tag, s * 4.45f, 21.4f, 0f, 0, -s * PI / 2f, 0, -4.5f, -2.6f, -0.2f, 9f, 5.2f, 0.4f);
+                                b.boxRot("side" + tag, s * 2.45f, 9.4f, -0.4f, 0, -s * PI / 2f, 0, -4.2f, -2.6f, -0.2f, 8.4f, 5.2f, 0.4f);
                         }
-                }));
-        }
-
-        /** Schwebender Begleiter: gekreuzte Sprite-Ebenen, 6 Animationsframes, bobbt und wiegt sich. */
-        private static void animePet(String id, String name, String atlas) {
-                reg(new Cosmetic(id, name, Slot.PET, Attach.BODY, b -> {
-                        b.texture(atlas).color(0xFFFFFF).glow(true);
-                        b.uv(10 / 64f, 10 / 64f, 58 / 64f, 58 / 64f);
-                        // am Boden neben dem Spieler (Fuesse bei y=24)
-                        b.boxRot("petA", 11.5f, 19f, -3f, 0, 0, 0, -5f, -5f, -0.25f, 10f, 10f, 0.5f);
-                        b.boxRot("petB", 11.5f, 19f, -3f, 0, PI / 2f, 0, -5f, -5f, -0.25f, 10f, 10f, 0.5f);
-                }, (p, t, limb, sneak) -> {
-                        if (p.tag.startsWith("pet")) {
-                                float walk = Math.min(1f, limb * 2f);
-                                // Idle: leichtes Atmen; beim Laufen: Huepfen im Takt, Neigung nach vorn
-                                p.py = p.baseY - (float) Math.abs(Math.sin(t * 8f)) * 1.8f * walk
-                                                - (float) Math.sin(t * 2.2f) * 0.25f * (1f - walk);
-                                p.pz = p.baseZ + (float) Math.sin(t * 4f) * 1.2f * walk;
-                                p.rz = (float) Math.sin(t * (walk > 0.1f ? 8f : 1.6f)) * (0.05f + 0.08f * walk);
-                                if (sneak) p.py += 1.5f;
-                        }
+                        b.attach(null).noUv();
                 }));
         }
 
         /** Flügel mit eigenem Atlas-Ausschnitt. */
-        private static void wingsPx(String id, String name, String atlas, int wPx, int hPx) {
+        static void wingsPx(String id, String name, String atlas, int wPx, int hPx) {
                 reg(new Cosmetic(id, name, Slot.WINGS, Attach.BODY, b -> pixelWings(b, atlas, wPx, hPx), Cosmetics::sorcery));
         }
 
@@ -777,25 +808,21 @@ public final class Cosmetics {
                 wingsPx("wings_hxh_godspeed", "Hunter x Hunter: Godspeed-Flügel", "wings_hxh_godspeed", 100, 76);
                 animeBandana("bandana_hxh", "Hunter x Hunter: Jäger-Bandana", "bandana_hxh", 0x2E8B57, 0x1E5E3A);
                 animeShoes("shoes_hxh", "Hunter x Hunter: Blitz-Sneaker", "shoes_hxh", 0x57E8FF, 0x2E74C8, 0xF2F6FA, 0x1E4E8C);
-                animePet("pet_hxh_frog", "Hunter x Hunter: Nen-Frosch", "pet_hxh_frog_#");
                 // Jujutsu Kaisen
                 cape("cape_jjk_hollowpurple", "Jujutsu Kaisen: Hollow Purple", "cape_jjk_hollowpurple_#");
                 wingsPx("wings_jjk_crimson", "Jujutsu Kaisen: Karmesinflügel", "wings_jjk_crimson", 100, 76);
                 animeBandana("bandana_jjk", "Jujutsu Kaisen: Blindfold", "bandana_jjk", 0x1A1A22, 0xC8102E);
                 animeShoes("shoes_jjk", "Jujutsu Kaisen: Fluch-Sneaker", "shoes_jjk", 0x17101F, 0x26262E, 0x1A1A22, 0x9B5CF0);
-                animePet("pet_jjk_divinedog", "Jujutsu Kaisen: Göttlicher Hund", "pet_jjk_divinedog_#");
                 // One Piece
                 cape("cape_op_gear5", "One Piece: Gear 5", "cape_op_gear5_#");
                 wingsPx("wings_op_phoenix", "One Piece: Phönixflügel", "wings_op_phoenix", 100, 76);
                 animeBandana("bandana_op", "One Piece: Strohhut-Bandana", "bandana_op", 0xC8102E, 0x8C0A20);
                 animeShoes("shoes_op", "One Piece: Piraten-Stiefel", "shoes_op", 0xE4342E, 0xA8683C, 0xC89058, 0x8C5A2E);
-                animePet("pet_op_reindeer", "One Piece: Piraten-Rentier", "pet_op_reindeer_#");
                 // Sakura x Ninja
                 cape("cape_sakura_blossomstorm", "Sakura x Ninja: Blütensturm", "cape_sakura_blossomstorm_#");
                 wingsPx("wings_sakura_petals", "Sakura x Ninja: Blütenflügel", "wings_sakura_petals", 100, 76);
                 animeBandana("bandana_sakura", "Sakura x Ninja: Stirnband", "bandana_sakura", 0xF7A8C6, 0xE878A8);
                 animeShoes("shoes_sakura", "Sakura x Ninja: Tabi-Schuhe", "shoes_sakura", 0xF7A8C6, 0x1C1A2E, 0x26243A, 0xE878A8);
-                animePet("pet_sakura_kitsune", "Sakura x Ninja: Blütenfuchs", "pet_sakura_kitsune_#");
         }
 
         /** Preis in Punkten (0 = kostenlos). */
@@ -814,13 +841,22 @@ public final class Cosmetics {
                         case "wings_curse_crimson": return 1800;
                         default:
                                 if (c.id.startsWith("wings_")) return 1800;
-                                if (c.id.startsWith("pet_")) return 450;
+                                if (c.slot == Slot.PET) return c.id.contains("dragon") || c.id.contains("sunny") || c.id.contains("fox") ? 1400 : 900;
+                                if (c.slot == Slot.WEAPON) return 700;
+                                if (NEW.contains(c.id)) {
+                                        if (c.slot == Slot.BACK) return 1000;
+                                        if (c.slot == Slot.AURA) return 950;
+                                        if (c.slot == Slot.HAT) return c.id.startsWith("db_saiyan") || c.id.equals("op_strawhat") ? 600 : 450;
+                                        if (c.slot == Slot.FACE) return 350;
+                                        if (c.slot == Slot.CHAIN) return 400;
+                                        if (c.slot == Slot.SHOES) return 400;
+                                }
                                 if (c.id.startsWith("shoes_")) return 300;
                                 return (c.slot == Slot.BACK) ? 800 : c.slot == Slot.AURA ? 500 : c.slot == Slot.CHAIN ? 300 : 250;
                 }
         }
 
-        private static void aura(PieceBuilder b, int c1, int c2) {
+        static void aura(PieceBuilder b, int c1, int c2) {
                 for (int i = 0; i < 6; i++) {
                         b.color(i % 2 == 0 ? c1 : c2).glow(true);
                         b.boxRot("au" + i, 0, 5f, 0, 0, 0, PI / 4f, -0.4f, -1.0f, -0.4f, 0.8f, 2.0f, 0.8f);
@@ -934,6 +970,10 @@ public final class Cosmetics {
                 registerCyber();
                 registerAnime();
                 registerMore();
+                markNew = true;
+                AnimeItems.register();
+                Pets.register(Cosmetics::reg);
+                markNew = false;
         }
 
         private Cosmetics() {

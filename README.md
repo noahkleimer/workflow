@@ -1,35 +1,40 @@
 # Levora Cosmetics
 
-Client-seitige **Fabric-Mod** für Minecraft 26.3: ein Cosmetics-Store direkt im Spiel — Hüte, Brillen, Ketten, Auren, Capes, Flügel, **Schuhe**, **Begleiter** und Skin-Wechsler, mit vier Anime-Kollektionen. Alles ist **nur lokal sichtbar** (nur du siehst deine Cosmetics).
+Client-seitige **Fabric-Mod** für Minecraft 1.21.11: ein Cosmetics-Store direkt im Spiel — Hüte, Brillen, Ketten, Auren, Capes, Flügel, **Schuhe**, **Begleiter** und Skin-Wechsler, mit vier Anime-Kollektionen. Alles ist **nur lokal sichtbar** (nur du siehst deine Cosmetics).
 
 ## Features
 
-- **Levora Store** (Standard: `K`, in *Steuerung → Levora Cosmetics* frei belegbar): Filterleiste, Kategorien-Sidebar, Kartenraster, Live-Vorschau, Punkte-Shop
-- **4 Anime-Kollektionen** (je 5 Items, komplett eigene Pixel-Art — keine Assets von Drittanbietern):
-  - **Hunter x Hunter** — Jajanken-Cape, Godspeed-Flügel, Jäger-Bandana, Blitz-Sneaker, Nen-Frosch
-  - **Jujutsu Kaisen** — Hollow-Purple-Cape, Karmesinflügel, Blindfold-Bandana, Fluch-Sneaker, Göttlicher Hund
-  - **One Piece** — Gear-5-Cape, Phönixflügel, Strohhut-Bandana, Piraten-Stiefel, Piraten-Rentier
-  - **Sakura x Ninja** — Blütensturm-Cape, Blütenflügel, Ninja-Stirnband, Tabi-Schuhe, Blütenfuchs
-- **Animationen**: Capes und Begleiter laufen mit 6 Frames (10 fps), Flügel schlagen mit dem Lauf, Bandana-Bänder wehen
-- **Weitere Kollektionen**: Fluch, Winter, Piraten, Ninja, Samurai, Drache, Stern, Cyber
-- **Skin ändern im Spiel**: per Spielername, URL oder Dateipfad (klassisch/slim), Liste der zuletzt benutzten Skins
+- **Levora Store** (Standard: `K`): Reiter pro Slot, Anime-Packs, **Suche**, **Tagesangebot (-40 %)**, Seltenheiten (Gewöhnlich → Mythisch), „NEU“-Badges, **3D-Vorschaubilder** (drehen sich beim Hovern), Live-Vorschau, Punkte-Shop, Pack-Rabatt (-25 %)
+- **Emotes** mit Effekten – **Emote-Rad** (Standard: `B`), im Store kaufbar und als Vorschau abspielbar:
+  Winken, Verbeugen, Klatschen (gratis) · Gear-5-Tanz, Gum-Gum-Pistole, Königshaki · Ninja-Lauf, Spiralkugel, Fingerzeichen ·
+  Hollow Purple, Gebietserweiterung · Kamehameha, Power-Up · Jajanken · Wasseratmung
+- **Einstellungen / Mod-Menü** (Store → ⚙, `/levora` oder ⚙ im Pause-Menü): festlegen, wie der Store erreichbar ist
+  (Taste, Button im Pause-Menü, Button im Inventar links/rechts, Chat-Befehle `/cosmetics`, `/emote`, `/levora`),
+  Emote-Kamera, alle Cosmetics ausblenden
+- **Anime-Kollektionen** (eigene Fanart-Hommagen, keine Assets von Drittanbietern):
+  - **One Piece** – Strohhut, Feuerfaust-Hut, Chirurgen-Mütze, Marine-Mütze, Narbe, Jolly-Roger-Anhänger, Drei Schwerter, Königshaki-/Gear-5-Aura, Capes (Strohhut-Flagge, Steckbrief, Marine-Mantel, Gear 5), Begleiter (Rentier-Doktor, Teleschnecke, Gum-Gum-Frucht, Mini-Sonnenschiff)
+  - **Naruto** – Blatt-Stirnband, Hokage-Hut, Wanderer-Strohhut, Sharingan, Schnurrhaare, Kopier-Ninja-Maske, Kristall-Kette, Kunai-Holster, Riesen-Shuriken, Capes (Rote Wolken, Hokage-Mantel, Fuchs-Chakra), Chakra-Flügel, Ninja-Sandalen, Begleiter (Neunschwänziger Fuchs, Kröten-Kumpel)
+  - **Dragon Ball** – Saiyajin-Haare (gold/blau/schwarz), Scouter, Dragonball-Kette, Kampfstab, Saiyajin-/Göttliche Aura, Capes (Kamehameha, Sieben Kugeln, Saiyajin-Aura), Ki-Flügel, Kampfstiefel, Begleiter (Flugwolke, Wunschdrache)
+  - **Jujutsu Kaisen**, **Hunter x Hunter**, **Dämonenjäger**, **Sakura x Ninja** – je Capes, Masken, Waffen, Auren, Begleiter
+- **Begleiter als echte 3D-Voxel-Modelle**: laufen mit (Beine im Takt, hüpfen), Köpfe schauen umher, Schwänze wedeln, Flügel schlagen, fliegende Begleiter schweben
+- **Capes mit Stoff-Physik**: 4 Segmente, Welle läuft nach unten, wehen beim Laufen, Kragen auf den Schultern; neue Capes in 80×128 mit Falten-Schattierung
+- **Schuhe laufen mit den Beinen mit**, neue Slots **Gesicht** und **Waffen**
+- **Skin ändern im Spiel**: per Spielername, URL oder Dateipfad (klassisch/slim)
 - Config: `config/levoracosmetics.json`
 
 ## Anime-Texturen
 
-Die Anime-Pixel-Texturen (60 PNGs: Capes, Flügel, Bandana-Embleme, Schuhe, Begleiter) werden deterministisch aus Python generiert (`tools/anime-gen/`, benötigt Pillow):
+Capes, Flügel, Bandana-Embleme und Schuhe werden deterministisch aus Python generiert (`tools/anime-gen/`, benötigt Pillow):
 
 ```bash
 python tools/anime-gen/main.py
 ```
 
-Der GitHub-Actions-Build erzeugt sie automatisch vor dem Kompilieren und committet sie ins Repo.
-
 ## Download (fertige Jar, kein Gradle nötig)
 
 1. Tab **Actions** → neuester grüner Lauf auf dem passenden Branch
 2. Unten bei **Artifacts** → `levora-cosmetics-jar` herunterladen und entpacken
-3. `levora-cosmetics-mc1.21.11-1.0.7.jar` in den Ordner `mods/` legen
+3. `levora-cosmetics-mc1.21.11-1.1.0.jar` in den Ordner `mods/` legen
 
 Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
@@ -37,17 +42,18 @@ Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
 | Branch | Minecraft | Java |
 |---|---|---|
-| `main` | 26.3 | 25 |
+| `main` | 1.21.11 | 25 |
 | `mc-1.21.11` | 1.21.11 | 21 |
 
 ## Selbst bauen
 
-Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-mc1.21.11-1.0.7.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
+Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-mc1.21.11-1.1.0.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
 
 ## Struktur
 
-- `cosmetic/` – Cosmetic-Definitionen (`Cosmetics.java` inkl. Anime-Kollektionen), Modell-Teile, eigener Geometrie-Renderer
-- `screen/` – Levora Store und Skin-Screen
+- `cosmetic/` – Cosmetic-Definitionen (`Cosmetics.java`, `AnimeItems.java`, `Pets.java`), Modell-Teile, Geometrie-Renderer, `ModelRaster` (Software-Renderer für 3D-Vorschaubilder)
+- `emote/` – Emotes (Posen + Effekte) und Abspieler
+- `screen/` – Levora Store, Emote-Rad, Einstellungen und Skin-Screen
 - `skin/` – Skin-Upload über die Mojang-API
 - `mixin/` – Hooks für Rendering
 - `tools/anime-gen/` – Python-Generator für die Anime-Pixel-Texturen

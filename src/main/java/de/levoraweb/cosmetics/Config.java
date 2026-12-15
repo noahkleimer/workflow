@@ -25,6 +25,20 @@ public final class Config {
 	public int points = 250;
 	public List<String> owned = new ArrayList<>();
 
+	// ---- Einstellungen (Mod-Menü)
+	/** Zugang zum Store: Button im Pause-Menü. */
+	public boolean pauseButton = true;
+	/** Zugang zum Store: Button im Inventar. */
+	public boolean inventoryButton = true;
+	/** Zugang zum Store: Chat-Befehl /cosmetics (und /emote). */
+	public boolean chatCommand = true;
+	/** Bei Emotes in die Third-Person-Ansicht wechseln. */
+	public boolean emoteCamera = true;
+	/** Alle Cosmetics ausblenden (ohne sie abzulegen). */
+	public boolean hideCosmetics = false;
+	/** Position des Inventar-Buttons: 0 = oben links, 1 = oben rechts. */
+	public int inventoryButtonSide = 0;
+
 	public boolean isOwned(String id) {
 		return owned.contains(id);
 	}

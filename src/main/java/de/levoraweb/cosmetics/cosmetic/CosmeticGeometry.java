@@ -35,12 +35,8 @@ public final class CosmeticGeometry {
 							float t, float limb, boolean sneaking) {
 		if (!LocalPose.valid) return;
 
-		Matrix4f base = new Matrix4f(pose.pose());
-		float[] a = c.attach == Attach.HEAD ? LocalPose.head : LocalPose.body;
-		base.translate(a[0] / 16f, a[1] / 16f, a[2] / 16f);
-		if (a[3] != 0f || a[4] != 0f || a[5] != 0f) {
-			base.rotateZYX(a[5], a[4], a[3]);
-		}
+		Matrix4f root = new Matrix4f(pose.pose());
+		Matrix4f[] bases = new Matrix4f[Attach.values().length];
 
 		Matrix4f m = new Matrix4f();
 		Matrix3f n = new Matrix3f();
@@ -50,13 +46,27 @@ public final class CosmeticGeometry {
 			if (c.anim != null) {
 				c.anim.apply(p, t, limb, sneaking);
 			}
+			if (p.hidden) continue;
+			Attach at = p.attach != null ? p.attach : c.attach;
+			Matrix4f base = bases[at.ordinal()];
+			if (base == null) {
+				base = new Matrix4f(root);
+				if (at != Attach.ROOT) {
+					float[] a = LocalPose.parts[at.ordinal()];
+					base.translate(a[0] / 16f, a[1] / 16f, a[2] / 16f);
+					if (a[3] != 0f || a[4] != 0f || a[5] != 0f) {
+						base.rotateZYX(a[5], a[4], a[3]);
+					}
+				}
+				bases[at.ordinal()] = base;
+			}
 			m.set(base).translate(p.px / 16f, p.py / 16f, p.pz / 16f);
 			if (p.rx != 0f || p.ry != 0f || p.rz != 0f) {
 				m.rotateZYX(p.rz, p.ry, p.rx);
 			}
 			m.normal(n);
 
-			int rgb = p.rainbow ? hsv(((t * 0.25f) + index * 0.06f) % 1f, 0.75f, 1f) : p.rgb;
+			int rgb = p.rainbow ? Colors.hsv(((t * 0.25f) + index * 0.06f) % 1f, 0.75f, 1f) : p.rgb;
 			int argb = 0xFF000000 | (rgb & 0xFFFFFF);
 			box(vc, m, n, p, argb, p.glow ? FULL_BRIGHT : light);
 			index++;
@@ -104,26 +114,6 @@ public final class CosmeticGeometry {
 			}
 		}
 		vc.addVertex(TMP.x, TMP.y, TMP.z, argb, u, v, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
-	}
-
-	/** HSV (alle 0..1) nach 0xRRGGBB. */
-	private static int hsv(float h, float s, float v) {
-		float r, g, b;
-		float h6 = h * 6f;
-		int i = (int) Math.floor(h6) % 6;
-		float f = h6 - (float) Math.floor(h6);
-		float p = v * (1f - s);
-		float q = v * (1f - f * s);
-		float tt = v * (1f - (1f - f) * s);
-		switch (i) {
-			case 0 -> { r = v; g = tt; b = p; }
-			case 1 -> { r = q; g = v; b = p; }
-			case 2 -> { r = p; g = v; b = tt; }
-			case 3 -> { r = p; g = q; b = v; }
-			case 4 -> { r = tt; g = p; b = v; }
-			default -> { r = v; g = p; b = q; }
-		}
-		return ((int) (r * 255f) << 16) | ((int) (g * 255f) << 8) | (int) (b * 255f);
 	}
 
 	private CosmeticGeometry() {

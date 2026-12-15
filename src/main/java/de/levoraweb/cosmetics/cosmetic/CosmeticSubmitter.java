@@ -25,23 +25,31 @@ public final class CosmeticSubmitter {
 		final boolean sneaking = player.isCrouching();
 		final float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
 
+		boolean hide = de.levoraweb.cosmetics.Config.get().hideCosmetics && !de.levoraweb.cosmetics.Preview.active;
 		for (Slot slot : Slot.values()) {
-			final Cosmetic cosmetic = Cosmetics.equipped(slot);
-			if (cosmetic == null) continue;
-			String name = cosmetic.texture;
-			if (name != null && name.endsWith("_#")) // animierte Textur: Frames _0 bis _5, ~10 Bilder/s
-				name = name.substring(0, name.length() - 1) + Math.floorMod((int) (t * 10f), FRAMES);
-			Identifier tex = name == null ? WHITE
-					: Identifier.fromNamespaceAndPath("levoracosmetics", "textures/" + name + ".png");
-			collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(tex),
-					(pose, consumer) -> {
-						try {
-							CosmeticGeometry.draw(cosmetic, pose, consumer, light, t, limb, sneaking);
-						} catch (Throwable e) {
-							fail(e);
-						}
-					});
+			if (hide) break;
+			Cosmetic cosmetic = Cosmetics.equipped(slot);
+			if (cosmetic != null) submitOne(cosmetic, poseStack, collector, light, t, limb, sneaking);
 		}
+		Cosmetic fx = de.levoraweb.cosmetics.emote.EmotePlayer.effect();
+		if (fx != null) submitOne(fx, poseStack, collector, light, t, limb, sneaking);
+	}
+
+	private static void submitOne(Cosmetic cosmetic, PoseStack poseStack, SubmitNodeCollector collector, int light,
+								  float t, float limb, boolean sneaking) {
+		String name = cosmetic.texture;
+		if (name != null && name.endsWith("_#")) // animierte Textur: Frames _0 bis _5, ~10 Bilder/s
+			name = name.substring(0, name.length() - 1) + Math.floorMod((int) (t * 10f), FRAMES);
+		Identifier tex = name == null ? WHITE
+				: Identifier.fromNamespaceAndPath("levoracosmetics", "textures/" + name + ".png");
+		collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(tex),
+				(pose, consumer) -> {
+					try {
+						CosmeticGeometry.draw(cosmetic, pose, consumer, light, t, limb, sneaking);
+					} catch (Throwable e) {
+						fail(e);
+					}
+				});
 	}
 
 	private static boolean failed;

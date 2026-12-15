@@ -26,12 +26,17 @@ public final class Cosmetic {
 		/** Aktueller Pivot und Rotation (Radiant); werden von Animationen überschrieben. */
 		/** Optional: UV-Bereich u0,v0,u1,v1 (0..1) für texturierte Quader (Cape-Motive). */
 		public final float[] uv;
+		/** Körperteil dieses Quaders (null = Anker des Cosmetics). */
+		public final Attach attach;
 		public float px, py, pz, rx, ry, rz;
+		/** Von Animationen pro Frame setzbar: Quader wird nicht gezeichnet. */
+		public boolean hidden;
 
 		Piece(String tag, int rgb, boolean rainbow, boolean glow,
 			  float px, float py, float pz, float rx, float ry, float rz,
-			  float x, float y, float z, float w, float h, float d, float[] uv) {
+			  float x, float y, float z, float w, float h, float d, float[] uv, Attach attach) {
 			this.uv = uv;
+			this.attach = attach;
 			this.tag = tag;
 			this.rgb = rgb;
 			this.rainbow = rainbow;
@@ -58,6 +63,7 @@ public final class Cosmetic {
 			rx = baseRx;
 			ry = baseRy;
 			rz = baseRz;
+			hidden = false;
 		}
 	}
 

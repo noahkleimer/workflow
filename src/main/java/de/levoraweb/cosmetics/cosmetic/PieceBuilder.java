@@ -16,6 +16,19 @@ public final class PieceBuilder {
 	private boolean glow = false;
 	private String textureName = null;
 	private float[] uv = null;
+	private Attach attach = null;
+
+	/** Folgende Quader hängen an diesem Körperteil (null = Anker des Cosmetics). */
+	public PieceBuilder attach(Attach a) {
+		this.attach = a;
+		return this;
+	}
+
+	/** UV zurücksetzen: folgende Quader nutzen den weißen Mittelpixel der Textur. */
+	public PieceBuilder noUv() {
+		this.uv = null;
+		return this;
+	}
 
 	/** Alle Cosmetic-Quader nutzen diese Textur (statt Weiß). */
 	public PieceBuilder texture(String name) {
@@ -62,7 +75,7 @@ public final class PieceBuilder {
 
 	public PieceBuilder boxRot(String tag, float px, float py, float pz, float rx, float ry, float rz,
 							   float x, float y, float z, float w, float h, float d) {
-		pieces.add(new Cosmetic.Piece(tag, rgb, rainbow, glow, px, py, pz, rx, ry, rz, x, y, z, w, h, d, uv));
+		pieces.add(new Cosmetic.Piece(tag, rgb, rainbow, glow, px, py, pz, rx, ry, rz, x, y, z, w, h, d, uv, attach));
 		return this;
 	}
 

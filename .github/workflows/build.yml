@@ -15,6 +15,12 @@ jobs:
         with:
           gradle-version: current
       - run: gradle build
+      - name: api-dump
+        if: always()
+        run: |
+          find ~/.gradle .gradle -name "*.jar" 2>/dev/null | grep -iE "minecraft" | grep -viE "sources|fabric-api" | head -20
+          J=$(find ~/.gradle .gradle -name "*.jar" 2>/dev/null | grep -iE "minecraft-(client|merged|common)" | grep -v sources | head -3 | tr '\n' ':')
+          for c in net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.renderer.texture.DynamicTexture net.minecraft.client.renderer.texture.TextureManager com.mojang.blaze3d.platform.NativeImage net.minecraft.client.renderer.RenderPipelines net.minecraft.client.gui.components.Button net.minecraft.client.gui.components.AbstractWidget; do echo "=== $c"; javap -cp "$J" $c | grep -iE "blit|public .*\\(|static final" | grep -viE "lambda" | head -60; done
       - uses: actions/upload-artifact@v4
         with:
           name: levora-cosmetics-mc26.3

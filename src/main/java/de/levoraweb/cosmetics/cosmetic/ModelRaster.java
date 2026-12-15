@@ -97,7 +97,7 @@ public final class ModelRaster {
 		BufferedImage tex;
 	}
 
-	/** Graues Spielermodell (für Emote-Vorschauen). */
+	/** Graues Spielermodell (für Bundle-Vorschauen). */
 	public static final Cosmetic MANNEQUIN = new Cosmetic("mannequin", "Mannequin", Slot.HAT, Attach.BODY, b -> {
 		b.attach(Attach.HEAD).color(0xC9B8A6);
 		b.box("mqH", -4, -8, -4, 8, 8, 8);
@@ -133,25 +133,81 @@ public final class ModelRaster {
 		b.box("mqH", 1.4f, -4.6f, -4.15f, 1.2f, 1.2f, 0.2f);
 	});
 
-	/** Passende Vorschau-Ebenen und Blickwinkel für ein Cosmetic: {layers, yaw}. */
+	/** Kopf + Oberkörper (für Ketten). */
+	public static final Cosmetic MANNEQUIN_BUST = new Cosmetic("mannequin_bust", "Büste", Slot.HAT, Attach.BODY, b -> {
+		b.attach(Attach.HEAD).color(0xC9B8A6);
+		b.box("mqH", -4, -8, -4, 8, 8, 8);
+		b.color(0x4A3A30);
+		b.box("mqH", -4.2f, -8.4f, -4.2f, 8.4f, 2.6f, 8.4f);
+		b.color(0x2F2F3A);
+		b.box("mqH", -2.6f, -4.6f, -4.15f, 1.2f, 1.2f, 0.2f);
+		b.box("mqH", 1.4f, -4.6f, -4.15f, 1.2f, 1.2f, 0.2f);
+		b.attach(Attach.BODY).color(0x5B7FA6);
+		b.box("mqB", -4, 0, -2, 8, 9, 4);
+		b.attach(Attach.RIGHT_ARM);
+		b.box("mqA", -3, -2, -2, 4, 7, 4);
+		b.attach(Attach.LEFT_ARM);
+		b.box("mqA", -1, -2, -2, 4, 7, 4);
+	});
+
+	/** Passende Vorschau-Ebenen für ein Cosmetic. */
 	public static List<Cosmetic> layersFor(Cosmetic c) {
+		if (c.id.equals("chain_judgment")) return List.of(MANNEQUIN, c);
 		return switch (c.slot) {
-			case HAT, FACE -> List.of(MANNEQUIN_HEAD, c);
-			case PET, AURA, BACK, WINGS -> List.of(c);
-			default -> List.of(MANNEQUIN, c);
+			case HAT -> List.of(MANNEQUIN_HEAD, c);
+			case CHAIN -> List.of(MANNEQUIN_BUST, c);
+			default -> List.of(c);
 		};
 	}
 
 	/** Blickwinkel (Yaw) für ein Cosmetic: Rückenteile von hinten, sonst schräg von vorne. */
 	public static float yawFor(Cosmetic c) {
-		if (c.slot == Slot.BACK || c.slot == Slot.WINGS) return (float) Math.PI;
-		if (c.slot == Slot.WEAPON) return (float) Math.PI * 0.72f;
-		if (c.slot == Slot.PET) return 0.7f;
-		return 0.5f;
+		if (c.id.equals("hat_foxmask")) return -1.0f;
+		if (c.id.equals("chain_judgment")) return -0.7f;
+		if (c.slot == Slot.BACK) return (float) Math.PI * 0.9f;
+		if (c.slot == Slot.WINGS) return (float) Math.PI * 0.94f;
+		if (c.slot == Slot.PET) return 0.65f;
+		if (c.slot == Slot.CHAIN) return 0.3f;
+		return 0.55f;
+	}
+
+	/** Bundle: Mannequin mit allen Teilen. */
+	public static List<Cosmetic> layersFor(Bundle b) {
+		java.util.ArrayList<Cosmetic> l = new java.util.ArrayList<>();
+		l.add(MANNEQUIN);
+		l.addAll(b.cosmetics());
+		return l;
+	}
+
+	public static float yawFor(Bundle b) {
+		return 2.45f;
+	}
+
+	/** Gefiltertes Vorschaubild (2x2-Supersampling gegen Treppenkanten). */
+	public static BufferedImage renderSmooth(List<Cosmetic> layers, float yaw, float pitch, int w, int h,
+											 Function<String, BufferedImage> textures) {
+		BufferedImage big = render(layers, null, yaw, pitch, w * 2, h * 2, 0.4f, textures);
+		BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+		for (int y = 0; y < h; y++) {
+			for (int x = 0; x < w; x++) {
+				int a = 0, r = 0, g = 0, bl = 0;
+				for (int k = 0; k < 4; k++) {
+					int c = big.getRGB(x * 2 + (k & 1), y * 2 + (k >> 1));
+					int ca = c >>> 24;
+					a += ca;
+					r += ((c >> 16) & 255) * ca;
+					g += ((c >> 8) & 255) * ca;
+					bl += (c & 255) * ca;
+				}
+				if (a == 0) continue;
+				out.setRGB(x, y, ((a / 4) << 24) | ((r / a) << 16) | ((g / a) << 8) | (bl / a));
+			}
+		}
+		return out;
 	}
 
 	/**
-	 * @param layers   Cosmetics, die gezeichnet werden (z. B. Mannequin + Emote-Effekt)
+	 * @param layers   Cosmetics, die gezeichnet werden (z. B. Mannequin + Cosmetic)
 	 * @param pose     Körperteil-Pose (Attach.PARTS x 7) oder null für Ruhepose
 	 * @param yaw      Drehung um die Hochachse (Radiant, 0 = Blick von vorne)
 	 * @param pitch    Neigung (positiv = von oben)
@@ -173,8 +229,8 @@ public final class ModelRaster {
 				tex = textures.apply(name);
 			}
 			int index = 0;
-			for (Cosmetic.Piece p : c.pieces) {
-				p.reset();
+			for (Cosmetic.Piece orig : c.pieces) {
+				Cosmetic.Piece p = orig.copy();
 				if (c.anim != null) c.anim.apply(p, t, 0f, false);
 				if (p.hidden) continue;
 				Attach at = p.attach != null ? p.attach : c.attach;

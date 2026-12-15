@@ -30,10 +30,8 @@ public final class Config {
 	public boolean pauseButton = true;
 	/** Zugang zum Store: Button im Inventar. */
 	public boolean inventoryButton = true;
-	/** Zugang zum Store: Chat-Befehl /cosmetics (und /emote). */
+	/** Zugang zum Store: Chat-Befehle /cosmetics und /levora. */
 	public boolean chatCommand = true;
-	/** Bei Emotes in die Third-Person-Ansicht wechseln. */
-	public boolean emoteCamera = true;
 	/** Alle Cosmetics ausblenden (ohne sie abzulegen). */
 	public boolean hideCosmetics = false;
 	/** Position des Inventar-Buttons: 0 = oben links, 1 = oben rechts. */
@@ -68,6 +66,9 @@ public final class Config {
 				if (c.owned == null) c.owned = new ArrayList<>();
 				String bk = c.equipped.get("BACK");
 				if (bk != null && bk.startsWith("wings_")) { c.equipped.remove("BACK"); c.equipped.put("WINGS", bk); }
+				// Alte Cosmetics (vor 1.2) gibt es nicht mehr: unbekannte IDs entfernen
+				c.equipped.values().removeIf(id -> de.levoraweb.cosmetics.cosmetic.Cosmetics.get(id) == null);
+				c.equipped.keySet().removeIf(k -> { try { de.levoraweb.cosmetics.cosmetic.Slot.valueOf(k); return false; } catch (IllegalArgumentException e) { return true; } });
 				for (String id : c.equipped.values()) c.own(id); // bereits getragene Cosmetics gehören dir
 				instance = c;
 			}

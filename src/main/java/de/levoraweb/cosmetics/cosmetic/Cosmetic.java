@@ -56,6 +56,11 @@ public final class Cosmetic {
 			reset();
 		}
 
+		/** Unabhängige Kopie (für Vorschaubilder in einem Hintergrund-Thread). */
+		public Piece copy() {
+			return new Piece(tag, rgb, rainbow, glow, baseX, baseY, baseZ, baseRx, baseRy, baseRz, x, y, z, w, h, d, uv, attach);
+		}
+
 		public void reset() {
 			px = baseX;
 			py = baseY;

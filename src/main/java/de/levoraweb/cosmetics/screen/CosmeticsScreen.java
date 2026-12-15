@@ -3,202 +3,197 @@ package de.levoraweb.cosmetics.screen;
 import de.levoraweb.cosmetics.Config;
 import de.levoraweb.cosmetics.Points;
 import de.levoraweb.cosmetics.Preview;
+import de.levoraweb.cosmetics.cosmetic.Bundle;
 import de.levoraweb.cosmetics.cosmetic.Cosmetic;
 import de.levoraweb.cosmetics.cosmetic.Cosmetics;
 import de.levoraweb.cosmetics.cosmetic.Slot;
-import de.levoraweb.cosmetics.emote.Emote;
-import de.levoraweb.cosmetics.emote.EmotePlayer;
-import de.levoraweb.cosmetics.emote.Emotes;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
 
 /**
- * Levora Store: links drehbare Spieler-Vorschau, rechts Reiter, Anime-Packs, Suche, Tagesangebot und
- * Kartenraster mit 3D-Vorschaubildern, Seltenheiten und "NEU"-Badges. Auch Emotes werden hier gekauft.
+ * Levora Store. Links die Kategorien (Bundles, Capes, Hüte, Flügel, Pets, Ketten), in der Mitte ein
+ * scrollbares Kartenraster mit 3D-Vorschaubildern (als Textur gecacht, daher flüssig), rechts die
+ * Live-Vorschau des eigenen Spielers mit Kaufen/Anlegen.
  */
 public class CosmeticsScreen extends Screen {
-	private static final int BG = 0xF00B0B13, PANEL = 0xFF151520, LINE = 0xFF34344A, TXT = 0xFFFFFFFF, DIM = 0xFF9A9AB0,
-			GOLD = 0xFFFFD84A, GREEN = 0xFF6EE07A, HOVER = 0x30FFFFFF, RED = 0xFFFF4E6E;
-	private static final String[] STATUS = {"ALLE", "GEKAUFT", "OFFEN"};
-	private static final String[] TABS = {"ALLE", "HÜTE", "GESICHT", "KETTEN", "AUREN", "CAPES", "FLÜGEL", "SCHUHE",
-			"WAFFEN", "BEGLEITER", "EMOTES", "SKIN", "⚙"};
-	private static final int TAB_EMOTES = 10, TAB_SKIN = 11, TAB_SETTINGS = 12;
-	private static final String[] ANIME_ORDER = {"One Piece", "Naruto", "Dragon Ball", "Jujutsu Kaisen",
-			"Hunter x Hunter", "Dämonenjäger", "Sakura x Ninja"};
+	private static final int BG = 0xF20C0C14, PANEL = 0xFF13131D, CARD = 0xFF1A1A27, CARD_HI = 0xFF232334,
+			LINE = 0xFF2E2E42, TXT = 0xFFFFFFFF, DIM = 0xFF9A9AB4, GOLD = 0xFFFFD84A, GREEN = 0xFF6EE07A,
+			ACCENT = 0xFF8C6CFF;
+	private static final String[] RARITY = {"Gratis", "Gewöhnlich", "Selten", "Episch", "Legendär", "Mythisch"};
+	private static final int[] RARITY_COL = {0xFF6EE07A, 0xFFB0B0C0, 0xFF4FA8FF, 0xFFB06AFF, 0xFFFFB02E, 0xFFFF4E6E};
+	private static final String[] FILTER = {"Alle", "Gekauft", "Offen"};
+
+	private static final String[] CATS = {"Bundles", "Capes", "Hüte", "Flügel", "Pets", "Ketten"};
+	/** null = Bundles */
+	private static final Slot[] CAT_SLOT = {null, Slot.BACK, Slot.HAT, Slot.WINGS, Slot.PET, Slot.CHAIN};
+
+	private static int lastCat = 0;
 
 	private final Screen parent;
-	private int tabIdx = 0;
-	private int status = 0;
-	private int pack = 0;               // 0 = alle
-	private int page = 0;
-	private boolean auto = true;
-	private float manualYaw = 0f;
-	/** Cosmetic oder Emote */
+	private final Map<String, String> before;
+	private int cat = lastCat;
+	private int filter = 0;
+	private int scroll = 0;
+	private float yaw = 0f;
+	private boolean spin = true;
+	/** Cosmetic oder Bundle */
 	private Object selected;
-	private String search = "";
-	private boolean searchFocused;
-	private Emote playAfterClose;
-	private EditBox searchBox;
 
-	private List<String> packs = new ArrayList<>();
-	private int m = 14, lw = 200, rx0, gy0, gy1, gx1, cols = 2, cardW = 150, cardH = 64, perPage = 6;
-	private final List<Object[]> cards = new ArrayList<>();
-	private final List<Object[]> chips = new ArrayList<>();   // {label, x, y, w, idx}
-	private final List<Object[]> tabs = new ArrayList<>();
-	private int barY = 0, dealX = -1, dealW = 0;
+	// Layout
+	private int m, sideX, sideW, gridX0, gridX1, gridY0, gridY1, rightX, rightW, cardW, cardH, cols, thumbH;
+	private int actionY, actionX, actionW;
+	private final List<Object[]> cards = new ArrayList<>(); // {obj, x, y}
 
 	public CosmeticsScreen(Screen parent) {
 		super(Component.literal("Levora Store"));
 		this.parent = parent;
+		this.before = new HashMap<>(Config.get().equipped);
 	}
 
 	// ---------------------------------------------------------------- Daten
-	static String collectionOf(Cosmetic c) {
-		if (c.id.contains("curse")) return "Fluch";
-		int i = c.name.indexOf(':');
-		if (i > 0) return c.name.substring(0, i);
-		return "Sakura";
-	}
-
-	private static String collectionOf(Object o) {
-		return o instanceof Emote e ? Emotes.collectionOf(e) : collectionOf((Cosmetic) o);
-	}
-
-	private static String nameOf(Object o) {
-		return o instanceof Emote e ? e.name : ((Cosmetic) o).name;
-	}
-
-	private static String idOf(Object o) {
-		return o instanceof Emote e ? e.id : ((Cosmetic) o).id;
-	}
-
-	private static String shortName(Object o) {
-		String n = nameOf(o);
-		return n.contains(":") ? n.substring(n.indexOf(':') + 2) : n;
-	}
-
-	static int accent(String coll) {
-		switch (coll) {
-			case "Winter": return 0xFF7EC8F0;
-			case "Piraten": return 0xFFE5B040;
-			case "Ninja": return 0xFF9A5BFF;
-			case "Samurai": return 0xFFE5484D;
-			case "Drache": return 0xFFFF7A1A;
-			case "Stern": return 0xFFFF7FC0;
-			case "Cyber": return 0xFF39E6FF;
-			case "Fluch": return 0xFF4F8CFF;
-			case "Dämonenjäger": return 0xFFE53935;
-			case "Abenteurer": return 0xFF7CC66B;
-			case "Hunter x Hunter": return 0xFF5BD16A;
-			case "Jujutsu Kaisen": return 0xFF7A5BFF;
-			case "One Piece": return 0xFFFFB02E;
-			case "Naruto": return 0xFFF07A1E;
-			case "Dragon Ball": return 0xFFFFD23F;
-			case "Basis": return 0xFF8A8AA0;
-			default: return 0xFFF48FB1;
-		}
-	}
-
 	private boolean vip() {
 		return minecraft != null && minecraft.getUser() != null && "NoahKLM".equalsIgnoreCase(minecraft.getUser().getName());
 	}
 
-	private int price(Object o) {
-		return o instanceof Emote e ? e.price : Shop.price((Cosmetic) o);
+	private boolean owned(Cosmetic c) {
+		return c != null && (vip() || Cosmetics.priceOf(c) == 0 || Config.get().isOwned(c.id));
 	}
 
-	private int basePrice(Object o) {
-		return o instanceof Emote e ? e.price : Cosmetics.priceOf((Cosmetic) o);
-	}
-
-	private boolean owned(Object o) {
-		return vip() || basePrice(o) == 0 || Config.get().isOwned(idOf(o));
-	}
-
-	private boolean isNew(Object o) {
-		return o instanceof Emote || Cosmetics.isNew(idOf(o));
-	}
-
-	private boolean equipped(Object o) {
-		if (o instanceof Emote e) return EmotePlayer.current() == e;
-		Cosmetic c = (Cosmetic) o;
-		return c.id.equals(Config.get().equipped.get(c.slot.name()));
-	}
-
-	private void purgeTrials() {
-		Config cfg = Config.get();
-		cfg.equipped.values().removeIf(id -> {
-			Cosmetic c = Cosmetics.get(id);
-			return c != null && !owned(c);
-		});
-		Config.save();
-	}
-
-	private Slot tabSlot() {
-		return tabIdx >= 1 && tabIdx <= 9 ? Slot.values()[tabIdx - 1] : null;
-	}
-
-	private boolean matches(Object o, String pk) {
-		if (pk != null && !collectionOf(o).equals(pk)) return false;
-		boolean ow = owned(o);
-		if (status == 1 && !ow) return false;
-		if (status == 2 && ow) return false;
-		if (!search.isBlank()) {
-			String q = search.toLowerCase(Locale.ROOT).trim();
-			return nameOf(o).toLowerCase(Locale.ROOT).contains(q) || idOf(o).contains(q);
-		}
+	private boolean owned(Bundle b) {
+		for (Cosmetic c : b.cosmetics()) if (!owned(c)) return false;
 		return true;
 	}
 
-	private List<Object> visible() {
+	private boolean owned(Object o) {
+		return o instanceof Bundle b ? owned(b) : owned((Cosmetic) o);
+	}
+
+	private int price(Object o) {
+		return o instanceof Bundle b ? b.price(id -> owned(Cosmetics.get(id))) : Cosmetics.priceOf((Cosmetic) o);
+	}
+
+	private boolean equipped(Cosmetic c) {
+		return c.id.equals(Config.get().equipped.get(c.slot.name()));
+	}
+
+	private boolean equipped(Object o) {
+		if (o instanceof Bundle b) {
+			for (Cosmetic c : b.cosmetics()) if (!equipped(c)) return false;
+			return true;
+		}
+		return equipped((Cosmetic) o);
+	}
+
+	static int rarity(int price) {
+		if (price <= 0) return 0;
+		if (price <= 350) return 1;
+		if (price <= 650) return 2;
+		if (price <= 1000) return 3;
+		if (price <= 1500) return 4;
+		return 5;
+	}
+
+	private int rarityOf(Object o) {
+		if (o instanceof Bundle) return 5;
+		return rarity(Cosmetics.priceOf((Cosmetic) o));
+	}
+
+	private String nameOf(Object o) {
+		return o instanceof Bundle b ? b.name : ((Cosmetic) o).name;
+	}
+
+	private String themeOf(Object o) {
+		return o instanceof Bundle b ? b.theme : Cosmetics.themeOf((Cosmetic) o);
+	}
+
+	private List<Object> items() {
 		List<Object> out = new ArrayList<>();
-		String pk = pack == 0 ? null : packs.get(pack);
-		Slot sl = tabSlot();
-		if (tabIdx != TAB_EMOTES) {
-			for (Cosmetic c : Cosmetics.ALL) {
-				if (sl != null && c.slot != sl) continue;
-				if (matches(c, pk)) out.add(c);
+		if (CAT_SLOT[cat] == null) {
+			for (Bundle b : Cosmetics.BUNDLES) if (passes(b)) out.add(b);
+		} else {
+			for (Cosmetic c : Cosmetics.in(CAT_SLOT[cat])) if (passes(c)) out.add(c);
+		}
+		return out;
+	}
+
+	private boolean passes(Object o) {
+		if (filter == 0) return true;
+		boolean ow = owned(o);
+		return filter == 1 ? ow : !ow;
+	}
+
+	// ---------------------------------------------------------------- Aktionen
+	private static void equipAll(Object o) {
+		Config cfg = Config.get();
+		if (o instanceof Bundle b) {
+			for (Cosmetic c : b.cosmetics()) cfg.equipped.put(c.slot.name(), c.id);
+		} else if (o instanceof Cosmetic c) {
+			cfg.equipped.put(c.slot.name(), c.id);
+		}
+	}
+
+	/** Anprobe: legt das Item (oder alle Teile eines Bundles) vorübergehend an. */
+	private void select(Object o) {
+		selected = o;
+		equipAll(o);
+		rebuildWidgets();
+	}
+
+	private void action() {
+		Object o = selected;
+		if (o == null) return;
+		Config cfg = Config.get();
+		if (!owned(o)) {
+			int p = price(o);
+			if (!vip() && cfg.points < p) return;
+			if (!vip()) cfg.points -= p;
+			if (o instanceof Bundle b) {
+				for (Cosmetic c : b.cosmetics()) cfg.own(c.id);
+			} else {
+				cfg.own(((Cosmetic) o).id);
+			}
+			equipAll(o);
+		} else if (equipped(o)) {
+			if (o instanceof Bundle b) {
+				for (Cosmetic c : b.cosmetics()) cfg.equipped.remove(c.slot.name());
+			} else {
+				cfg.equipped.remove(((Cosmetic) o).slot.name());
+			}
+		} else {
+			equipAll(o);
+		}
+		before.clear();
+		before.putAll(cfg.equipped);
+		Config.save();
+		rebuildWidgets();
+	}
+
+	/** Beim Schließen: nicht gekaufte Anproben entfernen und vorher getragene Items zurücklegen. */
+	private void restoreTrials() {
+		Config cfg = Config.get();
+		for (Slot s : Slot.values()) {
+			String id = cfg.equipped.get(s.name());
+			Cosmetic c = id == null ? null : Cosmetics.get(id);
+			if (c != null && !owned(c)) {
+				String old = before.get(s.name());
+				if (old != null && owned(Cosmetics.get(old))) cfg.equipped.put(s.name(), old);
+				else cfg.equipped.remove(s.name());
 			}
 		}
-		if (tabIdx == 0 || tabIdx == TAB_EMOTES) {
-			for (Emote e : Emotes.ALL) if (matches(e, pk)) out.add(e);
-		}
-		if (tabIdx == 0 && pack == 0 && search.isBlank()) { // Neues zuerst
-			List<Object> fresh = new ArrayList<>(), rest = new ArrayList<>();
-			for (Object o : out) (isNew(o) ? fresh : rest).add(o);
-			fresh.addAll(rest);
-			out = fresh;
-		}
-		return out;
-	}
-
-	private List<Object> packUnowned() {
-		List<Object> out = new ArrayList<>();
-		if (pack == 0) return out;
-		String pk = packs.get(pack);
-		for (Cosmetic c : Cosmetics.ALL) if (collectionOf(c).equals(pk) && !owned(c)) out.add(c);
-		for (Emote e : Emotes.ALL) if (Emotes.collectionOf(e).equals(pk) && !owned(e)) out.add(e);
-		return out;
-	}
-
-	private int packPrice() {
-		int sum = 0;
-		for (Object o : packUnowned()) sum += basePrice(o);
-		return Math.round(sum * 0.75f);
+		Config.save();
 	}
 
 	// ---------------------------------------------------------------- Aufbau
 	private void hit(int x, int y, int w, int h, Runnable r) {
+		if (w <= 0 || h <= 0) return;
 		Button b = Button.builder(Component.empty(), btn -> r.run()).bounds(x, y, w, h).build();
 		b.setAlpha(0f);
 		addRenderableWidget(b);
@@ -207,6 +202,7 @@ public class CosmeticsScreen extends Screen {
 	@Override
 	protected void init() {
 		try {
+			layout();
 			build();
 		} catch (Throwable e) {
 			System.err.println("[LevoraCosmetics] Store-Fehler: " + e);
@@ -214,222 +210,73 @@ public class CosmeticsScreen extends Screen {
 		}
 	}
 
-	private void select(Object o) {
-		selected = o;
-		if (o instanceof Cosmetic c) {
-			Config.get().equipped.put(c.slot.name(), c.id); // Anprobe
-			Config.save();
-		} else if (o instanceof Emote e) {
-			EmotePlayer.play(e, false); // Vorschau
-		}
-		rebuildWidgets();
+	private void layout() {
+		m = width < 420 ? 4 : 10;
+		sideX = m + 6;
+		sideW = Math.max(74, Math.min(100, width / 7));
+		rightW = Math.max(120, Math.min(190, (int) (width * 0.27f)));
+		rightX = width - m - 6 - rightW;
+		gridX0 = sideX + sideW + 10;
+		gridX1 = rightX - 10;
+		gridY0 = m + 32;
+		gridY1 = height - m - 8;
+		boolean bundles = CAT_SLOT[cat] == null;
+		int avail = gridX1 - gridX0;
+		cardW = bundles ? Math.min(170, Math.max(100, (avail - 6) / 2)) : 80;
+		thumbH = (cardW - 8) * Thumbs.TH / Thumbs.TW;
+		cardH = thumbH + 30;
+		cols = Math.max(1, (avail + 6) / (cardW + 6));
+		int rows = (items().size() + cols - 1) / cols;
+		int maxScroll = Math.max(0, rows * (cardH + 6) - 6 - (gridY1 - gridY0));
+		scroll = Math.max(0, Math.min(scroll, maxScroll));
+		actionW = rightW - 16;
+		actionX = rightX + 8;
+		actionY = gridY1 - 24;
 	}
 
 	private void build() {
 		cards.clear();
-		chips.clear();
-		tabs.clear();
-		Set<String> set = new LinkedHashSet<>();
-		Set<String> all = new LinkedHashSet<>();
-		for (Cosmetic c : Cosmetics.ALL) all.add(collectionOf(c));
-		for (Emote e : Emotes.ALL) all.add(Emotes.collectionOf(e));
-		for (String a : ANIME_ORDER) if (all.contains(a)) set.add(a);
-		set.addAll(all);
-		packs = new ArrayList<>();
-		packs.add("ALLE PACKS");
-		packs.addAll(set);
-		if (pack >= packs.size()) pack = 0;
-
-		lw = Math.max(170, Math.min(220, width / 3));
-		rx0 = m + lw + 10;
-		gx1 = width - m - 8;
-		int y = m + 8;
-		// Reiter (Zeilenumbruch)
-		int x = rx0 + 8;
-		for (int i = 0; i < TABS.length; i++) {
-			int w = font.width(TABS[i]) + 14;
-			if (x + w > gx1) {
-				x = rx0 + 8;
-				y += 22;
-			}
+		for (int i = 0; i < CATS.length; i++) {
 			final int idx = i;
-			tabs.add(new Object[]{TABS[i], x, y, w, i});
-			hit(x, y, w, 18, () -> {
-				if (idx == TAB_SKIN) {
-					minecraft.setScreen(new SkinScreen(this));
-					return;
-				}
-				if (idx == TAB_SETTINGS) {
-					minecraft.setScreen(new SettingsScreen(this));
-					return;
-				}
-				tabIdx = idx;
-				page = 0;
+			hit(sideX, gridY0 + i * 24, sideW, 20, () -> {
+				cat = idx;
+				lastCat = idx;
+				scroll = 0;
 				rebuildWidgets();
 			});
-			x += w + 4;
 		}
-		y += 28;
-		// Packs (Chips)
-		x = rx0 + 8;
-		for (int i = 0; i < packs.size(); i++) {
-			int w = font.width(packs.get(i)) + 12;
-			if (x + w > gx1) {
-				x = rx0 + 8;
-				y += 20;
-			}
-			final int idx = i;
-			chips.add(new Object[]{packs.get(i), x, y, w, i});
-			hit(x, y, w, 16, () -> {
-				pack = idx;
-				page = 0;
-				rebuildWidgets();
-			});
-			x += w + 4;
-		}
-		y += 24;
-		barY = y;
-		// Werkzeugleiste: Suche, Tagesangebot / Pack kaufen, Statusfilter
-		int sw = Math.min(130, (gx1 - rx0) / 3);
-		EditBox box = new EditBox(font, rx0 + 8, y, sw, 18, Component.literal("Suche"));
-		box.setMaxLength(40);
-		box.setHint(Component.literal("Suchen ..."));
-		box.setValue(search);
-		box.setResponder(s -> {
-			if (s.equals(search)) return;
-			search = s;
-			page = 0;
-			searchFocused = true;
+		hit(sideX, gridY1 - 20, sideW, 20, () -> {
+			filter = (filter + 1) % FILTER.length;
+			scroll = 0;
 			rebuildWidgets();
 		});
-		addRenderableWidget(box);
-		searchBox = box;
-		if (searchFocused) {
-			setFocused(box);
-			box.setFocused(true);
-		}
-		hit(gx1 - 70, y, 70, 18, () -> {
-			status = (status + 1) % 3;
-			page = 0;
-			rebuildWidgets();
-		});
-		dealX = -1;
-		int midX = rx0 + 8 + sw + 6, midW = gx1 - 70 - 6 - midX;
-		if (pack != 0 && !packUnowned().isEmpty()) {
-			int price = packPrice();
-			hit(midX, y, midW, 18, () -> {
-				Config cfg = Config.get();
-				if (cfg.points >= price) {
-					cfg.points -= price;
-					for (Object o : packUnowned()) cfg.own(idOf(o));
-					Config.save();
-					rebuildWidgets();
-				}
-			});
-		} else if (pack == 0 && midW > 90) {
-			Cosmetic deal = Shop.dailyDeal();
-			if (deal != null) {
-				dealX = midX;
-				dealW = midW;
-				hit(midX, y, midW, 18, () -> {
-					tabIdx = 0;
-					search = "";
-					select(deal);
-				});
-			}
-		}
-		y += 24;
-		gy0 = y;
-		gy1 = height - m - 6;
+		hit(width - m - 46, m + 5, 20, 18, () -> minecraft.setScreen(new SettingsScreen(this)));
+		hit(width - m - 24, m + 5, 18, 18, this::onClose);
+		hit(rightX + rightW - 16, gridY0, 14, 12, () -> spin = !spin);
 
-		cardW = Math.max(130, Math.min(200, (gx1 - rx0 - 8) / 2 - 6));
-		cols = Math.max(1, (gx1 - rx0 - 8 + 6) / (cardW + 6));
-		cardH = 64;
-		int rows = Math.max(1, (gy1 - gy0 - 18) / (cardH + 6));
-		perPage = cols * rows;
-
-		List<Object> list = visible();
-		int pages = Math.max(1, (list.size() + perPage - 1) / perPage);
-		page = Math.min(page, pages - 1);
-		for (int k = 0; k < perPage && page * perPage + k < list.size(); k++) {
-			Object o = list.get(page * perPage + k);
-			int cx = rx0 + 8 + (k % cols) * (cardW + 6), cy = gy0 + (k / cols) * (cardH + 6);
-			cards.add(new Object[]{o, cx, cy});
-			hit(cx, cy, cardW, cardH, () -> {
-				searchFocused = false;
-				select(o);
-			});
+		List<Object> list = items();
+		int used = cols * (cardW + 6) - 6;
+		int x0 = gridX0 + Math.max(0, (gridX1 - gridX0 - used) / 2);
+		for (int i = 0; i < list.size(); i++) {
+			Object o = list.get(i);
+			int x = x0 + (i % cols) * (cardW + 6);
+			int y = gridY0 + (i / cols) * (cardH + 6) - scroll;
+			cards.add(new Object[]{o, x, y});
+			if (o instanceof Cosmetic c) Thumbs.prefetch(c);
+			int top = Math.max(y, gridY0), bot = Math.min(y + cardH, gridY1);
+			if (bot > top) hit(x, top, cardW, bot - top, () -> select(o));
 		}
-		pager(pages);
-
-		// Linke Spalte: Drehen + Aktion
-		int ly = height - m - 30;
-		if (selected != null) {
-			Object o = selected;
-			hit(m + 8, ly, lw - 16, 22, () -> action(o));
-		}
-		hit(m + 8, ly - 26, (lw - 24) / 2, 20, () -> {
-			Config.get().equipped.clear();
-			Config.save();
-			EmotePlayer.stop();
-			selected = null;
-			rebuildWidgets();
-		});
-		hit(m + 16 + (lw - 24) / 2, ly - 26, (lw - 24) / 2, 20, this::onClose);
-		int ry = height - m - 112 - 22;
-		hit(m + 8, ry, 30, 18, () -> manualYaw -= 30f);
-		hit(m + 42, ry, lw - 84, 18, () -> auto = !auto);
-		hit(m + lw - 38, ry, 30, 18, () -> manualYaw += 30f);
-	}
-
-	private void action(Object o) {
-		Config cfg = Config.get();
-		int price = price(o);
-		if (o instanceof Emote e) {
-			if (owned(e)) {
-				playAfterClose = e;
-				onClose();
-				return;
-			}
-			if (cfg.points >= price) {
-				cfg.points -= price;
-				cfg.own(e.id);
-			}
-		} else {
-			Cosmetic c = (Cosmetic) o;
-			boolean on = c.id.equals(cfg.equipped.get(c.slot.name()));
-			if (owned(c)) {
-				if (on) cfg.equipped.remove(c.slot.name());
-				else cfg.equipped.put(c.slot.name(), c.id);
-			} else if (cfg.points >= price) {
-				cfg.points -= price;
-				cfg.own(c.id);
-				cfg.equipped.put(c.slot.name(), c.id);
-			}
-		}
-		Config.save();
-		rebuildWidgets();
-	}
-
-	private void pager(int pages) {
-		int by = gy1 - 14;
-		if (page > 0) hit(rx0 + 8, by, 30, 14, () -> {
-			page--;
-			rebuildWidgets();
-		});
-		if (page < pages - 1) hit(rx0 + 48, by, 30, 14, () -> {
-			page++;
-			rebuildWidgets();
-		});
+		if (selected != null) hit(actionX, actionY, actionW, 20, this::action);
 	}
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
 		if (sy != 0) {
-			if (mx < rx0) {
-				manualYaw += sy > 0 ? 20f : -20f;
+			if (mx >= rightX) {
+				yaw += sy > 0 ? 20f : -20f;
+				spin = false;
 			} else {
-				page = Math.max(0, page + (sy > 0 ? -1 : 1));
+				scroll -= (int) Math.signum(sy) * Math.max(20, (cardH + 6) / 2);
 				rebuildWidgets();
 			}
 			return true;
@@ -453,14 +300,18 @@ public class CosmeticsScreen extends Screen {
 		g.drawString(font, s, x, y, col, true);
 	}
 
-	private boolean inside(int mx, int my, int x, int y, int w, int h) {
+	private void center(GuiGraphics g, String s, int cx, int y, int col) {
+		g.drawString(font, s, cx - font.width(s) / 2, y, col, true);
+	}
+
+	private static boolean inside(int mx, int my, int x, int y, int w, int h) {
 		return mx >= x && mx < x + w && my >= y && my < y + h;
 	}
 
 	private String cut(String s, int maxW) {
 		if (font.width(s) <= maxW) return s;
-		while (s.length() > 1 && font.width(s + ".") > maxW) s = s.substring(0, s.length() - 1);
-		return s + ".";
+		while (s.length() > 1 && font.width(s + "..") > maxW) s = s.substring(0, s.length() - 1);
+		return s + "..";
 	}
 
 	@Override
@@ -468,7 +319,6 @@ public class CosmeticsScreen extends Screen {
 		super.render(g, mx, my, partialTick);
 		try {
 			draw(g, mx, my);
-			if (searchBox != null) searchBox.render(g, mx, my, partialTick);
 		} catch (Throwable e) {
 			System.err.println("[LevoraCosmetics] Zeichenfehler: " + e);
 		}
@@ -479,200 +329,172 @@ public class CosmeticsScreen extends Screen {
 		float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
 		rect(g, m, m, width - 2 * m, height - 2 * m, BG);
 		frame(g, m, m, width - 2 * m, height - 2 * m, LINE);
-		rect(g, rx0 - 5, m + 4, 1, height - 2 * m - 8, LINE);
 
-		// ---- Linke Spalte
-		text(g, "LEVORA STORE", m + 10, m + 8, TXT);
-		String bal = vip() ? "∞ Punkte (VIP)" : cfg.points + " Punkte";
-		text(g, bal, m + 10, m + 21, GOLD);
-		text(g, "+" + Points.AWARD + " alle " + (Points.TICKS_PER_AWARD / 20) + " s im Spiel", m + 10, m + 32, DIM);
-		int pyTop = m + 46, pyBot = height - m - 112 - 28;
-		rect(g, m + 8, pyTop, lw - 16, pyBot - pyTop, 0xFF0F0F18);
-		if (selected != null) {
-			int ac = accent(collectionOf(selected));
-			for (int i = 0; i < 24; i++)
-				rect(g, m + 9, pyBot - 25 + i, lw - 18, 1, ((i * 3) << 24) | (ac & 0xFFFFFF));
-		}
-		frame(g, m + 8, pyTop, lw - 16, pyBot - pyTop, LINE);
-		preview(g, m + 10, pyTop + 2, m + lw - 10, pyBot - 2, t);
-		int ry = pyBot + 4;
-		rect(g, m + 8, ry, 30, 18, 0xFF22222E);
-		frame(g, m + 8, ry, 30, 18, LINE);
-		text(g, "<", m + 20, ry + 5, TXT);
-		rect(g, m + 42, ry, lw - 84, 18, auto ? 0xFF2D4A6A : 0xFF22222E);
-		frame(g, m + 42, ry, lw - 84, 18, LINE);
-		String ar = auto ? "DREHT SICH" : "DREHEN";
-		text(g, ar, m + 42 + (lw - 84) / 2 - font.width(ar) / 2, ry + 5, TXT);
-		rect(g, m + lw - 38, ry, 30, 18, 0xFF22222E);
-		frame(g, m + lw - 38, ry, 30, 18, LINE);
-		text(g, ">", m + lw - 26, ry + 5, TXT);
-		int iy = ry + 24;
-		if (selected != null) {
-			Object o = selected;
-			int price = price(o), base = basePrice(o);
-			int rar = Shop.rarity(base);
-			boolean own = owned(o);
-			boolean on = equipped(o);
-			text(g, cut(nameOf(o), lw - 20), m + 10, iy, TXT);
-			String kind = o instanceof Emote ? "Emote" : ((Cosmetic) o).slot.label;
-			text(g, cut(kind + " · " + Shop.RARITY[rar], lw - 20), m + 10, iy + 11, Shop.RARITY_COL[rar]);
-			if (own) text(g, base == 0 ? "Gratis" : "Gehört dir", m + 10, iy + 22, GREEN);
-			else {
-				String pt = price + " Punkte";
-				text(g, pt, m + 10, iy + 22, GOLD);
-				int px = m + 10 + font.width(pt) + 4;
-				if (price != base) {
-					String old = String.valueOf(base);
-					text(g, old, px, iy + 22, DIM);
-					rect(g, px - 1, iy + 26, font.width(old) + 2, 1, RED);
-					px += font.width(old) + 4;
-				}
-				if (cfg.points < price) text(g, cut("(fehlen " + (price - cfg.points) + ")", m + lw - 10 - px), px, iy + 22, DIM);
-			}
-			int ay = height - m - 30;
-			boolean can = own || cfg.points >= price;
-			String label;
-			if (o instanceof Emote) label = own ? "▶ ABSPIELEN" : (can ? "KAUFEN (" + price + ")" : "ZU WENIG PUNKTE");
-			else label = own ? (on ? "ABLEGEN" : "AUSRÜSTEN") : (can ? "KAUFEN (" + price + ")" : "ZU WENIG PUNKTE");
-			rect(g, m + 8, ay, lw - 16, 22, can ? 0xFF2D5A3A : 0xFF3A2A2A);
-			frame(g, m + 8, ay, lw - 16, 22, can ? GREEN : LINE);
-			text(g, label, m + lw / 2 - font.width(label) / 2, ay + 7, TXT);
-			if (inside(mx, my, m + 8, ay, lw - 16, 22)) rect(g, m + 8, ay, lw - 16, 22, HOVER);
-		} else {
-			text(g, "Klick auf ein Item", m + 10, iy, DIM);
-			text(g, "= Anprobe. Ungekauftes wird", m + 10, iy + 11, DIM);
-			text(g, "beim Schließen abgelegt.", m + 10, iy + 22, DIM);
-		}
-		int by = height - m - 56;
-		int hw = (lw - 24) / 2;
-		button(g, m + 8, by, hw, 20, "ABLEGEN", mx, my);
-		button(g, m + 16 + hw, by, hw, 20, "FERTIG", mx, my);
+		// ---- Kopfzeile
+		rect(g, m + 1, m + 1, width - 2 * m - 2, 26, PANEL);
+		rect(g, m + 1, m + 27, width - 2 * m - 2, 1, LINE);
+		text(g, "✦ LEVORA STORE", m + 10, m + 10, TXT);
+		String bal = vip() ? "∞ ✦ VIP" : cfg.points + " ✦";
+		int bw = font.width(bal);
+		int bx = width - m - 58 - bw;
+		rect(g, bx - 7, m + 5, bw + 14, 18, 0xFF221E10);
+		frame(g, bx - 7, m + 5, bw + 14, 18, 0xFF6A5A20);
+		text(g, bal, bx, m + 10, GOLD);
+		String hint = "+" + Points.AWARD + " ✦ alle " + (Points.TICKS_PER_AWARD / 20) + " s im Spiel";
+		if (bx - 16 - font.width(hint) > m + 110) text(g, hint, bx - 16 - font.width(hint), m + 10, 0xFF6A6A84);
+		smallButton(g, width - m - 46, m + 5, 20, 18, "⚙", mx, my);
+		smallButton(g, width - m - 24, m + 5, 18, 18, "✕", mx, my);
 
-		// ---- Reiter
-		for (Object[] tb : tabs) {
-			String lb = (String) tb[0];
-			int x = (Integer) tb[1], y = (Integer) tb[2], w = (Integer) tb[3], idx = (Integer) tb[4];
-			boolean sel = idx == tabIdx;
-			int hl = idx == TAB_EMOTES ? 0xFFFF7FC0 : 0xFF6F8CFF;
-			rect(g, x, y, w, 18, sel ? 0xFF2D3A5A : 0xFF1C1C28);
-			frame(g, x, y, w, 18, sel ? hl : LINE);
-			text(g, lb, x + 7, y + 5, sel ? TXT : (idx == TAB_EMOTES ? 0xFFFFB0D8 : DIM));
-			if (inside(mx, my, x, y, w, 18)) rect(g, x, y, w, 18, HOVER);
+		// ---- Kategorien
+		for (int i = 0; i < CATS.length; i++) {
+			int y = gridY0 + i * 24;
+			boolean on = i == cat, hov = inside(mx, my, sideX, y, sideW, 20);
+			rect(g, sideX, y, sideW, 20, on ? 0xFF2A2440 : hov ? CARD_HI : CARD);
+			if (on) rect(g, sideX, y, 2, 20, ACCENT);
+			text(g, CATS[i], sideX + 8, y + 6, on ? TXT : DIM);
+			int n = CAT_SLOT[i] == null ? Cosmetics.BUNDLES.size() : Cosmetics.in(CAT_SLOT[i]).size();
+			String cnt = String.valueOf(n);
+			text(g, cnt, sideX + sideW - 6 - font.width(cnt), y + 6, 0xFF5A5A74);
 		}
-		// ---- Packs
-		for (Object[] ch : chips) {
-			String lb = (String) ch[0];
-			int x = (Integer) ch[1], y = (Integer) ch[2], w = (Integer) ch[3], idx = (Integer) ch[4];
-			int ac = idx == 0 ? 0xFF8A8AA0 : accent(lb);
-			boolean sel = idx == pack;
-			rect(g, x, y, w, 16, sel ? (0x55000000 | (ac & 0xFFFFFF)) : 0xFF1C1C28);
-			frame(g, x, y, w, 16, sel ? ac : LINE);
-			rect(g, x, y, 3, 16, ac);
-			text(g, lb, x + 8, y + 4, sel ? TXT : DIM);
-			if (inside(mx, my, x, y, w, 16)) rect(g, x, y, w, 16, HOVER);
-		}
-		// ---- Werkzeugleiste
-		int pb = barY;
-		String stat = STATUS[status];
-		button(g, gx1 - 70, pb, 70, 18, stat, mx, my);
-		int sw = Math.min(130, (gx1 - rx0) / 3);
-		int midX = rx0 + 8 + sw + 6, midW = gx1 - 70 - 6 - midX;
-		if (pack != 0) {
-			String pk = packs.get(pack);
-			if (!packUnowned().isEmpty()) {
-				int price = packPrice();
-				boolean can = cfg.points >= price;
-				String lb = cut(pk + "-PACK KAUFEN (" + price + ", -25%)", midW - 8);
-				rect(g, midX, pb, midW, 18, can ? 0xFF2D5A3A : 0xFF3A2A2A);
-				frame(g, midX, pb, midW, 18, can ? GREEN : LINE);
-				text(g, lb, midX + midW / 2 - font.width(lb) / 2, pb + 5, TXT);
-				if (inside(mx, my, midX, pb, midW, 18)) rect(g, midX, pb, midW, 18, HOVER);
-			} else {
-				text(g, cut(vip() ? "VIP: alles frei" : pk + "-Pack komplett ✔", midW), midX + 4, pb + 5, GREEN);
-			}
-		} else if (dealX >= 0) {
-			Cosmetic deal = Shop.dailyDeal();
-			int pulse = (int) (40 + 30 * Math.sin(t * 4f));
-			rect(g, dealX, pb, dealW, 18, 0xFF3A2A10);
-			rect(g, dealX, pb, dealW, 18, (pulse << 24) | 0xFFB02E);
-			frame(g, dealX, pb, dealW, 18, GOLD);
-			String lb = cut("★ TAGESANGEBOT: " + shortName(deal) + " -" + Math.round(Shop.DEAL_DISCOUNT * 100) + "%", dealW - 8);
-			text(g, lb, dealX + 4, pb + 5, GOLD);
-			if (inside(mx, my, dealX, pb, dealW, 18)) rect(g, dealX, pb, dealW, 18, HOVER);
-		}
+		smallButton(g, sideX, gridY1 - 20, sideW, 20, "Zeige: " + FILTER[filter], mx, my);
 
 		// ---- Karten
-		Cosmetic deal = Shop.dailyDeal();
+		rect(g, gridX0 - 5, gridY0 - 4, gridX1 - gridX0 + 10, gridY1 - gridY0 + 8, 0xFF0F0F17);
+		g.enableScissor(gridX0 - 4, gridY0, gridX1 + 4, gridY1);
 		for (Object[] cd : cards) {
 			int x = (Integer) cd[1], y = (Integer) cd[2];
-			Object o = cd[0];
-			boolean hov = inside(mx, my, x, y, cardW, cardH);
-			String coll = collectionOf(o);
-			int ac = accent(coll);
-			int base = basePrice(o), price = price(o);
-			int rar = Shop.rarity(base);
-			int rc = Shop.RARITY_COL[rar];
-			rect(g, x, y, cardW, cardH, PANEL);
-			for (int i = 0; i < 10; i++) rect(g, x + 1, y + cardH - 11 + i, cardW - 2, 1, ((i * 4) << 24) | (rc & 0xFFFFFF));
-			boolean on = equipped(o);
-			boolean own = owned(o);
-			// Vorschaubild links
-			int tw = 52, th = cardH - 8;
-			int tx = x + 4, ty = y + 4;
-			if (o instanceof Cosmetic c && c.slot == Slot.WINGS) {
-				tw = 64;
-				th = 44;
-				ty = y + (cardH - th) / 2;
-			}
-			rect(g, tx - 1, ty - 1, tw + 2, th + 2, 0xFF0A0A10);
-			for (int i = 0; i < th; i += 2)
-				rect(g, tx, ty + i, tw, 2, ((0x30 - (int) (0x30 * (i / (float) th))) << 24) | (ac & 0xFFFFFF));
-			if (o instanceof Emote e) Thumbs.emote(g, e, tx, ty, tw, th, t, hov || o == selected);
-			else Thumbs.cosmetic(g, (Cosmetic) o, tx, ty, tw, th, t, hov || o == selected);
-			int xt = tx + tw + 7, wt = cardW - (xt - x) - 6;
-			text(g, cut(shortName(o), wt), xt, y + 6, TXT);
-			text(g, cut(coll, wt), xt, y + 17, ac);
-			text(g, cut(Shop.RARITY[rar], wt), xt, y + 28, rc);
-			String pt = on ? (o instanceof Emote ? "▶ LÄUFT" : "✔ AN") : own ? (base == 0 ? "GRATIS" : "GEKAUFT") : String.valueOf(price);
-			int pw = font.width(pt) + 10;
-			rect(g, xt, y + cardH - 18, pw, 13, 0xFF1E1E28);
-			frame(g, xt, y + cardH - 18, pw, 13, on || own ? GREEN : GOLD);
-			text(g, pt, xt + 5, y + cardH - 15, on || own ? GREEN : GOLD);
-			if (!own && o == deal) {
-				String dl = "-" + Math.round(Shop.DEAL_DISCOUNT * 100) + "%";
-				rect(g, xt + pw + 3, y + cardH - 18, font.width(dl) + 6, 13, 0xFFC8102E);
-				text(g, dl, xt + pw + 6, y + cardH - 15, TXT);
-			}
-			if (isNew(o)) {
-				int nw = font.width("NEU") + 6;
-				rect(g, x + cardW - nw - 2, y + 2, nw, 11, 0xFFFF3B6B);
-				text(g, "NEU", x + cardW - nw + 1, y + 4, TXT);
-			}
-			frame(g, x, y, cardW, cardH, o == selected ? TXT : (rar >= 4 ? rc : LINE));
-			if (o == selected) frame(g, x + 1, y + 1, cardW - 2, cardH - 2, ac);
-			if (hov) rect(g, x, y, cardW, cardH, HOVER);
+			if (y + cardH < gridY0 || y > gridY1) continue;
+			boolean hov = inside(mx, my, x, y, cardW, cardH) && my >= gridY0 && my < gridY1;
+			card(g, cd[0], x, y, hov, t);
 		}
-		if (cards.isEmpty()) text(g, "Keine Treffer für diese Filter.", rx0 + 8, gy0 + 6, DIM);
-		text(g, page > 0 ? "<" : " ", rx0 + 20, gy1 - 11, TXT);
-		text(g, "Seite " + (page + 1), rx0 + 30, gy1 - 11, DIM);
-		text(g, ">", rx0 + 62, gy1 - 11, TXT);
+		g.disableScissor();
+		if (cards.isEmpty()) center(g, filter == 1 ? "Noch nichts gekauft" : "Alles gekauft!", (gridX0 + gridX1) / 2, gridY0 + 30, DIM);
+		// Scrollbalken
+		int rows = (cards.size() + cols - 1) / cols;
+		int total = rows * (cardH + 6) - 6, view = gridY1 - gridY0;
+		if (total > view) {
+			int bh = Math.max(16, view * view / total);
+			int by = gridY0 + (view - bh) * scroll / Math.max(1, total - view);
+			rect(g, gridX1 + 3, gridY0, 2, view, 0xFF1E1E2C);
+			rect(g, gridX1 + 3, by, 2, bh, 0xFF5A5A7A);
+		}
+
+		rightPanel(g, mx, my, t);
 	}
 
-	private void button(GuiGraphics g, int x, int y, int w, int h, String label, int mx, int my) {
-		rect(g, x, y, w, h, 0xFF22222E);
+	private void smallButton(GuiGraphics g, int x, int y, int w, int h, String label, int mx, int my) {
+		boolean hov = inside(mx, my, x, y, w, h);
+		rect(g, x, y, w, h, hov ? CARD_HI : CARD);
 		frame(g, x, y, w, h, LINE);
-		text(g, label, x + w / 2 - font.width(label) / 2, y + (h - 8) / 2, TXT);
-		if (inside(mx, my, x, y, w, h)) rect(g, x, y, w, h, HOVER);
+		center(g, label, x + w / 2, y + (h - 8) / 2, hov ? TXT : DIM);
+	}
+
+	private void card(GuiGraphics g, Object o, int x, int y, boolean hov, float t) {
+		boolean sel = o == selected;
+		int rc = RARITY_COL[rarityOf(o)];
+		rect(g, x, y, cardW, cardH, hov || sel ? CARD_HI : CARD);
+		g.fillGradient(x + 1, y + thumbH - 22, x + cardW - 1, y + thumbH + 4, rc & 0x00FFFFFF, (rc & 0x00FFFFFF) | 0x48000000);
+		int tw = cardW - 8;
+		boolean drawn = o instanceof Bundle b ? Thumbs.bundle(g, b, x + 4, y + 4, tw, thumbH)
+				: Thumbs.cosmetic(g, (Cosmetic) o, x + 4, y + 4, tw, thumbH);
+		if (!drawn) center(g, ".".repeat(1 + (int) (t * 3) % 3), x + cardW / 2, y + 4 + thumbH / 2 - 4, DIM);
+		frame(g, x, y, cardW, cardH, sel ? rc : hov ? (rc & 0x00FFFFFF) | 0xA0000000 : LINE);
+		if (sel) frame(g, x + 1, y + 1, cardW - 2, cardH - 2, (rc & 0x00FFFFFF) | 0x60000000);
+
+		text(g, cut(nameOf(o), cardW - 8), x + 4, y + thumbH + 7, TXT);
+		boolean own = owned(o), on = equipped(o);
+		String st;
+		int sc;
+		if (own && on) {
+			st = "✔ Angelegt";
+			sc = GREEN;
+		} else if (own) {
+			st = o instanceof Cosmetic c && Cosmetics.priceOf(c) == 0 ? "Gratis" : "Gekauft";
+			sc = 0xFF8AD0A0;
+		} else {
+			st = price(o) + " ✦";
+			sc = GOLD;
+		}
+		text(g, st, x + 4, y + thumbH + 18, sc);
+		if (o instanceof Bundle b && !own) {
+			String full = String.valueOf(b.fullPrice());
+			int fx = x + 4 + font.width(st) + 6;
+			text(g, full, fx, y + thumbH + 18, 0xFF6A6A84);
+			rect(g, fx - 1, y + thumbH + 21, font.width(full) + 2, 1, 0xFF9A9AB4);
+			String tag = "-30%";
+			rect(g, x + cardW - font.width(tag) - 10, y + 6, font.width(tag) + 6, 11, 0xFFE53950);
+			text(g, tag, x + cardW - font.width(tag) - 7, y + 8, TXT);
+		}
+	}
+
+	private void rightPanel(GuiGraphics g, int mx, int my, float t) {
+		int x = rightX, w = rightW;
+		rect(g, x, gridY0 - 4, w, gridY1 - gridY0 + 8, PANEL);
+		frame(g, x, gridY0 - 4, w, gridY1 - gridY0 + 8, LINE);
+		int infoH = selected instanceof Bundle ? 100 : 50;
+		int pvTop = gridY0, pvBot = actionY - 16 - infoH;
+		if (selected != null) {
+			int rc = RARITY_COL[rarityOf(selected)];
+			g.fillGradient(x + 1, pvBot - 40, x + w - 1, pvBot, rc & 0x00FFFFFF, (rc & 0x00FFFFFF) | 0x40000000);
+		}
+		preview(g, x + 4, pvTop, x + w - 4, pvBot, t);
+		text(g, "⟲", x + w - 13, pvTop + 2, spin ? DIM : 0xFF4A4A64);
+
+		int y = pvBot + 6;
+		if (selected == null) {
+			center(g, "Klicke ein Item an,", x + w / 2, y + 6, DIM);
+			center(g, "um es anzuprobieren", x + w / 2, y + 18, DIM);
+			return;
+		}
+		Object o = selected;
+		int rc = RARITY_COL[rarityOf(o)];
+		text(g, cut(nameOf(o), w - 16), x + 8, y, TXT);
+		y += 11;
+		String kind = o instanceof Bundle ? "Bundle" : ((Cosmetic) o).slot.label;
+		text(g, cut(themeOf(o) + " · " + kind, w - 16), x + 8, y, DIM);
+		y += 11;
+		text(g, o instanceof Bundle ? "5 Teile · 30 % Rabatt" : RARITY[rarityOf(o)], x + 8, y, rc);
+		y += 13;
+		if (o instanceof Bundle b) {
+			for (Cosmetic c : b.cosmetics()) {
+				boolean ow = owned(c);
+				text(g, (ow ? "✔ " : "· ") + cut(c.name, w - 30), x + 10, y, ow ? 0xFF8AD0A0 : 0xFFC8C8DA);
+				y += 10;
+			}
+		}
+		boolean own = owned(o), on = equipped(o);
+		int p = price(o);
+		boolean can = vip() || Config.get().points >= p;
+		String label;
+		int col, fg = TXT;
+		if (!own) {
+			label = can ? "Kaufen · " + p + " ✦" : "Zu wenig ✦ (" + p + ")";
+			col = can ? 0xFF2F7A44 : 0xFF4A2A30;
+			if (!can) fg = 0xFFFF9AA8;
+		} else if (on) {
+			label = "Ablegen";
+			col = 0xFF3A3A52;
+		} else {
+			label = "Anlegen";
+			col = 0xFF3A5AA8;
+		}
+		boolean hov = inside(mx, my, actionX, actionY, actionW, 20);
+		rect(g, actionX, actionY, actionW, 20, col);
+		if (hov) rect(g, actionX, actionY, actionW, 20, 0x30FFFFFF);
+		frame(g, actionX, actionY, actionW, 20, 0x40FFFFFF);
+		center(g, cut(label, actionW - 6), actionX + actionW / 2, actionY + 6, fg);
+		if (!own) center(g, cut("Anprobe (nur Vorschau)", w - 8), x + w / 2, actionY - 11, 0xFF6A6A84);
 	}
 
 	/** Drehbare Live-Vorschau des eigenen Spielers (mit angelegten Cosmetics). */
 	private void preview(GuiGraphics g, int x1, int y1, int x2, int y2, float t) {
-		if (minecraft == null || minecraft.player == null) return;
-		Preview.yaw = manualYaw + (auto ? (t * 40f) % 360f : 0f);
+		if (minecraft == null || minecraft.player == null || y2 - y1 < 40) return;
+		Preview.yaw = yaw + (spin ? (t * 35f) % 360f : 0f);
 		Preview.active = true;
 		try {
+			int size = Math.max(20, Math.min((y2 - y1) * 10 / 30, (x2 - x1) * 10 / 28));
 			int cx = (x1 + x2) / 2;
-			InventoryScreen.renderEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, Math.max(30, (y2 - y1) / 3), 0.0625f,
+			InventoryScreen.renderEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, size, 0.0625f,
 					cx, (y1 + y2) / 2, minecraft.player);
 		} finally {
 			Preview.active = false;
@@ -686,10 +508,7 @@ public class CosmeticsScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		purgeTrials();
-		EmotePlayer.stop();
+		restoreTrials();
 		minecraft.setScreen(parent);
-		if (playAfterClose != null && parent == null) EmotePlayer.play(playAfterClose, true);
-		playAfterClose = null;
 	}
 }

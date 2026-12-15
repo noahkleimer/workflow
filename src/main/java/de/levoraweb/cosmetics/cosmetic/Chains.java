@@ -1,0 +1,217 @@
+package de.levoraweb.cosmetics.cosmetic;
+
+import java.util.function.Consumer;
+
+import static de.levoraweb.cosmetics.cosmetic.Shapes.*;
+
+/** Ketten und Anhänger (am Körper; Brust vorne bei z = -2, Hals bei y = 0). */
+final class Chains {
+	/** Pivot des Anhängers (unteres Ende der Kette). */
+	private static final float PX = 0f, PY = 4.6f, PZ = -2.55f;
+
+	private static void chain(String id, String name, String theme, int price, Consumer<PieceBuilder> d) {
+		Cosmetics.add(new Cosmetic(id, name, Slot.CHAIN, Attach.BODY, d, Chains::anim), price, theme);
+	}
+
+	static void anim(Cosmetic.Piece p, float t, float limb, boolean sneak) {
+		char g = p.tag.charAt(0);
+		if (g == 'p') { // Anhänger pendelt
+			p.rz += (float) Math.sin(t * 2.4f) * (0.06f + limb * 0.12f);
+			p.rx += -0.08f - limb * 0.15f;
+		} else if (g == 'g') { // dreht sich langsam (Kristall)
+			p.rz += (float) Math.sin(t * 2.4f) * (0.06f + limb * 0.12f);
+			p.ry += t * 1.2f;
+		} else if (g == 'd') { // baumelnde Ketten (Hand)
+			int i = p.tag.length() > 1 ? p.tag.charAt(1) - '0' : 0;
+			p.rx += (float) Math.sin(t * 3f + i) * (0.12f + limb * 0.3f);
+			p.rz += (float) Math.sin(t * 2.2f + i * 1.7f) * 0.1f;
+		}
+	}
+
+	/** V-förmige Kette über die Schultern bis zum Anhänger-Pivot. */
+	static void vChain(PieceBuilder b, int c1, int c2, float size, int links) {
+		for (int s = -1; s <= 1; s += 2) {
+			for (int i = 0; i < links; i++) {
+				float u = i / (float) links;
+				float x = s * 3.5f * (1f - u);
+				float y = 0.1f + (PY - 0.4f) * (float) Math.pow(u, 0.9f);
+				b.color(i % 2 == 0 ? c1 : c2);
+				b.cube("k", x, y, -2.3f - u * 0.2f, size, (i % 2 == 0) ? 0f : PI / 4f);
+			}
+		}
+		b.color(c1);
+		b.box("k", -3.9f, -0.35f, -2.4f, 0.7f, 0.6f, 4.8f);
+		b.box("k", 3.2f, -0.35f, -2.4f, 0.7f, 0.6f, 4.8f);
+		b.box("k", -3.9f, -0.35f, 2.0f, 7.8f, 0.6f, 0.6f);
+	}
+
+	/** Kugel aus Scheiben (in der XY-Ebene geschichtet), Pivot = Anhänger. */
+	static void ball(PieceBuilder b, String tag, float cy, float r, int col) {
+		b.color(col);
+		int n = 5;
+		for (int i = 0; i < n; i++) {
+			float y = -r + (i + 0.5f) * 2f * r / n;
+			float half = (float) Math.sqrt(Math.max(0f, r * r - y * y));
+			b.boxRot(tag, PX, PY, PZ, 0, 0, 0, -half, cy + y - r / n, -half, 2f * half, 2f * r / n, 2f * half);
+		}
+	}
+
+	private static void p(PieceBuilder b, String tag, float x, float y, float z, float w, float h, float d) {
+		b.boxRot(tag, PX, PY, PZ, 0, 0, 0, x, y, z, w, h, d);
+	}
+
+	static void register() {
+		chain("chain_pirate", "Piraten-Dublone", "One Piece", 450, b -> {
+			int G = 0xF5C542, GD = 0xB8860B;
+			vChain(b, G, GD, 0.75f, 9);
+			b.color(G);
+			p(b, "p", -0.4f, 0f, -0.3f, 0.8f, 0.8f, 0.6f);
+			b.color(GD);
+			for (int i = 0; i < 7; i++) {
+				float y = -2.1f + i * 0.6f + 0.3f;
+				float half = (float) Math.sqrt(Math.max(0, 4.4f - (y) * (y))) ;
+				p(b, "p", -half, 0.8f + 2.2f + y - 0.3f, -0.3f, 2f * half, 0.6f, 0.5f);
+			}
+			b.color(G);
+			for (int i = 0; i < 5; i++) {
+				float y = -1.6f + i * 0.64f + 0.32f;
+				float half = (float) Math.sqrt(Math.max(0, 2.6f - y * y));
+				p(b, "p", -half, 3.0f + y - 0.32f, -0.4f, 2f * half, 0.64f, 0.2f);
+			}
+			b.color(0xF4F1E6);
+			p(b, "p", -0.9f, 2.0f, -0.55f, 1.8f, 1.4f, 0.2f);
+			p(b, "p", -0.6f, 3.4f, -0.55f, 1.2f, 0.5f, 0.2f);
+			b.color(0x1A1A1A);
+			p(b, "p", -0.65f, 2.5f, -0.6f, 0.45f, 0.45f, 0.15f);
+			p(b, "p", 0.2f, 2.5f, -0.6f, 0.45f, 0.45f, 0.15f);
+			b.color(0xE9C46A);
+			p(b, "p", -1.4f, 1.7f, -0.6f, 2.8f, 0.35f, 0.25f);
+			p(b, "p", -0.8f, 1.2f, -0.6f, 1.6f, 0.5f, 0.25f);
+			b.color(0xD62828);
+			p(b, "p", -0.8f, 1.55f, -0.62f, 1.6f, 0.2f, 0.25f);
+		});
+		chain("chain_crystal", "Kristall-Kette", "Naruto", 450, b -> {
+			vChain(b, 0x2B2B33, 0x3A3A44, 0.5f, 10);
+			b.color(0x8A8F99);
+			p(b, "g", -0.35f, 0f, -0.35f, 0.7f, 0.6f, 0.7f);
+			float[] w = {0.6f, 1.2f, 1.5f, 1.5f, 1.3f, 1.0f, 0.6f, 0.3f};
+			for (int i = 0; i < w.length; i++) {
+				b.color(i < 2 ? 0x9CF5C8 : i < 5 ? 0x3FD18A : 0x1E9E62).glow(true);
+				p(b, "g", -w[i] / 2f, 0.6f + i * 0.55f, -w[i] / 2f, w[i], 0.56f, w[i]);
+			}
+			b.glow(false);
+		});
+		chain("chain_dragonball", "Dragonball-Kette", "Dragon Ball", 500, b -> {
+			vChain(b, 0xF5C542, 0xC8931E, 0.6f, 9);
+			b.color(0xC8931E);
+			p(b, "p", -0.5f, -0.1f, -0.4f, 1.0f, 0.7f, 0.8f);
+			b.glow(true);
+			ball(b, "p", 2.3f, 1.8f, 0xFF9A1F);
+			b.color(0xFFD08A);
+			p(b, "p", -1.0f, 1.0f, -1.95f, 0.6f, 0.6f, 0.2f);
+			b.color(0xE5261F);
+			float[][] st = {{-0.6f, 1.8f}, {0.3f, 1.8f}, {-0.6f, 2.7f}, {0.3f, 2.7f}};
+			for (float[] s : st) p(b, "p", s[0], s[1], -1.95f, 0.45f, 0.45f, 0.2f);
+			b.glow(false);
+		});
+		chain("chain_finger", "Fluch-Finger", "Jujutsu Kaisen", 500, b -> {
+			vChain(b, 0x3A1E5C, 0x24123A, 0.5f, 10);
+			b.color(0x6E5E52);
+			for (int i = 0; i < 3; i++) p(b, "p", -0.55f + i * 0.05f, 0.2f + i * 1.5f, -0.55f, 1.1f - i * 0.1f, 1.45f, 1.1f);
+			b.color(0x4A3E36);
+			p(b, "p", -0.6f, 1.6f, -0.6f, 1.2f, 0.2f, 1.2f);
+			p(b, "p", -0.55f, 3.1f, -0.6f, 1.1f, 0.2f, 1.2f);
+			b.color(0x2A1A1A);
+			p(b, "p", -0.4f, 4.5f, -0.6f, 0.8f, 0.5f, 0.3f);
+			b.color(0xF4EBD6);
+			p(b, "p", -0.75f, 0.9f, -0.75f, 1.5f, 1.8f, 1.5f);
+			b.color(0xC0272D);
+			p(b, "p", -0.5f, 1.1f, -0.8f, 1.0f, 0.25f, 0.2f);
+			p(b, "p", -0.12f, 1.1f, -0.8f, 0.25f, 1.4f, 0.2f);
+			b.color(0x9D5CFF).glow(true);
+			p(b, "p", -0.2f, -0.6f, -0.2f, 0.4f, 0.4f, 0.4f);
+			b.glow(false);
+		});
+		chain("chain_hanafuda", "Hanafuda-Anhänger", "Demon Slayer", 400, b -> {
+			vChain(b, 0xC0272D, 0x8E1B20, 0.45f, 10);
+			b.color(0xF6F0E2);
+			p(b, "p", -1.2f, 0.2f, -0.3f, 2.4f, 3.8f, 0.3f);
+			b.color(0xD7263D);
+			for (int i = 0; i < 4; i++) {
+				float y = -0.8f + i * 0.5f + 0.25f;
+				float half = (float) Math.sqrt(Math.max(0, 0.9f - y * y));
+				p(b, "p", -half, 1.6f + y - 0.25f, -0.4f, 2f * half, 0.5f, 0.15f);
+			}
+			b.color(0x1A1A1A);
+			p(b, "p", -1.2f, 3.2f, -0.4f, 2.4f, 0.3f, 0.15f);
+			p(b, "p", -1.2f, 3.7f, -0.4f, 2.4f, 0.3f, 0.15f);
+			b.color(0x4FB286);
+			p(b, "p", -1.2f, 0.2f, -0.4f, 2.4f, 0.25f, 0.15f);
+		});
+		chain("chain_judgment", "Richter-Ketten", "Hunter x Hunter", 700, b -> {
+			int S = 0xC9CED8, SD = 0x8C93A3, G = 0xF5C542;
+			b.attach(Attach.RIGHT_ARM);
+			for (int r = 0; r < 3; r++) {
+				b.color(r % 2 == 0 ? S : SD);
+				ring(b, "k", -1f, 4.0f + r * 1.8f, 0, 2.45f, 0.45f, 0.6f, 14);
+			}
+			// fünf Ketten an den Fingern mit unterschiedlichen Spitzen
+			int[] tipCol = {G, S, 0x6EC8FF, S, G};
+			for (int i = 0; i < 5; i++) {
+				float x = -2.6f + i * 0.8f;
+				String tag = "d" + i;
+				for (int l = 0; l < 4; l++) {
+					b.color(l % 2 == 0 ? S : SD);
+					b.boxRot(tag, x, 10.2f, -0.4f, 0, 0, 0, -0.25f, l * 0.9f, -0.25f, 0.5f, 0.7f, 0.5f);
+				}
+				b.color(tipCol[i]).glow(i == 2);
+				b.boxRot(tag, x, 10.2f, -0.4f, 0, 0, i == 2 ? PI / 4f : 0, -0.45f, 3.6f, -0.45f, 0.9f, 0.9f, 0.9f);
+				b.glow(false);
+			}
+			b.color(S);
+			b.box("k", -3.1f, 9.2f, -2.15f, 4.2f, 0.7f, 4.3f);
+		});
+		chain("chain_pearl", "Perlenkette", "Levora", 0, b -> {
+			for (int s = -1; s <= 1; s += 2) {
+				for (int i = 0; i < 9; i++) {
+					float u = i / 9f;
+					b.color(i % 2 == 0 ? 0xFFFFFF : 0xF3EEF8).glow(true);
+					b.cube("k", s * 3.5f * (1f - u), 0.1f + 3.9f * u, -2.35f, 0.75f, 0f);
+				}
+			}
+			b.color(0xFFFFFF);
+			b.box("k", -3.9f, -0.35f, -2.4f, 0.7f, 0.6f, 4.8f);
+			b.box("k", 3.2f, -0.35f, -2.4f, 0.7f, 0.6f, 4.8f);
+			b.color(0xFFD54F).glow(true);
+			p(b, "p", -0.3f, 0.2f, -0.3f, 0.6f, 2.6f, 0.4f);
+			p(b, "p", -1.2f, 1.1f, -0.3f, 2.4f, 0.6f, 0.4f);
+			b.color(0xFFF6CF);
+			p(b, "p", -0.2f, 1.0f, -0.4f, 0.4f, 0.8f, 0.2f);
+			b.glow(false);
+		});
+		chain("chain_diamond", "Diamant-Kette", "Levora", 800, b -> {
+			vChain(b, 0xE8ECF4, 0xB9C2D2, 0.7f, 10);
+			b.color(0xB9F2FF).glow(true);
+			float[] w = {1.6f, 2.6f, 2.2f, 1.6f, 1.0f, 0.4f};
+			for (int i = 0; i < w.length; i++) p(b, "g", -w[i] / 2f, 0.4f + i * 0.6f, -w[i] / 2f, w[i], 0.62f, w[i]);
+			b.color(0xFFFFFF);
+			p(b, "g", -0.3f, 0.9f, -1.35f, 0.6f, 0.6f, 0.2f);
+			b.glow(false);
+		});
+		chain("chain_heart", "Herz-Medaillon", "Levora", 350, b -> {
+			vChain(b, 0xF2B8A0, 0xD9967A, 0.55f, 10);
+			b.color(0xFF5C8A).glow(true);
+			p(b, "p", -1.6f, 0.4f, -0.4f, 1.4f, 1.2f, 0.7f);
+			p(b, "p", 0.2f, 0.4f, -0.4f, 1.4f, 1.2f, 0.7f);
+			p(b, "p", -1.5f, 1.4f, -0.4f, 3.0f, 0.9f, 0.7f);
+			p(b, "p", -1.0f, 2.2f, -0.4f, 2.0f, 0.8f, 0.7f);
+			p(b, "p", -0.5f, 2.9f, -0.4f, 1.0f, 0.7f, 0.7f);
+			b.color(0xFFD0DD);
+			p(b, "p", -1.2f, 0.7f, -0.5f, 0.5f, 0.5f, 0.2f);
+			b.glow(false);
+		});
+	}
+
+	private Chains() {
+	}
+}

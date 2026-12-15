@@ -42,7 +42,7 @@ Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
 | Branch | Minecraft | Java |
 |---|---|---|
-| `main` | 1.21.11 | 25 |
+| `main` | 26.3 | 25 |
 | `mc-1.21.11` | 1.21.11 | 21 |
 
 ## Selbst bauen

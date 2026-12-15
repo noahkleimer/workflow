@@ -6,12 +6,12 @@ import de.levoraweb.cosmetics.screen.CosmeticsScreen;
 import de.levoraweb.cosmetics.screen.EmoteWheelScreen;
 import de.levoraweb.cosmetics.screen.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import de.levoraweb.cosmetics.mixin.ScreenInvoker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -92,10 +92,14 @@ public class LevoraCosmeticsClient implements ClientModInitializer {
 
 	private static void registerCommands() {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-			dispatcher.register(ClientCommandManager.literal("cosmetics").executes(ctx -> open(new CosmeticsScreen(null))));
-			dispatcher.register(ClientCommandManager.literal("emote").executes(ctx -> open(new EmoteWheelScreen(null))));
-			dispatcher.register(ClientCommandManager.literal("levora").executes(ctx -> open(new SettingsScreen(null))));
+			dispatcher.register(lit("cosmetics", () -> new CosmeticsScreen(null)));
+			dispatcher.register(lit("emote", () -> new EmoteWheelScreen(null)));
+			dispatcher.register(lit("levora", () -> new SettingsScreen(null)));
 		});
+	}
+
+	private static <S> LiteralArgumentBuilder<S> lit(String name, java.util.function.Supplier<Screen> s) {
+		return LiteralArgumentBuilder.<S>literal(name).executes(ctx -> open(s.get()));
 	}
 
 	private static int open(Screen s) {
@@ -110,14 +114,14 @@ public class LevoraCosmeticsClient implements ClientModInitializer {
 			try {
 				Config c = Config.get();
 				if (screen instanceof PauseScreen && c.pauseButton) {
-					Screens.getButtons(screen).add(Button.builder(Component.literal("✦ Cosmetics"),
+					((ScreenInvoker) screen).levora$add(Button.builder(Component.literal("✦ Cosmetics"),
 							b -> client.gui.setScreen(new CosmeticsScreen(screen))).bounds(6, 6, 90, 20).build());
-					Screens.getButtons(screen).add(Button.builder(Component.literal("⚙"),
+					((ScreenInvoker) screen).levora$add(Button.builder(Component.literal("⚙"),
 							b -> client.gui.setScreen(new SettingsScreen(screen))).bounds(98, 6, 20, 20).build());
 				} else if (screen instanceof InventoryScreen && c.inventoryButton) {
 					int left = (w - 176) / 2, top = (h - 166) / 2;
 					int x = c.inventoryButtonSide == 0 ? left : left + 176 - 80;
-					Screens.getButtons(screen).add(Button.builder(Component.literal("✦ Cosmetics"),
+					((ScreenInvoker) screen).levora$add(Button.builder(Component.literal("✦ Cosmetics"),
 							b -> client.gui.setScreen(new CosmeticsScreen(screen))).bounds(x, Math.max(2, top - 22), 80, 18).build());
 				}
 			} catch (Throwable e) {

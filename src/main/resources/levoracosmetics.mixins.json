@@ -6,6 +6,7 @@
     "AvatarRenderStateMixin",
     "AvatarRendererMixin",
     "CapeLayerMixin",
+    "ScreenInvoker",
     "PlayerModelMixin"
   ],
   "injectors": {

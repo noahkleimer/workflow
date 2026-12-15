@@ -79,9 +79,8 @@ public final class EmotePlayer {
 			stop();
 			return;
 		}
-		if (mc.screen != null) return; // im Store (Vorschau) nicht abbrechen
 		boolean moved = Math.abs(pl.getX() - sx) > 0.2 || Math.abs(pl.getZ() - sz) > 0.2 || Math.abs(pl.getY() - sy) > 0.6;
-		if (pl.isCrouching() || pl.isPassenger() || (!e.allowMove && moved) || pl.swinging) {
+		if (pl.isCrouching() || pl.isPassenger() || (!e.allowMove && moved)) {
 			stop();
 		}
 	}

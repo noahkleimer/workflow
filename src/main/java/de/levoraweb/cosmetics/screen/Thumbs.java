@@ -1,132 +1,113 @@
 package de.levoraweb.cosmetics.screen;
 
-import de.levoraweb.cosmetics.cosmetic.Attach;
+import com.mojang.blaze3d.platform.NativeImage;
+import de.levoraweb.cosmetics.cosmetic.Bundle;
 import de.levoraweb.cosmetics.cosmetic.Cosmetic;
 import de.levoraweb.cosmetics.cosmetic.ModelRaster;
-import de.levoraweb.cosmetics.cosmetic.Slot;
-import de.levoraweb.cosmetics.emote.Emote;
-import de.levoraweb.cosmetics.emote.Emotes;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.HashMap;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
-/** Zeichnet Vorschaubilder (Cape-Texturen / Flügel) per Rechtecken ins GUI. */
+/**
+ * 3D-Vorschaubilder für den Store. Sie werden einmalig in einem Hintergrund-Thread per Software-Renderer
+ * erzeugt, als GPU-Textur hochgeladen und danach pro Frame nur noch mit einem einzigen blit gezeichnet.
+ */
 final class Thumbs {
-	private static final Map<String, BufferedImage> CACHE = new HashMap<>();
+	/** Texturgröße (doppelte Auflösung der Karten-Vorschau). */
+	static final int TW = 144, TH = 128;
 
-	private static final Map<String, BufferedImage> MODELS = new HashMap<>();
+	private static final ExecutorService EXEC = Executors.newSingleThreadExecutor(r -> {
+		Thread t = new Thread(r, "levora-thumbs");
+		t.setDaemon(true);
+		t.setPriority(Thread.MIN_PRIORITY);
+		return t;
+	});
+	private static final Map<String, Identifier> READY = new HashMap<>();
+	private static final Map<String, Future<BufferedImage>> PENDING = new HashMap<>();
+	private static final Set<String> FAILED = new HashSet<>();
+	private static final Map<String, BufferedImage> TEXTURES = new HashMap<>();
 
-	/** Vorschaubild eines Cosmetics (3D-Modell oder Textur). spin: dreht sich (Hover). */
-	static void cosmetic(GuiGraphicsExtractor g, Cosmetic c, int x, int y, int w, int h, float t, boolean spin) {
-		if ((c.slot == Slot.BACK || c.slot == Slot.WINGS) && draw(g, c, x, y, w, h, t)) return;
-		int step = spin ? Math.floorMod((int) (t * 10f), 36) : 0;
-		float yaw = ModelRaster.yawFor(c) + step * (float) Math.PI * 2f / 36f;
-		String key = c.id + "@" + step + "@" + w + "x" + h;
-		BufferedImage img = MODELS.get(key);
-		if (img == null) {
+	static boolean cosmetic(GuiGraphicsExtractor g, Cosmetic c, int x, int y, int w, int h) {
+		return draw(g, "c_" + c.id, () -> ModelRaster.renderSmooth(ModelRaster.layersFor(c), ModelRaster.yawFor(c),
+				0.3f, TW, TH, Thumbs::load), x, y, w, h);
+	}
+
+	static boolean bundle(GuiGraphicsExtractor g, Bundle b, int x, int y, int w, int h) {
+		return draw(g, "b_" + b.id, () -> ModelRaster.renderSmooth(ModelRaster.layersFor(b), ModelRaster.yawFor(b),
+				0.22f, TW, TH, Thumbs::load), x, y, w, h);
+	}
+
+	/** Startet die Erzeugung schon vorab (z. B. für alle Karten eines Reiters). */
+	static void prefetch(Cosmetic c) {
+		String key = "c_" + c.id;
+		if (READY.containsKey(key) || PENDING.containsKey(key) || FAILED.contains(key)) return;
+		PENDING.put(key, EXEC.submit(() -> ModelRaster.renderSmooth(ModelRaster.layersFor(c), ModelRaster.yawFor(c),
+				0.3f, TW, TH, Thumbs::load)));
+	}
+
+	private static boolean draw(GuiGraphicsExtractor g, String key, Callable<BufferedImage> job, int x, int y, int w, int h) {
+		Identifier id = READY.get(key);
+		if (id == null) {
+			if (FAILED.contains(key)) return false;
+			Future<BufferedImage> f = PENDING.get(key);
+			if (f == null) {
+				PENDING.put(key, EXEC.submit(job));
+				return false;
+			}
+			if (!f.isDone()) return false;
+			PENDING.remove(key);
 			try {
-				img = ModelRaster.render(ModelRaster.layersFor(c), null, yaw, 0.3f, w, h, 0.4f, Thumbs::load);
+				id = upload(key, f.get());
+				READY.put(key, id);
 			} catch (Throwable e) {
-				img = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
-			}
-			MODELS.put(key, img);
-		}
-		blit(g, img, x, y);
-	}
-
-	/** Vorschaubild eines Emotes: Mannequin in der Emote-Pose + Effekt. */
-	static void emote(GuiGraphicsExtractor g, Emote e, int x, int y, int w, int h, float t, boolean spin) {
-		int step = spin ? Math.floorMod((int) (t * 10f), 36) : 0;
-		String key = e.id + "@" + step + "@" + w + "x" + h;
-		BufferedImage img = MODELS.get(key);
-		if (img == null) {
-			try {
-				float[][] pose = Attach.restPose();
-				float tt = Emotes.thumbTime(e);
-				float st = Emotes.stretch, ti = Emotes.time;
-				Emotes.apply(e, pose, tt);
-				List<Cosmetic> layers = e.effect == null ? List.of(ModelRaster.MANNEQUIN) : List.of(ModelRaster.MANNEQUIN, e.effect);
-				img = ModelRaster.render(layers, pose, 0.55f + step * (float) Math.PI * 2f / 36f, 0.2f, w, h, tt, Thumbs::load);
-				Emotes.stretch = st;
-				Emotes.time = ti;
-			} catch (Throwable ex) {
-				img = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
-			}
-			MODELS.put(key, img);
-		}
-		blit(g, img, x, y);
-	}
-
-	/** Bild zeilenweise als Rechteck-Läufe zeichnen. */
-	static void blit(GuiGraphicsExtractor g, BufferedImage img, int x, int y) {
-		int w = img.getWidth(), h = img.getHeight();
-		for (int dy = 0; dy < h; dy++) {
-			int runStart = 0, runCol = 0;
-			for (int dx = 0; dx <= w; dx++) {
-				int col = 0;
-				if (dx < w) {
-					int argb = img.getRGB(dx, dy);
-					col = (argb >>> 24) < 40 ? 0 : (argb | 0xFF000000);
-				}
-				if (dx == w || col != runCol) {
-					if (runCol != 0 && dx > runStart) g.fill(x + runStart, y + dy, x + dx, y + dy + 1, runCol);
-					runStart = dx;
-					runCol = col;
-				}
+				FAILED.add(key);
+				System.err.println("[LevoraCosmetics] Vorschaubild fehlgeschlagen (" + key + "): " + e);
+				return false;
 			}
 		}
+		g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, w, h, TW, TH, TW, TH);
+		return true;
 	}
 
-	static BufferedImage load(String name) {
-		if (CACHE.containsKey(name)) return CACHE.get(name);
+	private static Identifier upload(String key, BufferedImage img) {
+		NativeImage ni = new NativeImage(TW, TH, true);
+		for (int y = 0; y < TH; y++) {
+			for (int x = 0; x < TW; x++) {
+				int argb = x < img.getWidth() && y < img.getHeight() ? img.getRGB(x, y) : 0;
+				ni.setPixel(x, y, argb);
+			}
+		}
+		Identifier id = Identifier.fromNamespaceAndPath("levoracosmetics",
+				"thumb/" + key.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_"));
+		Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "levora thumb " + key, ni));
+		return id;
+	}
+
+	/** Lädt eine Mod-Textur (für Capes) als BufferedImage. */
+	static synchronized BufferedImage load(String name) {
+		if (TEXTURES.containsKey(name)) return TEXTURES.get(name);
 		BufferedImage img = null;
 		try (InputStream in = Thumbs.class.getResourceAsStream("/assets/levoracosmetics/textures/" + name + ".png")) {
 			if (in != null) img = ImageIO.read(in);
 		} catch (Throwable ignored) {
 		}
-		CACHE.put(name, img);
+		TEXTURES.put(name, img);
 		return img;
-	}
-
-	/** @return true, wenn ein Bild gezeichnet wurde */
-	static boolean draw(GuiGraphicsExtractor g, Cosmetic c, int x, int y, int w, int h, float t) {
-		if (c.texture == null) return false;
-		boolean wings = c.slot == de.levoraweb.cosmetics.cosmetic.Slot.WINGS;
-		boolean cape = c.slot == de.levoraweb.cosmetics.cosmetic.Slot.BACK;
-		if (!wings && !cape) return false;
-		String name = c.texture;
-		if (name.endsWith("_#")) name = name.substring(0, name.length() - 1) + Math.floorMod((int) (t * 8f), 6);
-		BufferedImage img = load(name);
-		if (img == null) return false;
-		int sx0 = 0, sy0 = 0, sw = img.getWidth(), sh = img.getHeight();
-		if (wings) {
-			if (img.getWidth() == 128 && img.getHeight() == 128) {
-				sw = 96;
-				sh = 64;
-			}
-		}
-		for (int dy = 0; dy < h; dy++) {
-			int sy = sy0 + dy * sh / h;
-			int runStart = 0, runCol = 0;
-			for (int dx = 0; dx <= w; dx++) {
-				int col = 0;
-				if (dx < w) {
-					int argb = img.getRGB(sx0 + dx * sw / w, sy);
-					col = (argb >>> 24) < 40 ? 0 : (argb | 0xFF000000);
-				}
-				if (dx == w || col != runCol) {
-					if (runCol != 0 && dx > runStart) g.fill(x + runStart, y + dy, x + dx, y + dy + 1, runCol);
-					runStart = dx;
-					runCol = col;
-				}
-			}
-		}
-		return true;
 	}
 
 	private Thumbs() {

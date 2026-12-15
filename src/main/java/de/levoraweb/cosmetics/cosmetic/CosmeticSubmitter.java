@@ -31,8 +31,6 @@ public final class CosmeticSubmitter {
 			Cosmetic cosmetic = Cosmetics.equipped(slot);
 			if (cosmetic != null) submitOne(cosmetic, poseStack, collector, light, t, limb, sneaking);
 		}
-		Cosmetic fx = de.levoraweb.cosmetics.emote.EmotePlayer.effect();
-		if (fx != null) submitOne(fx, poseStack, collector, light, t, limb, sneaking);
 	}
 
 	private static void submitOne(Cosmetic cosmetic, PoseStack poseStack, SubmitNodeCollector collector, int light,

@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 
 /**
  * Mod-Menü / Einstellungen: wie der Store erreichbar ist (Taste, Pause-Menü, Inventar, Chat-Befehl),
- * Emote-Kamera und Anzeige. Erreichbar über den Store (⚙), /levora oder den Pause-Menü-Button.
+ * Anzeige und Skin-Wechsel. Erreichbar über den Store (⚙), /levora oder den Pause-Menü-Button.
  */
 public class SettingsScreen extends Screen {
 	private final Screen parent;
@@ -59,14 +59,7 @@ public class SettingsScreen extends Screen {
 			rebuildWidgets();
 		}).bounds(x + hw + 4, y, hw, 20).build());
 		y += 22;
-		toggle(x, y, w, "Chat-Befehle /cosmetics, /emote, /levora", () -> c.chatCommand, v -> c.chatCommand = v);
-		y += 30;
-		labels.add(new Object[]{"EMOTES", x, y, 0xFFFF7FC0});
-		y += 12;
-		String ek = LevoraCosmeticsClient.emoteKey != null ? LevoraCosmeticsClient.emoteKey.getTranslatedKeyMessage().getString() : "B";
-		labels.add(new Object[]{"Emote-Rad: Taste [" + ek + "]", x, y, 0xFFB0B0C8});
-		y += 12;
-		toggle(x, y, w, "Kamera bei Emotes (3rd Person)", () -> c.emoteCamera, v -> c.emoteCamera = v);
+		toggle(x, y, w, "Chat-Befehle /cosmetics, /levora", () -> c.chatCommand, v -> c.chatCommand = v);
 		y += 30;
 		labels.add(new Object[]{"ANZEIGE", x, y, 0xFF7EC8F0});
 		y += 12;
@@ -74,7 +67,7 @@ public class SettingsScreen extends Screen {
 		y += 30;
 		addRenderableWidget(Button.builder(Component.literal("Store öffnen"), b -> minecraft.gui.setScreen(new CosmeticsScreen(null)))
 				.bounds(x, Math.min(y, height - 52), hw, 20).build());
-		addRenderableWidget(Button.builder(Component.literal("Emote-Rad"), b -> minecraft.gui.setScreen(new EmoteWheelScreen(null)))
+		addRenderableWidget(Button.builder(Component.literal("Skin ändern"), b -> minecraft.gui.setScreen(new SkinScreen(this)))
 				.bounds(x + hw + 4, Math.min(y, height - 52), hw, 20).build());
 		addRenderableWidget(Button.builder(Component.literal("Fertig"), b -> onClose())
 				.bounds(width / 2 - 50, height - 28, 100, 20).build());

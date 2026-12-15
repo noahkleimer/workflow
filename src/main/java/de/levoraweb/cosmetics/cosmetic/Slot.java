@@ -2,15 +2,11 @@ package de.levoraweb.cosmetics.cosmetic;
 
 /** Ein Slot kann immer nur ein Cosmetic gleichzeitig tragen. */
 public enum Slot {
-	HAT("Hüte"),
-	FACE("Gesicht"),
-	CHAIN("Ketten"),
-	AURA("Auren"),
 	BACK("Capes"),
+	HAT("Hüte"),
 	WINGS("Flügel"),
-	SHOES("Schuhe"),
-	WEAPON("Waffen"),
-	PET("Begleiter");
+	PET("Pets"),
+	CHAIN("Ketten");
 
 	public final String label;
 

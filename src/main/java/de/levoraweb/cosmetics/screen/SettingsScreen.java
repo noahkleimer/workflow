@@ -50,7 +50,8 @@ public class SettingsScreen extends Screen {
 		labels.add(new Object[]{"STORE ÖFFNEN MIT …", x, y, 0xFFFFD84A});
 		y += 12;
 		String key = LevoraCosmeticsClient.menuKey != null ? LevoraCosmeticsClient.menuKey.getTranslatedKeyMessage().getString() : "K";
-		labels.add(new Object[]{"Taste: [" + key + "]  (ändern: Optionen → Steuerung → Tastenbelegung)", x, y, 0xFFB0B0C8});
+		String ek = LevoraCosmeticsClient.emoteKey != null ? LevoraCosmeticsClient.emoteKey.getTranslatedKeyMessage().getString() : "B";
+		labels.add(new Object[]{"Store [" + key + "] · Tänze [" + ek + "]  (ändern: Optionen → Steuerung)", x, y, 0xFFB0B0C8});
 		y += 12;
 		toggle(x, y, w, "Button im Pause-Menü", () -> c.pauseButton, v -> c.pauseButton = v);
 		y += 22;
@@ -62,11 +63,12 @@ public class SettingsScreen extends Screen {
 			rebuildWidgets();
 		}).bounds(x + hw + 4, y, hw, 20).build());
 		y += 22;
-		toggle(x, y, w, "Chat-Befehle /cosmetics, /levora", () -> c.chatCommand, v -> c.chatCommand = v);
+		toggle(x, y, w, "Chat-Befehle /cosmetics, /levora, /tanz", () -> c.chatCommand, v -> c.chatCommand = v);
 		y += 30;
 		labels.add(new Object[]{"ANZEIGE", x, y, 0xFF7EC8F0});
 		y += 12;
-		toggle(x, y, w, "Cosmetics ausblenden", () -> c.hideCosmetics, v -> c.hideCosmetics = v);
+		toggle(x, y, hw, "Cosmetics ausblenden", () -> c.hideCosmetics, v -> c.hideCosmetics = v);
+		toggle(x + hw + 4, y, hw, "Tanz-Kamera", () -> c.emoteCamera, v -> c.emoteCamera = v);
 		y += 22;
 		toggle(x, y, hw, "Levora-Icon am Namen", () -> c.nameIcon, v -> c.nameIcon = v);
 		toggle(x + hw + 4, y, hw, "Eigener Name (F5)", () -> c.ownNameTag, v -> c.ownNameTag = v);

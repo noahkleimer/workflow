@@ -228,6 +228,47 @@ final class Wings {
 		});
 	}
 
+	/** KLM: schwarze Federn mit roten Glitch-Streifen und roter Leuchtkante. */
+	static Style glitch(int base, int accent) {
+		return shaped((u, v, y, col) -> {
+			if (v < 0.07f) return accent | GLOW;
+			int row = (int) Math.floor(y);
+			float h = hash(row, col / 4);
+			if (h > 0.9f) return accent | GLOW;
+			if (h > 0.84f) return 0xFFFFFF | GLOW;
+			if (v > 0.86f) return mix(base, accent, (v - 0.86f) * 5f);
+			return scale(base, (col % 2 == 0) ? 1f : 0.82f);
+		});
+	}
+
+	/** Neon: dunkle Fläche mit leuchtenden Konturen und Feder-Linien. */
+	static Style neon(int dark, int line, int line2) {
+		return shaped((u, v, y, col) -> {
+			if (v < 0.08f || v > 0.9f) return line | GLOW;
+			if (col % 4 == 0 && v > 0.3f) return line2 | GLOW;
+			return scale(dark, 1f - v * 0.3f);
+		});
+	}
+
+	/** Farbverlauf über die Spannweite (RGB). */
+	static Style spectrum() {
+		return shaped((u, v, y, col) -> {
+			if (v < 0.07f) return 0xFFFFFF | GLOW;
+			return Colors.hsv((u * 0.85f + v * 0.15f) % 1f, 0.8f, 1f - v * 0.15f) | GLOW;
+		});
+	}
+
+	/** Sternenhimmel: Nachtblau mit goldenen Sternen. */
+	static Style starry(int deep, int mid, int star) {
+		return shaped((u, v, y, col) -> {
+			if (v < 0.07f) return star | GLOW;
+			float h = hash(col * 3, (int) Math.floor(y * 1.3f));
+			if (h > 0.94f) return star | GLOW;
+			if (h > 0.91f) return 0xFFFFFF | GLOW;
+			return mix(mid, deep, v) | GLOW;
+		});
+	}
+
 	static int scale(int c, float k) {
 		int r = Math.min(255, (int) (((c >> 16) & 255) * k));
 		int g = Math.min(255, (int) (((c >> 8) & 255) * k));
@@ -276,6 +317,23 @@ final class Wings {
 		wings("wings_pixel", "8-Bit-Regenbogen", "Memes", 1000, false, rainbow());
 		wings("wings_crystal", "Kristallflügel", "Levora", 1700, false, crystal(0xD6F6FF, 0x7FD8F5, 0x2E8ADB));
 		wings("wings_galaxy", "Galaxieflügel", "Levora", 1700, false, galaxy());
+		wings("wings_klm", "KLM Glitch-Flügel", "KLM", 0, false, glitch(0x16161A, 0xE8182E));
+
+		// ------------------------------------------------------------ Update: Winter, Gamer, Weltraum
+		wings("wings_frost", "Frostflügel", "Winter", 1300, false, crystal(0xF4FDFF, 0xBFEFFF, 0x6FC4EE));
+		wings("wings_neon", "Neon-Flügel", "Gamer", 1200, false, neon(0x101018, 0x39FF88, 0x00E5FF));
+		wings("wings_rgb", "RGB-Flügel", "Gamer", 1400, false, spectrum());
+		wings("wings_starry", "Sternennacht", "Weltraum", 1500, false, starry(0x0A1030, 0x23387A, 0xFFD84A));
+		wings("wings_bat", "Fledermausflügel", "Levora", 900, false,
+				membrane(0x2A2230, 0x4A3A58, 0x2E2438, 0xD8D0E0, 0x9A6AFF, true));
+		wings("wings_monarch", "Monarchfalter", "Levora", 1000, false,
+				butterfly(0xFFB13B, 0xE8601A, 0x1A1410, 0xFFFFFF));
+		wings("wings_sakura", "Kirschblütenflügel", "Anime", 1300, false,
+				butterfly(0xFFE6F0, 0xFF8AB8, 0xFFFFFF, 0xFFD1E6));
+		wings("wings_shadow", "Schattenflügel", "Anime", 1500, true,
+				feathers(0x6A4AFF, 0x2A2A36, 0x1A1A22, 0x0C0C10, false, 1.8f));
+		wings("wings_golden", "Goldene Flügel", "Levora", 2000, false,
+				feathers(0xFFFFFF, 0xFFE27A, 0xF2B632, 0xC8861A, true, 0f));
 	}
 
 	private Wings() {

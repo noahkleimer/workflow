@@ -76,6 +76,19 @@ final class Capes {
 		cape("cape_aurora", "Polarlicht", "Levora", 900, true);
 		cape("cape_neon", "Neon-Sonnenuntergang", "Levora", 900, true);
 		cape("cape_ocean", "Ozeanwellen", "Levora", 700, false);
+		cape("cape_klm", "KLM Cape", "KLM", 0, true);
+
+		// ------------------------------------------------------------ Update: Winter, Gamer, Weltraum, Anime
+		cape("cape_winter", "Winternacht", "Winter", 500, false);
+		cape("cape_matrix", "Code-Regen", "Gamer", 800, true);
+		cape("cape_rgb", "RGB-Gaming", "Gamer", 900, true);
+		cape("cape_lava", "Lavastrom", "Levora", 900, true);
+		cape("cape_space", "Weltraum-Mission", "Weltraum", 800, false);
+		cape("cape_moon", "Mondnacht", "Weltraum", 650, false);
+		cape("cape_checker", "Zielflagge", "Memes", 400, false);
+		cape("cape_thunder", "Gewittersturm", "Levora", 900, true);
+		cape("cape_camo", "Tarnmuster", "Memes", 350, false);
+		cape("cape_ink", "Tusche-Drache", "Anime", 1000, false);
 	}
 
 	private Capes() {

@@ -32,7 +32,7 @@ public final class CosmeticSubmitter {
 
 		if (s.levora$isLocal()) {
 			if (Config.get().hideCosmetics && !Preview.active) return;
-			for (Slot slot : Slot.values()) {
+			for (Slot slot : Slot.WEARABLE) {
 				Cosmetic cosmetic = Cosmetics.equipped(slot);
 				if (cosmetic != null) submitOne(cosmetic, poseStack, collector, light, t, limb, sneaking, parts);
 			}

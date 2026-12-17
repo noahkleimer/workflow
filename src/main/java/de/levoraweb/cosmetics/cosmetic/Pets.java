@@ -596,6 +596,272 @@ final class Pets {
 			}
 			sparks(k, -1f, 0xFFC6EE, 0x8AE8FF, 3);
 		}, FLY);
+
+		// ============================================================ KLM: Katze mit Bandana und Pixel-Brille (gratis)
+		pet("pet_klm", "KLM-Katze", "KLM", 0, b -> {
+			Kit k = new Kit(b, GX, GY, GZ);
+			int K = 0x1C1C22, KL = 0x2C2C36, R = 0xD3162B, RD = 0x8E0E1C;
+			k.g("l0", -1.1f, -3.0f, -2.4f).c(K).box(-1.7f, -3.0f, -3.0f, 1.2f, 3.0f, 1.2f);
+			k.g("l1", 1.1f, -3.0f, -2.4f).c(K).box(0.5f, -3.0f, -3.0f, 1.2f, 3.0f, 1.2f);
+			k.g("l2", -1.1f, -3.0f, 2.2f).c(K).box(-1.7f, -3.0f, 1.6f, 1.2f, 3.0f, 1.2f);
+			k.g("l3", 1.1f, -3.0f, 2.2f).c(K).box(0.5f, -3.0f, 1.6f, 1.2f, 3.0f, 1.2f);
+			k.g("b", 0, 0, 0).c(K).blob(0, -4.4f, 0, 2.1f, 1.6f, 3.6f, 4);
+			k.g("t0", 0, -5.2f, 3.0f).rot(-0.6f, 0, 0).c(K).rel(-0.5f, -6.0f, -0.5f, 1.0f, 6.0f, 1.0f);
+			k.c(R).rel(-0.55f, -6.6f, -0.55f, 1.1f, 0.9f, 1.1f);
+			k.g("h", 0, -5.4f, -3.2f).c(K).blob(0, -7.6f, -4.4f, 2.7f, 2.3f, 2.2f, 5);
+			k.c(K).pair(1.0f, -11.0f, -5.0f, 1.6f, 1.6f, 1.0f).pair(1.4f, -11.8f, -5.0f, 0.8f, 0.9f, 1.0f);
+			k.c(0xF7A8C0).pair(1.3f, -10.8f, -5.1f, 0.9f, 0.9f, 0.2f);
+			// Bandana
+			k.c(R).box(-2.8f, -9.6f, -6.75f, 5.6f, 1.1f, 4.8f);
+			k.c(K).box(-1.8f, -9.3f, -6.8f, 0.4f, 0.4f, 0.1f).box(0.2f, -9.4f, -6.8f, 0.4f, 0.4f, 0.1f).box(1.6f, -9.2f, -6.8f, 0.4f, 0.4f, 0.1f);
+			k.c(RD).box(-0.6f, -9.7f, -2.2f, 1.2f, 1.2f, 0.6f);
+			// Pixel-Brille
+			k.c(0x0A0A0C).box(-2.7f, -8.2f, -6.75f, 5.4f, 0.5f, 0.2f).box(-2.3f, -7.7f, -6.75f, 2.0f, 0.6f, 0.2f).box(0.3f, -7.7f, -6.75f, 2.0f, 0.6f, 0.2f);
+			k.glow(0xFF2A3A).box(-2.0f, -7.6f, -6.8f, 0.4f, 0.4f, 0.1f).box(0.6f, -7.6f, -6.8f, 0.4f, 0.4f, 0.1f);
+			k.c(0xF7A8C0).box(-0.35f, -6.6f, -6.75f, 0.7f, 0.4f, 0.2f);
+			k.c(KL).box(-1.9f, -5.9f, -4.3f, 3.8f, 0.6f, 1.6f);
+		}, WALK);
+
+
+		// ============================================================ Winter: Pinguin
+		pet("pet_penguin", "Pinguin", "Winter", 700, b -> {
+			Kit k = new Kit(b, GX, GY, GZ);
+			int K = 0x1E2230, W = 0xF6F6F2, O = 0xFF9A1F, R = 0xD32F2F;
+			k.g("l0", -1.1f, -0.8f, -0.4f).c(O).box(-1.9f, -0.8f, -1.8f, 1.6f, 0.8f, 2.2f);
+			k.g("l1", 1.1f, -0.8f, -0.4f).c(O).box(0.3f, -0.8f, -1.8f, 1.6f, 0.8f, 2.2f);
+			k.g("b", 0, 0, 0).c(K).blob(0, -4.6f, 0.2f, 3.0f, 3.8f, 2.8f, 7);
+			k.c(W).blob(0, -4.2f, -0.9f, 2.2f, 3.0f, 2.0f, 6);
+			k.g("w0", -2.8f, -6.4f, 0).c(K).rel(-0.7f, 0, -1.2f, 0.7f, 4.0f, 2.4f);
+			k.g("w1", 2.8f, -6.4f, 0).c(K).rel(0, 0, -1.2f, 0.7f, 4.0f, 2.4f);
+			k.g("h", 0, -7.6f, 0).c(K).blob(0, -10.0f, 0, 2.6f, 2.3f, 2.4f, 5);
+			k.c(W).pair(0.4f, -11.0f, -2.35f, 1.4f, 1.8f, 0.3f);
+			k.c(0x111118).pair(0.8f, -10.6f, -2.5f, 0.6f, 0.8f, 0.2f);
+			k.c(W).pair(1.05f, -10.5f, -2.55f, 0.25f, 0.25f, 0.2f);
+			k.c(O).box(-0.6f, -9.6f, -3.6f, 1.2f, 0.8f, 1.4f);
+			// Schal
+			k.g("b", 0, 0, 0).c(R).box(-2.5f, -8.0f, -2.4f, 5.0f, 0.9f, 4.8f);
+			k.c(0xFFFFFF).box(-2.55f, -7.7f, -2.45f, 5.1f, 0.25f, 4.9f);
+			k.g("t0", 1.6f, -7.4f, -2.2f).c(R).rel(-0.6f, 0, -0.3f, 1.2f, 2.6f, 0.4f);
+		}, WALK);
+
+		// ============================================================ Winter: Schneemann
+		pet("pet_snowman", "Schneemann", "Winter", 600, b -> {
+			Kit k = new Kit(b, GX, GY, GZ);
+			int W = 0xF8FBFF, WS = 0xDDE6F2, K = 0x1A1A22, O = 0xFF7A1A, R = 0x2E7D32, BR = 0x6B4423;
+			k.g("b", 0, 0, 0).c(W).blob(0, -2.6f, 0, 3.4f, 2.6f, 3.4f, 6);
+			k.c(W).blob(0, -6.8f, 0, 2.6f, 2.0f, 2.6f, 5);
+			k.c(K).box(-0.4f, -7.6f, -2.75f, 0.8f, 0.8f, 0.3f).box(-0.4f, -6.0f, -2.75f, 0.8f, 0.8f, 0.3f).box(-0.4f, -3.6f, -3.5f, 0.8f, 0.8f, 0.3f);
+			k.c(R).box(-2.3f, -8.8f, -2.3f, 4.6f, 0.9f, 4.6f);
+			k.g("t0", 1.5f, -8.4f, -2.0f).c(R).rel(-0.5f, 0, -0.3f, 1.0f, 2.8f, 0.4f);
+			k.g("w0", -2.4f, -7.0f, 0).rot(0, 0, 0.9f).c(BR).rel(-0.3f, -0.3f, -0.3f, 0.6f, 0.6f, 0.6f).rel(-3.6f, -0.25f, -0.25f, 3.6f, 0.5f, 0.5f);
+			k.rel(-2.6f, -1.4f, -0.2f, 0.4f, 1.2f, 0.4f);
+			k.g("w1", 2.4f, -7.0f, 0).rot(0, 0, -0.9f).c(BR).rel(0, -0.25f, -0.25f, 3.6f, 0.5f, 0.5f);
+			k.rel(2.2f, -1.4f, -0.2f, 0.4f, 1.2f, 0.4f);
+			k.g("h", 0, -8.8f, 0).c(W).blob(0, -10.6f, 0, 2.0f, 1.8f, 2.0f, 5);
+			k.c(K).pair(0.5f, -11.3f, -1.95f, 0.6f, 0.6f, 0.2f);
+			k.c(O).box(-0.35f, -10.7f, -3.8f, 0.7f, 0.7f, 2.0f);
+			k.c(K);
+			for (int i = 0; i < 5; i++) k.box(-1.3f + i * 0.55f, -9.7f + Math.abs(i - 2) * -0.15f, -1.9f, 0.35f, 0.35f, 0.2f);
+			k.c(K).box(-1.8f, -12.6f, -1.8f, 3.6f, 0.4f, 3.6f).box(-1.2f, -14.8f, -1.2f, 2.4f, 2.4f, 2.4f);
+			k.c(0xC62828).box(-1.25f, -13.0f, -1.25f, 2.5f, 0.45f, 2.5f);
+		}, WALK);
+
+		// ============================================================ Gamer: Mini-Roboter
+		pet("pet_robot", "Mini-Roboter", "Gamer", 1100, b -> {
+			Kit k = new Kit(b, GX - 1f, FY - 2f, GZ);
+			int S = 0xC8D0DC, SD = 0x8C96A6, K = 0x161A22, C = 0x39E6FF, M = 0xFF2BD6;
+			k.g("b", 0, 0, 0).c(S).box(-2.4f, -3.6f, -2.0f, 4.8f, 4.2f, 4.0f);
+			k.c(SD).box(-2.5f, -1.0f, -2.1f, 5.0f, 0.6f, 4.2f);
+			k.glow(C).box(-1.2f, -2.8f, -2.15f, 2.4f, 1.0f, 0.2f);
+			k.glow(0x7CFF6A).box(-0.6f, -1.5f, -2.15f, 0.5f, 0.4f, 0.2f);
+			k.glow(M).box(0.3f, -1.5f, -2.15f, 0.5f, 0.4f, 0.2f);
+			// Düse
+			k.c(SD).box(-1.2f, 0.6f, -1.2f, 2.4f, 0.8f, 2.4f);
+			k.glow(0x6AD8FF).box(-0.8f, 1.4f, -0.8f, 1.6f, 0.8f, 1.6f);
+			k.glow(0xFFFFFF).box(-0.4f, 2.2f, -0.4f, 0.8f, 0.6f, 0.8f);
+			k.g("w0", -2.4f, -2.6f, 0).c(SD).rel(-1.6f, -0.4f, -0.4f, 1.6f, 0.8f, 0.8f).c(S).rel(-2.2f, -0.6f, -0.7f, 0.8f, 2.2f, 1.4f);
+			k.g("w1", 2.4f, -2.6f, 0).c(SD).rel(0, -0.4f, -0.4f, 1.6f, 0.8f, 0.8f).c(S).rel(1.4f, -0.6f, -0.7f, 0.8f, 2.2f, 1.4f);
+			k.g("h", 0, -3.6f, 0).c(S).box(-2.6f, -8.2f, -2.4f, 5.2f, 4.4f, 4.8f);
+			k.c(K).box(-2.2f, -7.6f, -2.55f, 4.4f, 3.0f, 0.3f);
+			k.glow(C).box(-1.7f, -7.0f, -2.65f, 1.2f, 1.4f, 0.2f).box(0.5f, -7.0f, -2.65f, 1.2f, 1.4f, 0.2f);
+			k.glow(C).box(-1.0f, -5.3f, -2.65f, 2.0f, 0.35f, 0.2f);
+			k.c(SD).box(-0.2f, -10.0f, -0.2f, 0.4f, 1.8f, 0.4f);
+			k.glow(M).cube(0, -10.4f, 0, 0.9f);
+			k.c(SD).pair(2.6f, -6.8f, -0.8f, 0.5f, 1.6f, 1.6f);
+		}, FLY);
+
+		// ============================================================ Gamer: Schleimi
+		pet("pet_slime", "Schleimi", "Gamer", 450, b -> {
+			Kit k = new Kit(b, GX, GY, GZ);
+			int G = 0x6FE06A, GD = 0x3FAE3C, GL = 0xB9FFB0, K = 0x1A3A1A;
+			k.g("b", 0, 0, 0).c(GD).box(-2.4f, -4.4f, -2.4f, 4.8f, 4.4f, 4.8f);
+			k.g("h", 0, 0, 0).glow(G).box(-3.2f, -6.4f, -3.2f, 6.4f, 6.4f, 6.4f);
+			k.glow(GL).box(-2.8f, -6.2f, -3.3f, 1.4f, 1.0f, 0.2f);
+			k.c(K).box(-2.0f, -4.6f, -3.35f, 1.2f, 1.2f, 0.2f).box(0.8f, -4.6f, -3.35f, 1.2f, 1.2f, 0.2f);
+			k.c(K).box(-0.4f, -2.2f, -3.35f, 0.8f, 0.6f, 0.2f);
+			k.c(0xFF8AB0).box(-2.6f, -3.0f, -3.33f, 0.9f, 0.5f, 0.2f).box(1.7f, -3.0f, -3.33f, 0.9f, 0.5f, 0.2f);
+		}, WALK);
+
+		// ============================================================ Natur: Axolotl
+		pet("pet_axolotl", "Axolotl", "Levora", 750, b -> {
+			Kit k = new Kit(b, GX, GY, GZ);
+			int P = 0xFFA6C9, PD = 0xE9789F, G = 0xFF5E9A, K = 0x1A1A22;
+			k.g("l0", -1.6f, -1.2f, -1.8f).c(PD).box(-2.4f, -1.2f, -2.3f, 1.0f, 1.2f, 1.0f);
+			k.g("l1", 1.6f, -1.2f, -1.8f).c(PD).box(1.4f, -1.2f, -2.3f, 1.0f, 1.2f, 1.0f);
+			k.g("l2", -1.6f, -1.2f, 1.6f).c(PD).box(-2.4f, -1.2f, 1.1f, 1.0f, 1.2f, 1.0f);
+			k.g("l3", 1.6f, -1.2f, 1.6f).c(PD).box(1.4f, -1.2f, 1.1f, 1.0f, 1.2f, 1.0f);
+			k.g("b", 0, 0, 0).c(P).blob(0, -2.2f, 0.4f, 2.0f, 1.2f, 3.4f, 4);
+			k.g("t0", 0, -2.2f, 3.6f).c(P).rel(-0.4f, -1.4f, 0, 0.8f, 2.6f, 4.0f);
+			k.c(PD).rel(-0.25f, -1.9f, 0.6f, 0.5f, 0.6f, 3.2f);
+			k.g("h", 0, -2.4f, -2.6f).c(P).box(-2.6f, -4.2f, -6.0f, 5.2f, 3.2f, 3.6f);
+			// Kiemen-Fächer
+			for (int s = -1; s <= 1; s += 2) {
+				k.glow(G).box(s > 0 ? 2.6f : -3.4f, -5.2f, -4.4f, 0.8f, 0.8f, 0.6f);
+				k.glow(G).box(s > 0 ? 2.6f : -3.6f, -4.2f, -4.6f, 1.0f, 0.6f, 0.6f);
+				k.glow(G).box(s > 0 ? 2.6f : -3.4f, -3.2f, -4.4f, 0.8f, 0.6f, 0.6f);
+			}
+			k.c(K).pair(1.1f, -3.4f, -6.1f, 0.7f, 0.7f, 0.2f);
+			k.c(PD).box(-1.0f, -1.9f, -6.1f, 2.0f, 0.3f, 0.2f);
+		}, WALK);
+
+		// ============================================================ Natur: Biene
+		pet("pet_bee", "Hummel", "Levora", 550, b -> {
+			Kit k = new Kit(b, GX - 2f, FY - 3f, GZ);
+			int Y = 0xFFC928, K = 0x1E1A16, W = 0xE8F6FF;
+			k.g("b", 0, 0, 0).c(Y).blob(0, -2.0f, 0.4f, 2.4f, 2.0f, 3.0f, 5);
+			k.c(K).box(-2.45f, -3.2f, -0.2f, 4.9f, 2.6f, 0.8f).box(-2.2f, -3.0f, 1.6f, 4.4f, 2.2f, 0.7f);
+			k.c(K).box(-0.3f, -2.3f, 3.3f, 0.6f, 0.6f, 0.9f);
+			k.g("w0", -1.0f, -4.0f, 0.4f).glow(W).rel(-3.0f, -0.2f, -1.2f, 3.0f, 0.3f, 2.4f);
+			k.g("w1", 1.0f, -4.0f, 0.4f).glow(W).rel(0, -0.2f, -1.2f, 3.0f, 0.3f, 2.4f);
+			k.g("h", 0, -2.0f, -2.4f).c(K).blob(0, -2.2f, -3.4f, 1.8f, 1.6f, 1.4f, 4);
+			k.c(0xFFFFFF).pair(0.5f, -3.0f, -4.75f, 0.7f, 0.8f, 0.2f);
+			k.c(0x111111).pair(0.7f, -2.8f, -4.85f, 0.35f, 0.45f, 0.1f);
+			k.c(K).pair(0.6f, -5.4f, -3.6f, 0.3f, 1.8f, 0.3f);
+			k.c(Y).pair(0.5f, -5.8f, -3.7f, 0.5f, 0.5f, 0.5f);
+			k.c(0xFF8AA8).pair(1.0f, -1.9f, -4.7f, 0.6f, 0.35f, 0.1f);
+		}, FLY);
+
+		// ============================================================ Natur: Eule
+		pet("pet_owl", "Schneeeule", "Winter", 900, b -> {
+			Kit k = new Kit(b, GX - 1f, FY - 2f, GZ);
+			int W = 0xF4F4F0, G = 0xC8C8C4, K = 0x22201C, Y = 0xFFC928, O = 0xE89A2A;
+			k.g("b", 0, 0, 0).c(W).blob(0, -3.4f, 0, 2.8f, 3.4f, 2.4f, 6);
+			k.c(G);
+			for (int i = 0; i < 4; i++) k.box(-1.6f + (i % 2) * 1.6f, -3.6f + i * 1.0f, -2.45f, 0.6f, 0.3f, 0.2f);
+			k.g("w0", -2.6f, -5.0f, 0).c(W).rel(-0.8f, 0, -1.6f, 0.8f, 4.4f, 3.2f).c(G).rel(-0.85f, 3.0f, -1.6f, 0.9f, 0.4f, 3.2f);
+			k.g("w1", 2.6f, -5.0f, 0).c(W).rel(0, 0, -1.6f, 0.8f, 4.4f, 3.2f).c(G).rel(-0.05f, 3.0f, -1.6f, 0.9f, 0.4f, 3.2f);
+			k.g("b", 0, 0, 0).c(O).box(-1.4f, -0.2f, -1.4f, 1.0f, 0.6f, 1.2f).box(0.4f, -0.2f, -1.4f, 1.0f, 0.6f, 1.2f);
+			k.g("h", 0, -6.4f, 0).c(W).blob(0, -8.6f, 0, 2.6f, 2.2f, 2.3f, 5);
+			k.c(W).pair(1.4f, -11.4f, -0.6f, 1.0f, 1.2f, 1.0f);
+			k.glow(Y).pair(0.4f, -9.6f, -2.35f, 1.6f, 1.6f, 0.3f);
+			k.c(K).pair(0.85f, -9.15f, -2.5f, 0.7f, 0.7f, 0.2f);
+			k.c(0xFFFFFF).pair(1.05f, -9.05f, -2.55f, 0.25f, 0.25f, 0.1f);
+			k.c(K).box(-0.35f, -8.0f, -2.6f, 0.7f, 0.9f, 0.4f);
+		}, FLY);
+
+		// ============================================================ Memes: Winkekatze
+		pet("pet_luckycat", "Winkekatze", "Memes", 800, b -> {
+			Kit k = new Kit(b, GX, GY, GZ);
+			int W = 0xFBF8F2, R = 0xD32F2F, G = 0xFFC93C, K = 0x1A1A22, P = 0xFF9AB8;
+			k.g("b", 0, 0, 0).c(W).blob(0, -3.0f, 0, 3.0f, 3.0f, 2.6f, 6);
+			k.c(G).box(-1.6f, -2.8f, -2.75f, 3.2f, 2.2f, 0.3f);
+			k.c(K).box(-1.0f, -2.2f, -2.85f, 2.0f, 1.0f, 0.1f);
+			k.c(R).box(-2.6f, -5.4f, -2.2f, 5.2f, 0.7f, 4.4f);
+			k.glow(G).cube(0, -4.8f, -2.4f, 1.0f);
+			k.c(W).box(-2.8f, -1.0f, -2.6f, 1.4f, 1.0f, 1.6f);
+			// winkende Pfote
+			k.g("w0", 2.6f, -4.6f, -0.4f).c(W).rel(-0.6f, -4.0f, -0.8f, 1.6f, 4.4f, 1.6f);
+			k.c(P).rel(-0.4f, -3.9f, -0.85f, 1.2f, 1.0f, 0.1f);
+			k.g("h", 0, -6.0f, 0).c(W).blob(0, -8.6f, -0.2f, 3.2f, 2.6f, 2.6f, 5);
+			k.c(W).pair(1.4f, -12.2f, -0.8f, 1.6f, 1.6f, 1.0f);
+			k.c(P).pair(1.7f, -11.8f, -0.9f, 1.0f, 1.0f, 0.2f);
+			k.c(K).pair(0.6f, -9.0f, -2.85f, 1.4f, 0.4f, 0.2f);
+			k.c(P).box(-0.4f, -8.0f, -2.9f, 0.8f, 0.5f, 0.2f);
+			k.c(K).pair(1.8f, -8.0f, -2.75f, 1.6f, 0.2f, 0.2f).pair(1.8f, -7.4f, -2.75f, 1.6f, 0.2f, 0.2f);
+			k.c(R).pair(2.2f, -10.4f, -2.5f, 0.6f, 0.6f, 0.2f);
+		}, WALK);
+
+		// ============================================================ Weltraum: Mini-UFO
+		pet("pet_ufo", "Mini-UFO", "Weltraum", 1000, b -> {
+			Kit k = new Kit(b, GX - 2f, FY - 4f, GZ);
+			int S = 0xB9C2CF, SD = 0x7E8796, G = 0x8CFFB0, L = 0x6AE3FF, A = 0x6FD86A;
+			k.g("r", 0, 0, 0).c(S);
+			for (int i = 0; i < 6; i++) {
+				float zz = -4.0f + i * 1.35f + 0.6f;
+				float half = (float) Math.sqrt(Math.max(0f, 16.8f - zz * zz));
+				k.box(-half, -0.6f, -4.1f + i * 1.37f, 2f * half, 1.0f, 1.37f);
+			}
+			k.c(SD).blob(0, 0.9f, 0, 2.6f, 0.7f, 2.6f, 2);
+			k.glow(L);
+			for (int i = 0; i < 6; i++) {
+				float a = i * 2f * PI / 6f;
+				k.cube((float) Math.sin(a) * 3.6f, -0.1f, (float) Math.cos(a) * 3.6f, 0.7f);
+			}
+			k.g("h", 0, 0, 0).glow(G).blob(0, -2.0f, 0, 2.0f, 1.6f, 2.0f, 4);
+			// kleiner Alien in der Kuppel
+			k.c(A).blob(0, -2.2f, -0.2f, 0.9f, 0.8f, 0.8f, 3);
+			k.c(0x111118).pair(0.15f, -2.4f, -1.0f, 0.4f, 0.5f, 0.1f);
+			k.g("b", 0, 0, 0).glow(0xC8FFD8).box(-1.4f, 1.6f, -1.4f, 2.8f, 0.3f, 2.8f);
+		}, FLY);
+
+		// ============================================================ Anime: Panda
+		pet("pet_panda", "Kung-Fu-Panda", "Anime", 950, b -> {
+			Kit k = new Kit(b, GX, GY, GZ);
+			int W = 0xF6F6F2, K = 0x1C1C20, R = 0xD32F2F;
+			k.g("l0", -1.6f, -2.6f, -2.2f).c(K).box(-2.6f, -2.6f, -3.0f, 2.0f, 2.6f, 2.0f);
+			k.g("l1", 1.6f, -2.6f, -2.2f).c(K).box(0.6f, -2.6f, -3.0f, 2.0f, 2.6f, 2.0f);
+			k.g("l2", -1.6f, -2.6f, 2.2f).c(K).box(-2.6f, -2.6f, 1.4f, 2.0f, 2.6f, 2.0f);
+			k.g("l3", 1.6f, -2.6f, 2.2f).c(K).box(0.6f, -2.6f, 1.4f, 2.0f, 2.6f, 2.0f);
+			k.g("b", 0, 0, 0).c(W).blob(0, -5.0f, 0, 3.2f, 2.8f, 4.2f, 6);
+			k.c(K).box(-3.3f, -6.4f, -2.6f, 6.6f, 2.6f, 2.2f);
+			k.c(R).box(-3.35f, -5.0f, -0.4f, 6.7f, 0.7f, 2.0f);
+			k.g("t0", 0, -6.0f, 3.8f).c(K).rel(-0.6f, -0.6f, 0, 1.2f, 1.2f, 1.0f);
+			k.g("h", 0, -6.4f, -3.4f).c(W).blob(0, -9.2f, -5.0f, 3.2f, 2.8f, 2.6f, 5);
+			k.c(K).pair(1.8f, -13.0f, -5.2f, 1.6f, 1.6f, 1.0f);
+			k.c(K).pair(0.6f, -10.2f, -7.65f, 1.6f, 1.8f, 0.3f);
+			k.c(0xFFFFFF).pair(1.0f, -9.8f, -7.8f, 0.6f, 0.6f, 0.2f);
+			k.c(0x111111).pair(1.15f, -9.6f, -7.9f, 0.3f, 0.35f, 0.1f);
+			k.c(W).box(-1.4f, -8.4f, -7.9f, 2.8f, 1.6f, 0.6f);
+			k.c(K).box(-0.5f, -8.3f, -8.55f, 1.0f, 0.6f, 0.2f);
+			k.c(R).box(-3.3f, -11.0f, -7.0f, 6.6f, 0.6f, 4.0f);
+			k.g("t1", 2.6f, -10.7f, -3.2f).c(R).rel(0, -0.3f, 0, 0.4f, 0.6f, 2.8f);
+		}, WALK);
+
+		// ============================================================ Natur: Frosch
+		pet("pet_frog", "Frosch", "Memes", 400, b -> {
+			Kit k = new Kit(b, GX, GY, GZ);
+			int G = 0x5BBE4A, GD = 0x3F8F33, Y = 0xF4F0B0, K = 0x14141A;
+			k.g("l0", -2.0f, -1.0f, 1.0f).c(GD).box(-3.6f, -1.0f, -0.6f, 2.0f, 1.0f, 3.2f);
+			k.g("l1", 2.0f, -1.0f, 1.0f).c(GD).box(1.6f, -1.0f, -0.6f, 2.0f, 1.0f, 3.2f);
+			k.g("b", 0, 0, 0).c(G).blob(0, -2.6f, 0.4f, 3.0f, 2.2f, 3.0f, 5);
+			k.c(Y).box(-2.0f, -2.4f, -2.4f, 4.0f, 2.2f, 0.4f);
+			k.c(GD).box(-2.2f, -1.0f, -2.6f, 1.0f, 1.0f, 1.0f).box(1.2f, -1.0f, -2.6f, 1.0f, 1.0f, 1.0f);
+			k.g("h", 0, -3.6f, -1.6f).c(G);
+			for (int s = -1; s <= 1; s += 2) {
+				k.c(G).blob(s * 1.8f, -5.6f, -1.4f, 1.3f, 1.2f, 1.2f, 3);
+				k.c(0xFFFFFF).box(s * 1.8f - 0.8f, -6.4f, -2.65f, 1.6f, 1.4f, 0.2f);
+				k.c(K).box(s * 1.8f - 0.4f, -5.9f, -2.75f, 0.8f, 0.5f, 0.2f);
+			}
+			k.c(K).box(-1.8f, -3.9f, -2.75f, 3.6f, 0.3f, 0.2f);
+			k.c(0xFF8AA8).box(-2.8f, -4.2f, -2.5f, 0.8f, 0.4f, 0.2f).box(2.0f, -4.2f, -2.5f, 0.8f, 0.4f, 0.2f);
+		}, WALK);
+
+		// ============================================================ Anime: Mini-Drache (Eis)
+		pet("pet_icedragon", "Eisdrache", "Winter", 1400, b -> {
+			Kit k = new Kit(b, GX - 2f, FY - 2f, GZ);
+			int I = 0x9EE6FF, ID = 0x4FB6F0, W = 0xEFFCFF, K = 0x0E2A44;
+			k.g("b", 0, 0, 0).c(I).blob(0, -2.2f, 0.4f, 2.0f, 1.8f, 3.0f, 5);
+			k.c(W).box(-1.2f, -1.6f, -2.0f, 2.4f, 1.4f, 3.0f);
+			k.g("w0", -1.6f, -3.6f, 0.4f).c(ID).rel(-4.4f, -0.2f, -1.4f, 4.4f, 0.3f, 2.8f).glow(W).rel(-4.6f, -0.1f, -1.6f, 1.4f, 0.3f, 0.6f);
+			k.g("w1", 1.6f, -3.6f, 0.4f).c(ID).rel(0, -0.2f, -1.4f, 4.4f, 0.3f, 2.8f).glow(W).rel(3.2f, -0.1f, -1.6f, 1.4f, 0.3f, 0.6f);
+			k.g("t0", 0, -2.0f, 3.2f).c(I).rel(-0.6f, -0.6f, 0, 1.2f, 1.2f, 2.4f);
+			k.g("t1", 0, -2.0f, 5.4f).c(I).rel(-0.45f, -0.45f, 0, 0.9f, 0.9f, 2.0f).glow(W).rel(-0.7f, -0.7f, 1.8f, 1.4f, 1.4f, 0.6f);
+			k.g("h", 0, -3.0f, -2.2f).c(I).blob(0, -4.6f, -3.6f, 1.9f, 1.6f, 1.8f, 4);
+			k.c(I).box(-1.1f, -4.2f, -6.2f, 2.2f, 1.2f, 1.6f);
+			k.c(K).box(-0.8f, -3.8f, -6.3f, 0.4f, 0.3f, 0.2f).box(0.4f, -3.8f, -6.3f, 0.4f, 0.3f, 0.2f);
+			k.glow(0x6AF0FF).pair(0.6f, -5.4f, -5.25f, 0.8f, 0.6f, 0.2f);
+			k.glow(W).pair(0.9f, -7.2f, -3.0f, 0.5f, 1.6f, 0.5f);
+		}, FLY);
 	}
 
 	private Pets() {

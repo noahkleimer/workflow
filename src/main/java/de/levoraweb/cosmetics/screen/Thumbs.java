@@ -3,6 +3,8 @@ package de.levoraweb.cosmetics.screen;
 import com.mojang.blaze3d.platform.NativeImage;
 import de.levoraweb.cosmetics.cosmetic.Bundle;
 import de.levoraweb.cosmetics.cosmetic.Cosmetic;
+import de.levoraweb.cosmetics.cosmetic.Dances;
+import de.levoraweb.cosmetics.cosmetic.Slot;
 import de.levoraweb.cosmetics.cosmetic.ModelRaster;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -43,8 +45,12 @@ final class Thumbs {
 	private static final Map<String, BufferedImage> TEXTURES = new HashMap<>();
 
 	static boolean cosmetic(GuiGraphics g, Cosmetic c, int x, int y, int w, int h) {
-		return draw(g, "c_" + c.id, () -> ModelRaster.renderSmooth(ModelRaster.layersFor(c), ModelRaster.yawFor(c),
-				0.3f, TW, TH, Thumbs::load), x, y, w, h);
+		return draw(g, "c_" + c.id, () -> job(c), x, y, w, h);
+	}
+
+	private static BufferedImage job(Cosmetic c) {
+		return ModelRaster.renderSmooth(ModelRaster.layersFor(c), Dances.thumbPose(c.id), ModelRaster.yawFor(c),
+				c.slot == Slot.EMOTE ? 0.15f : 0.3f, TW, TH, Thumbs::load);
 	}
 
 	static boolean bundle(GuiGraphics g, Bundle b, int x, int y, int w, int h) {
@@ -56,8 +62,7 @@ final class Thumbs {
 	static void prefetch(Cosmetic c) {
 		String key = "c_" + c.id;
 		if (READY.containsKey(key) || PENDING.containsKey(key) || FAILED.contains(key)) return;
-		PENDING.put(key, EXEC.submit(() -> ModelRaster.renderSmooth(ModelRaster.layersFor(c), ModelRaster.yawFor(c),
-				0.3f, TW, TH, Thumbs::load)));
+		PENDING.put(key, EXEC.submit(() -> job(c)));
 	}
 
 	private static boolean draw(GuiGraphics g, String key, Callable<BufferedImage> job, int x, int y, int w, int h) {

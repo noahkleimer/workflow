@@ -6,7 +6,12 @@ public enum Slot {
 	HAT("Hüte"),
 	WINGS("Flügel"),
 	PET("Pets"),
-	CHAIN("Ketten");
+	CHAIN("Ketten"),
+	/** Tänze: kein Modell, wird nicht „angelegt“, sondern abgespielt. */
+	EMOTE("Tänze");
+
+	/** Slots mit Modell am Körper (alle außer Tänzen). */
+	public static final Slot[] WEARABLE = {BACK, HAT, WINGS, PET, CHAIN};
 
 	public final String label;
 

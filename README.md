@@ -1,18 +1,20 @@
 # Levora Cosmetics
 
-Client-seitige **Fabric-Mod** für Minecraft 1.21.11: ein Cosmetics-Store direkt im Spiel — Hüte, Brillen, Ketten, Auren, Capes, Flügel, **Schuhe**, **Begleiter** und Skin-Wechsler, mit vier Anime-Kollektionen. Alles ist **nur lokal sichtbar** (nur du siehst deine Cosmetics).
+Client-seitige **Fabric-Mod** für Minecraft 1.21.11: ein Cosmetics-Store direkt im Spiel — Hüte, Brillen, Ketten, Auren, Capes, Flügel, **Schuhe**, **Begleiter** und Skin-Wechsler, mit Anime-, Meme- und Fantasy-Kollektionen. Alles ist **nur lokal sichtbar** (nur du siehst deine Cosmetics).
 
 ## Features
 
 - **Levora Store** (Standard: `K`): Kategorien links, scrollbares Kartenraster mit **3D-Vorschaubildern**, rechts die drehbare Live-Vorschau deines Spielers mit Anprobe, Kaufen und Anlegen. Die Vorschaubilder werden einmal im Hintergrund erzeugt und als Textur gecacht – das GUI läuft flüssig.
 - **Nur sechs Kategorien:**
   - **Bundles** – je ein komplettes Set (Cape, Hut, Flügel, Pet, Kette) mit 30 % Rabatt:
-    Strohhut-Pirat (One Piece), Schatten-Ninja (Naruto), Saiyajin-Krieger (Dragon Ball), Fluch-Meister (Jujutsu Kaisen), Dämonenjäger (Demon Slayer), Hunter (Hunter x Hunter), Himmlisch
-  - **Capes** (12) – Stoff-Physik mit 4 Segmenten, animierte 80×128-Motive
-  - **Hüte** (11) – Strohhut, Ninja-Stirnband, Super-Saiyajin-Haare, Augenbinde, Fuchsmaske, Krone, Heiligenschein …
-  - **Flügel** (10) – Feder-, Energie- und Hautflügel aus Pixel-Spalten, schlagen beim Laufen
-  - **Pets** (9) – animierte 3D-Voxel-Pets (laufen, schauen, wedeln, fliegen)
-  - **Ketten** (9) – Anhänger pendeln beim Laufen, Richter-Ketten an der Hand
+    Strohhut-Pirat (One Piece), Schatten-Ninja (Naruto), Saiyajin-Krieger (Dragon Ball), Fluch-Meister (Jujutsu Kaisen), Dämonenjäger (Demon Slayer), Hunter (Hunter x Hunter), Aufklärungstrupp (Attack on Titan), Seelenreaper (Bleach), Teufelsjäger (Chainsaw Man), Meme-Lord (Memes), Himmlisch
+  - **Capes** (19) – Stoff-Physik mit 4 Segmenten, animierte 80×128-Motive (u. a. Stonks, Polarlicht, Neon-Sonnenuntergang)
+  - **Hüte** (20) – Strohhut, Super-Saiyajin-Haare, Hollow-Maske, Kettensägen-Kopf, Deal-With-It-Brille, Pylonen-Hut, Zaubererhut, Wikingerhelm, Samurai-Kabuto …
+  - **Flügel** (16) – Feder-, Energie-, Haut-, Kristall-, Galaxie- und 8-Bit-Flügel, leicht gewölbt, schlagen beim Laufen
+  - **Pets** (17) – animierte 3D-Voxel-Pets mit runden Körpern (Capybara mit Orange, Doge, Gummi-Ente, Mini-Titan, Leuchtqualle …)
+  - **Ketten** (15) – Anhänger pendeln beim Laufen (Gold-Bling, Kette des Schicksals, Unendlichkeit …)
+  - Neue Teile tragen im Store ein **NEU**-Badge
+- **Levora-Icon am Namen**: eigenes Icon vor deinem Namen (Namensschild in F5 und Tab-Liste), in den Einstellungen abschaltbar. Ohne Backend sieht nur deine eigene Mod das Icon.
 - **Einstellungen / Mod-Menü** (Store → ⚙, `/levora` oder ⚙ im Pause-Menü): festlegen, wie der Store erreichbar ist
   (Taste, Button im Pause-Menü, Button im Inventar links/rechts, Chat-Befehle `/cosmetics` und `/levora`), Cosmetics ausblenden, Skin ändern
 - **Skin ändern im Spiel**: per Spielername, URL oder Dateipfad (klassisch/slim)
@@ -31,7 +33,7 @@ python tools/cosmetic-gen/main.py
 
 1. Tab **Actions** → neuester grüner Lauf auf dem passenden Branch
 2. Unten bei **Artifacts** → `levora-cosmetics-jar` herunterladen und entpacken
-3. `levora-cosmetics-mc1.21.11-1.2.0.jar` in den Ordner `mods/` legen
+3. `levora-cosmetics-mc1.21.11-1.3.0.jar` in den Ordner `mods/` legen
 
 Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
@@ -44,7 +46,7 @@ Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
 ## Selbst bauen
 
-Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-mc1.21.11-1.2.0.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
+Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-mc1.21.11-1.3.0.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
 
 ## Struktur
 

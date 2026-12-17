@@ -44,6 +44,34 @@ final class Shapes {
 		}
 	}
 
+	/**
+	 * Abgerundeter Körper (Ellipsoid) aus Schichten: je Schicht ein Kreuz aus zwei Quadern, dadurch
+	 * achteckiger Querschnitt statt Würfel-Optik.
+	 */
+	static void blob(PieceBuilder b, String tag, float cx, float cy, float cz, float rx, float ry, float rz, int n) {
+		for (int i = 0; i < n; i++) {
+			float yy = -ry + (i + 0.5f) * 2f * ry / n;
+			float k = (float) Math.sqrt(Math.max(0.08f, 1f - (yy / ry) * (yy / ry)));
+			float h = 2f * ry / n + 0.02f;
+			float y = cy + yy - ry / n;
+			b.box(tag, cx - rx * k, y, cz - rz * k * 0.72f, 2f * rx * k, h, 2f * rz * k * 0.72f);
+			b.box(tag, cx - rx * k * 0.72f, y, cz - rz * k, 2f * rx * k * 0.72f, h, 2f * rz * k);
+		}
+	}
+
+	/** Kegel (spitz nach oben), Schichten mit wechselnden Farben möglich. */
+	static void cone(PieceBuilder b, String tag, float cx, float baseY, float cz, float r, float height, int n,
+					 int[] cols) {
+		for (int i = 0; i < n; i++) {
+			float k = 1f - i / (float) n;
+			float rr = r * k;
+			float h = height / n + 0.02f;
+			b.color(cols[i % cols.length]);
+			b.box(tag, cx - rr, baseY - (i + 1) * height / n, cz - rr * 0.72f, 2f * rr, h, 2f * rr * 0.72f);
+			b.box(tag, cx - rr * 0.72f, baseY - (i + 1) * height / n, cz - rr, 2f * rr * 0.72f, h, 2f * rr);
+		}
+	}
+
 	/** Haar-Kappe, die den Kopf oben, seitlich und hinten bedeckt. */
 	static void hairCap(PieceBuilder b, int col, int dark) {
 		b.color(col);

@@ -34,6 +34,10 @@ public final class Config {
 	public boolean chatCommand = true;
 	/** Alle Cosmetics ausblenden (ohne sie abzulegen). */
 	public boolean hideCosmetics = false;
+	/** Levora-Icon vor dem eigenen Namen (Namensschild, Tab-Liste). */
+	public boolean nameIcon = true;
+	/** Eigenes Namensschild in der Third-Person-Ansicht (F5) anzeigen. */
+	public boolean ownNameTag = true;
 	/** Position des Inventar-Buttons: 0 = oben links, 1 = oben rechts. */
 	public int inventoryButtonSide = 0;
 

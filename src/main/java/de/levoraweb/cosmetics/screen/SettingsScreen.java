@@ -64,6 +64,9 @@ public class SettingsScreen extends Screen {
 		labels.add(new Object[]{"ANZEIGE", x, y, 0xFF7EC8F0});
 		y += 12;
 		toggle(x, y, w, "Cosmetics ausblenden", () -> c.hideCosmetics, v -> c.hideCosmetics = v);
+		y += 22;
+		toggle(x, y, hw, "Levora-Icon am Namen", () -> c.nameIcon, v -> c.nameIcon = v);
+		toggle(x + hw + 4, y, hw, "Eigener Name (F5)", () -> c.ownNameTag, v -> c.ownNameTag = v);
 		y += 30;
 		addRenderableWidget(Button.builder(Component.literal("Store öffnen"), b -> minecraft.setScreen(new CosmeticsScreen(null)))
 				.bounds(x, Math.min(y, height - 52), hw, 20).build());

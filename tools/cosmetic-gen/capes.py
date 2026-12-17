@@ -424,3 +424,204 @@ GENERATORS = {
     'cape_sakura': cape_sakura,
     'cape_dragon': cape_dragon,
 }
+
+
+# ================================================================ Attack on Titan
+def wings_emblem(cv, cx, cy, s, f):
+    """Flügel der Freiheit: links weißer, rechts blauer Flügel in einem Wappenschild."""
+    cv.d.polygon([(cx - s * 1.2, cy - s * 0.9), (cx + s * 1.2, cy - s * 0.9), (cx + s * 1.15, cy + s * 0.5),
+                  (cx, cy + s * 1.25), (cx - s * 1.15, cy + s * 0.5)], fill=C('E9E2CC'), outline=C('5A4A2A'))
+    cv.d.polygon([(cx - s * 1.05, cy - s * 0.78), (cx + s * 1.05, cy - s * 0.78), (cx + s * 1.0, cy + s * 0.45),
+                  (cx, cy + s * 1.1), (cx - s * 1.0, cy + s * 0.45)], fill=C('D9CFB0'))
+    for side, col, dark, edge in ((-1, C('FFFFFF'), C('C9D0DC'), C('7A8494')), (1, C('2F5FB3'), C('1C3E80'), C('0E2250'))):
+        for k in range(4):
+            y0 = cy - s * 0.45 + k * s * 0.3
+            ln = s * (0.95 - k * 0.17)
+            x0 = cx + side * s * 0.06
+            tip_x = x0 + side * ln
+            tip_y = y0 - s * (0.35 - k * 0.06)
+            pts = [(x0, y0), (tip_x, tip_y), (tip_x - side * s * 0.1, tip_y + s * 0.2), (x0, y0 + s * 0.3)]
+            cv.d.polygon(pts, fill=col if k % 2 == 0 else dark, outline=edge)
+
+
+def cape_scout(f):
+    ph = f / 6.0
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('2F5A33')), (0.7, C('244A2A')), (1, C('1A3820'))])
+    for y in range(H):
+        for x in range(W):
+            if (x * 3 + y * 5) % 17 == 0:
+                cv.px(x, y, C('3A6A3E'))
+    wings_emblem(cv, 40, 50 + math.sin(TAU() * ph) * 1.2, 22, f)
+    return finish(cv, f, trim=C('8A6A3A'), edge=C('10220F'), folds=0.18)
+
+
+# ================================================================ Bleach
+def cape_shinigami(f):
+    ph = f / 6.0
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('FAFAF6')), (1, C('E6E4DC'))])
+    # Rauten-Saum unten (Kapitäns-Haori)
+    for i in range(0, W, 10):
+        cv.d.polygon([(i, H - 22), (i + 5, H - 12), (i + 10, H - 22), (i + 5, H - 32)], fill=C('15151A'))
+    cv.d.rectangle([0, H - 12, W, H], fill=C('15151A'))
+    # Kanji-artige Zahl als Pixelzeichen (stilisiert)
+    cx, cy = 40, 46
+    k = C('15151A')
+    cv.d.rectangle([cx - 14, cy - 3, cx + 14, cy + 1], fill=k)
+    cv.d.rectangle([cx - 2, cy - 18, cx + 2, cy + 20], fill=k)
+    cv.d.polygon([(cx - 3, cy + 2), (cx - 14, cy + 16), (cx - 10, cy + 18), (cx, cy + 6)], fill=k)
+    cv.d.polygon([(cx + 3, cy + 2), (cx + 14, cy + 16), (cx + 10, cy + 18), (cx, cy + 6)], fill=k)
+    # schwarze Höllenfalter
+    for i in range(3):
+        x = 16 + i * 24 + math.sin(TAU() * ph + i) * 3
+        y = 82 + math.cos(TAU() * ph + i * 2) * 3
+        for s in (-1, 1):
+            cv.rot_ellipse(x + s * 2.5, y - 1, 3, 2, s * 0.5, C('1A1A22'))
+            cv.rot_ellipse(x + s * 2, y + 2, 2, 1.5, -s * 0.4, C('2A2A36'))
+    return finish(cv, f, trim=C('15151A'), edge=C('8A8A86'), folds=0.10)
+
+
+# ================================================================ Chainsaw Man
+def cape_devil(f):
+    ph = f / 6.0
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('2A0A0C')), (1, C('120405'))])
+    # Blutspritzer
+    for i in range(16):
+        x = (math.sin(i * 9.1) * 0.5 + 0.5) * W
+        y = (math.sin(i * 4.3 + 1) * 0.5 + 0.5) * H
+        cv.disc(x, y, 1 + (i % 3), C('8E0E12'))
+    # Kettensäge diagonal
+    cx, cy = 40, 56
+    blade = C('B8BEC8')
+    cv.d.polygon([(cx - 26, cy + 22), (cx + 18, cy - 22), (cx + 24, cy - 16), (cx - 20, cy + 28)], fill=blade)
+    for k in range(12):
+        t = k / 11
+        x = cx - 26 + t * 44 + (f % 2) * 1.5
+        y = cy + 22 - t * 44
+        cv.d.polygon([(x, y), (x + 3, y - 4), (x + 5, y)], fill=C('E8ECF4'))
+        cv.d.polygon([(x + 6, y + 6), (x + 10, y + 5), (x + 8, y + 9)], fill=C('E8ECF4'))
+    cv.d.rectangle([cx - 34, cy + 22, cx - 18, cy + 36], fill=C('F27A1A'))
+    cv.d.rectangle([cx - 32, cy + 24, cx - 20, cy + 26], fill=C('FFB066'))
+    cv.disc(cx - 26, cy + 31, 2, C('1A1A1A'))
+    # Zähne-Grinsen unten
+    for i in range(0, W, 6):
+        cv.d.polygon([(i, 104), (i + 3, 112 + (i // 6 + f) % 2 * 2), (i + 6, 104)], fill=C('F2F0E6'))
+    cv.d.rectangle([0, 100, W, 104], fill=C('5A0608'))
+    return finish(cv, f, trim=C('F27A1A'), edge=C('060102'))
+
+
+# ================================================================ Memes
+def cape_stonks(f):
+    ph = f / 6.0
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('0B1A3A')), (1, C('06102A'))])
+    for x in range(0, W, 10):
+        for y in range(H):
+            cv.px(x, y, C('15284E'))
+    for y in range(0, H, 10):
+        for x in range(W):
+            cv.px(x, y, C('15284E'))
+    # Kerzen-Chart
+    vals = [96, 90, 94, 80, 84, 70, 64, 68, 50, 42, 46, 30]
+    for i, v in enumerate(vals):
+        x = 6 + i * 6
+        up = i == 0 or v < vals[i - 1]
+        col = C('2BD66A') if up else C('E5394A')
+        cv.d.rectangle([x, v - 3, x + 3, v + 6], fill=col)
+        cv.line(x + 1.5, v - 7, x + 1.5, v + 10, col)
+    # Pfeil nach oben, pulsiert
+    g = C('2BD66A') if f % 2 == 0 else C('5CFF97')
+    pts = [(8, 104)]
+    for i, v in enumerate(vals):
+        pts.append((8 + i * 6, v - 12))
+    for a, b in zip(pts, pts[1:]):
+        cv.line(a[0], a[1], b[0], b[1], g, 3)
+    tx, ty = pts[-1]
+    cv.d.polygon([(tx + 10, ty - 10), (tx - 2, ty - 8), (tx + 6, ty + 2)], fill=g)
+    text(cv, 'STONKS', 40 - text_w('STONKS', 2) // 2, 108, C('FFFFFF'), 2)
+    return finish(cv, f, trim=C('2BD66A'), edge=C('020814'))
+
+
+# ================================================================ Levora: Schönes
+def cape_aurora(f):
+    ph = f / 6.0
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('020A1E')), (1, C('0A1E3A'))])
+    stars(cv, f, 30, [C('FFFFFF'), C('BFE4FF')], seed=11)
+    for band, (c1, c2) in enumerate(((C('2BFFB0'), C('0E8A6A')), (C('5AA0FF'), C('2A3AB8')), (C('D46AFF'), C('6A2AB8')))):
+        for x in range(W):
+            yc = 30 + band * 16 + math.sin(x / 11 + TAU() * ph + band * 1.3) * 8
+            for k in range(26):
+                y = yc + k
+                t = k / 26
+                base = cv.get(x, y)
+                if base:
+                    cv.px(x, y, mix(base, mix(c1, c2, t), (1 - t) * 0.75))
+    # Bergsilhouette
+    for x in range(W):
+        y1 = 100 + abs(math.sin(x / 13)) * -14 + math.sin(x / 5) * 2
+        for y in range(int(y1), H):
+            cv.px(x, y, C('050A14'))
+    return finish(cv, f, trim=C('2BFFB0'), edge=C('01040C'))
+
+
+def cape_neon(f):
+    ph = f / 6.0
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('12021E')), (0.55, C('3A0640')), (1, C('0A0218'))])
+    # Retro-Sonne
+    cx, cy = 40, 58
+    for y in range(cy - 22, cy + 1):
+        t = (y - cy + 22) / 22
+        if (y - cy) % 5 in (0, 1) and t > 0.4:
+            continue
+        hw = math.sqrt(max(0, 22 ** 2 - (y - cy) ** 2))
+        for x in range(int(cx - hw), int(cx + hw) + 1):
+            cv.px(x, y, mix(C('FFE04A'), C('FF2A8A'), t))
+    # Gitterboden mit Perspektive
+    hor = 60
+    for y in range(hor, H):
+        cv.d.line([0, y, W, y], fill=C('140320'))
+    for i in range(-10, 11):
+        cv.line(cx + i * 3, hor, cx + i * 18, H, C('FF2AE0'), 1)
+    for k in range(8):
+        t = ((k + ph) / 8) ** 2
+        y = hor + t * (H - hor)
+        cv.d.line([0, y, W, y], fill=C('22D3FF'))
+    return finish(cv, f, trim=C('22D3FF'), edge=C('050008'))
+
+
+def cape_ocean(f):
+    ph = f / 6.0
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('BDEBFF')), (0.35, C('3FA9E0')), (1, C('0A2E6E'))])
+    for k in range(5):
+        base = 34 + k * 20
+        for x in range(W):
+            y1 = base + math.sin(x / 8 + TAU() * ph + k) * 4 + math.sin(x / 3 + k) * 1
+            for y in range(int(y1), min(H, int(y1) + 10)):
+                cv.px(x, y, mix(C('2E8ADB'), C('103E8C'), (y - y1) / 10 * 0.6 + k * 0.08))
+            cv.px(x, int(y1), C('FFFFFF'))
+            if (x + k * 5) % 9 < 3:
+                cv.px(x, int(y1) + 1, C('D6F2FF'))
+    # Sonne / Möwen
+    cv.halo(60, 14, 8, C('FFF6B0', 200))
+    cv.disc(60, 14, 5, C('FFF6CF'))
+    for i in range(2):
+        x, y = 16 + i * 14, 14 + i * 4 + (f % 2)
+        cv.line(x - 3, y, x, y + 2, C('2A3A4A'))
+        cv.line(x, y + 2, x + 3, y, C('2A3A4A'))
+    return finish(cv, f, trim=C('F2F4F8'), edge=C('062048'))
+
+
+GENERATORS.update({
+    'cape_scout': cape_scout,
+    'cape_shinigami': cape_shinigami,
+    'cape_devil': cape_devil,
+    'cape_stonks': cape_stonks,
+    'cape_aurora': cape_aurora,
+    'cape_neon': cape_neon,
+    'cape_ocean': cape_ocean,
+})

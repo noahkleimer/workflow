@@ -20,11 +20,17 @@ final class Wings {
 	private static final float Y0 = -16f, Y1 = 14f;
 
 	private static void wings(String id, String name, String theme, int price, boolean flicker, Style st) {
-		Cosmetics.add(new Cosmetic(id, name, Slot.WINGS, Attach.BODY, b -> build(b, st, flicker), anim(flicker)), price, theme);
+		wings(id, name, theme, price, flicker, st, st);
 	}
 
-	private static void build(PieceBuilder b, Style st, boolean flicker) {
+	/** Flügel mit unterschiedlichem Stil links (Spieler-rechts) und rechts. */
+	private static void wings(String id, String name, String theme, int price, boolean flicker, Style left, Style right) {
+		Cosmetics.add(new Cosmetic(id, name, Slot.WINGS, Attach.BODY, b -> build(b, left, right, flicker), anim(flicker)), price, theme);
+	}
+
+	private static void build(PieceBuilder b, Style left, Style right, boolean flicker) {
 		for (int side = 0; side < 2; side++) {
+			Style st = side == 0 ? left : right;
 			float s = side == 0 ? -1f : 1f;
 			String tag = "w" + side + (flicker ? "f" : "");
 			float px = s * 1.2f, py = 2.6f, pz = 2.7f, ry = -s * 0.3f;
@@ -49,7 +55,9 @@ final class Wings {
 		b.color(col & 0xFFFFFF).glow((col & GLOW) != 0);
 		float x0 = s < 0 ? -(c + 1) * CELL : c * CELL;
 		float depth = 0.55f - c * 0.012f;
-		b.boxRot(tag, px, py, pz, 0, ry, 0, x0, y0, -depth / 2f, CELL, y1 - y0, depth);
+		// Flügel wölbt sich zur Spitze hin leicht nach vorne (statt flacher Platte)
+		float curve = c * c * 0.0055f;
+		b.boxRot(tag, px, py, pz, 0, ry, 0, x0, y0, -depth / 2f - curve, CELL, y1 - y0, depth);
 	}
 
 	private static Cosmetic.Anim anim(boolean flicker) {
@@ -170,6 +178,56 @@ final class Wings {
 		};
 	}
 
+	private static float hash(int a, int b) {
+		float h = (float) Math.sin(a * 127.1f + b * 311.7f) * 43758.547f;
+		return h - (float) Math.floor(h);
+	}
+
+	/** Federform, deren Farbe ein Muster liefert (v = 0 an der Vorderkante .. 1 an der Spitze). */
+	interface Pattern {
+		int at(float u, float v, float y, int col);
+	}
+
+	static Style shaped(Pattern pat) {
+		return (u, y, col) -> {
+			float top = featherTop(u);
+			float bot = featherBottom(u, col, 0);
+			if (y < top || y > bot) return -1;
+			return pat.at(u, (y - top) / (bot - top), y, col);
+		};
+	}
+
+	/** 8-Bit-Regenbogen in Bändern. */
+	static Style rainbow() {
+		int[] rb = {0xFF3B3B, 0xFF9A1F, 0xFFE34A, 0x3BD66A, 0x3B8CFF, 0x9B5CFF};
+		return shaped((u, v, y, col) -> v < 0.07f ? 0xFFFFFF | GLOW : rb[Math.min(5, (int) (v * 6f))] | GLOW);
+	}
+
+	/** Kristall: facettierte Flächen in Eisblau, helle Kanten. */
+	static Style crystal(int light, int mid, int dark) {
+		return shaped((u, v, y, col) -> {
+			if (v < 0.07f) return 0xFFFFFF | GLOW;
+			float h = hash(col / 3, (int) Math.floor((y + col * 0.7f) / 3.2f));
+			if (h > 0.86f) return 0xFFFFFF | GLOW;
+			int c = h < 0.33f ? dark : h < 0.66f ? mid : light;
+			return mix(c, dark, v * 0.35f) | GLOW;
+		});
+	}
+
+	/** Galaxie: Nebelverlauf mit Sternen. */
+	static Style galaxy() {
+		return shaped((u, v, y, col) -> {
+			if (v < 0.06f) return 0xE9DDFF | GLOW;
+			float h = hash(col, (int) Math.floor(y * 1.7f));
+			if (h > 0.93f) return 0xFFFFFF | GLOW;
+			float n = (float) (Math.sin(col * 0.6f + y * 0.25f) + Math.sin(col * 0.3f - y * 0.4f + 1.3f)) * 0.25f + 0.5f;
+			int c = mix(0x1A0E3E, 0x7A2AC8, n);
+			if (n > 0.7f) c = mix(c, 0xFF6AD5, (n - 0.7f) * 3f);
+			if (v > 0.8f) c = mix(c, 0x2A7AFF, (v - 0.8f) * 4f);
+			return c | GLOW;
+		});
+	}
+
 	static int scale(int c, float k) {
 		int r = Math.min(255, (int) (((c >> 16) & 255) * k));
 		int g = Math.min(255, (int) (((c >> 8) & 255) * k));
@@ -206,6 +264,18 @@ final class Wings {
 				membrane(0x111114, 0x2A1D2E, 0x161018, 0xBFB6C8, 0xFF2A2A, true));
 		wings("wings_fairy", "Feenflügel", "Levora", 1100, false,
 				butterfly(0xFFB3E1, 0x9B6BFF, 0xFFFFFF, 0xFFF59D));
+
+		// ------------------------------------------------------------ Neue Kollektionen
+		wings("wings_freedom", "Flügel der Freiheit", "Attack on Titan", 1500, false,
+				feathers(0xFFFFFF, 0xF4F6FB, 0xDDE3EE, 0xC4CCDA, false, 0f),
+				feathers(0x9FC2FF, 0x2F5FB3, 0x244C96, 0x1A3878, false, 0f));
+		wings("wings_getsuga", "Getsuga-Schwingen", "Bleach", 1600, true,
+				feathers(0xFF2A3A, 0x1A1A22, 0x121218, 0x3A0A14, true, 2.2f));
+		wings("wings_devil", "Teufelsschwingen", "Chainsaw Man", 1500, false,
+				membrane(0x3A3F48, 0x8E0E12, 0x4A0608, 0xE8ECF4, 0xF27A1A, true));
+		wings("wings_pixel", "8-Bit-Regenbogen", "Memes", 1000, false, rainbow());
+		wings("wings_crystal", "Kristallflügel", "Levora", 1700, false, crystal(0xD6F6FF, 0x7FD8F5, 0x2E8ADB));
+		wings("wings_galaxy", "Galaxieflügel", "Levora", 1700, false, galaxy());
 	}
 
 	private Wings() {

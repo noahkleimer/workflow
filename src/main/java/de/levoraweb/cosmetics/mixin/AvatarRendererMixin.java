@@ -38,8 +38,7 @@ public abstract class AvatarRendererMixin {
 			state.nameTag = NameIcon.withIcon(state.nameTag);
 			return;
 		}
-		if (!Config.get().ownNameTag || mc.options.getCameraType().isFirstPerson() || entity.isInvisible()
-				|| mc.options.hideGui) return;
+		if (!Config.get().ownNameTag || mc.options.getCameraType().isFirstPerson() || entity.isInvisible()) return;
 		state.nameTag = NameIcon.withIcon(entity.getDisplayName());
 		state.nameTagAttachment = entity.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, entity.getYRot(partialTick));
 	}

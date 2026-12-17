@@ -23,6 +23,8 @@ public abstract class AvatarRendererMixin {
 			local.levora$setLocal(entity != null
 					&& entity == Minecraft.getInstance().player
 					&& !entity.isInvisible());
+			local.levora$setUuid(entity != null && !entity.isInvisible() ? entity.getUUID() : null);
+			local.levora$setPosed(false);
 		}
 		levora$nameIcon(entity, state, partialTick);
 		if (de.levoraweb.cosmetics.Preview.active && entity == Minecraft.getInstance().player) {
@@ -33,7 +35,15 @@ public abstract class AvatarRendererMixin {
 	/** Eigenes Namensschild mit Levora-Icon; in F5 auch dann, wenn Vanilla den eigenen Namen ausblendet. */
 	private static void levora$nameIcon(Avatar entity, AvatarRenderState state, float partialTick) {
 		Minecraft mc = Minecraft.getInstance();
-		if (entity == null || entity != mc.player || !NameIcon.enabled() || de.levoraweb.cosmetics.Preview.active) return;
+		if (entity == null || de.levoraweb.cosmetics.Preview.active) return;
+		if (entity != mc.player) {
+			// andere Spieler: Icon nur, wenn sie Levora nutzen (vom Backend gemeldet)
+			if (state.nameTag != null && de.levoraweb.cosmetics.Sync.hasIcon(entity.getUUID())) {
+				state.nameTag = NameIcon.withIcon(state.nameTag);
+			}
+			return;
+		}
+		if (!NameIcon.enabled()) return;
 		if (state.nameTag != null) {
 			state.nameTag = NameIcon.withIcon(state.nameTag);
 			return;

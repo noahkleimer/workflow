@@ -2,8 +2,10 @@ package de.levoraweb.cosmetics.screen;
 
 import de.levoraweb.cosmetics.Config;
 import de.levoraweb.cosmetics.LevoraCosmeticsClient;
+import de.levoraweb.cosmetics.Sync;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -19,6 +21,7 @@ import java.util.function.Supplier;
 public class SettingsScreen extends Screen {
 	private final Screen parent;
 	private final List<Object[]> labels = new ArrayList<>(); // {text, x, y, color}
+	private int statusX, statusY = -1, statusW;
 
 	public SettingsScreen(Screen parent) {
 		super(Component.literal("Levora Einstellungen"));
@@ -68,6 +71,25 @@ public class SettingsScreen extends Screen {
 		toggle(x, y, hw, "Levora-Icon am Namen", () -> c.nameIcon, v -> c.nameIcon = v);
 		toggle(x + hw + 4, y, hw, "Eigener Name (F5)", () -> c.ownNameTag, v -> c.ownNameTag = v);
 		y += 30;
+		labels.add(new Object[]{"ONLINE – ANDERE SEHEN DEINE COSMETICS", x, y, 0xFF7CF0A0});
+		y += 12;
+		EditBox url = new EditBox(font, x, y, w, 18, Component.literal("Levora-Server"));
+		url.setMaxLength(200);
+		url.setValue(c.backendUrl == null ? "" : c.backendUrl);
+		url.setHint(Component.literal("Server-Adresse, z. B. abc.playit.gg:12345"));
+		url.setResponder(v -> {
+			c.backendUrl = v.trim();
+			Config.save();
+		});
+		addRenderableWidget(url);
+		y += 22;
+		toggle(x, y, hw, "Meine teilen", () -> c.shareCosmetics, v -> c.shareCosmetics = v);
+		toggle(x + hw + 4, y, hw, "Andere anzeigen", () -> c.showOthers, v -> c.showOthers = v);
+		y += 23;
+		statusX = x;
+		statusY = y;
+		statusW = w;
+		y += 18;
 		addRenderableWidget(Button.builder(Component.literal("Store öffnen"), b -> minecraft.gui.setScreen(new CosmeticsScreen(null)))
 				.bounds(x, Math.min(y, height - 52), hw, 20).build());
 		addRenderableWidget(Button.builder(Component.literal("Skin ändern"), b -> minecraft.gui.setScreen(new SkinScreen(this)))
@@ -83,6 +105,11 @@ public class SettingsScreen extends Screen {
 		g.text(font, title, width / 2 - font.width(title) / 2, 18, 0xFFFFFFFF, true);
 		for (Object[] l : labels) {
 			g.text(font, (String) l[0], (Integer) l[1], (Integer) l[2], (Integer) l[3], true);
+		}
+		if (statusY >= 0) {
+			String st = Sync.status();
+			if (font.width(st) > statusW) st = font.plainSubstrByWidth(st, statusW - 8) + "…";
+			g.text(font, st, statusX, statusY, st.startsWith("Verbunden") ? 0xFF7CF0A0 : 0xFFB0B0C8, true);
 		}
 	}
 

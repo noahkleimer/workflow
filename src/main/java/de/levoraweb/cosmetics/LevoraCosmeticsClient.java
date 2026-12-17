@@ -79,6 +79,7 @@ public class LevoraCosmeticsClient implements ClientModInitializer {
 			client.gui.setScreen(new CosmeticsScreen(null));
 		}
 		Points.tick(client);
+		Sync.tick(client);
 	}
 
 	private static void registerCommands() {

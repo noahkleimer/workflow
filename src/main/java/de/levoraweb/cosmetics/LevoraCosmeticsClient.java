@@ -3,6 +3,7 @@ package de.levoraweb.cosmetics;
 import com.mojang.blaze3d.platform.InputConstants;
 import de.levoraweb.cosmetics.screen.CosmeticsScreen;
 import de.levoraweb.cosmetics.screen.SettingsScreen;
+import de.levoraweb.cosmetics.screen.EmoteWheelScreen;
 import net.fabricmc.api.ClientModInitializer;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -22,6 +23,7 @@ import net.minecraft.resources.Identifier;
 public class LevoraCosmeticsClient implements ClientModInitializer {
 	public static final String MOD_ID = "levoracosmetics";
 	public static KeyMapping menuKey;
+	public static KeyMapping emoteKey;
 	/** Screen, der im nächsten Tick geöffnet wird (z. B. aus einem Chat-Befehl). */
 	private static Screen pending;
 
@@ -42,6 +44,8 @@ public class LevoraCosmeticsClient implements ClientModInitializer {
 		}
 		menuKey = KeyMappingHelper.registerKeyMapping(
 				new KeyMapping("key.levoracosmetics.menu", InputConstants.KEY_K, category));
+		emoteKey = KeyMappingHelper.registerKeyMapping(
+				new KeyMapping("key.levoracosmetics.emotes", InputConstants.KEY_B, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			try {
@@ -78,6 +82,10 @@ public class LevoraCosmeticsClient implements ClientModInitializer {
 		while (menuKey.consumeClick()) {
 			client.gui.setScreen(new CosmeticsScreen(null));
 		}
+		while (emoteKey.consumeClick()) {
+			if (client.player != null) client.gui.setScreen(new EmoteWheelScreen(null));
+		}
+		EmotePlayer.tick(client);
 		Points.tick(client);
 		Sync.tick(client);
 	}
@@ -86,6 +94,8 @@ public class LevoraCosmeticsClient implements ClientModInitializer {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			dispatcher.register(lit("cosmetics", () -> new CosmeticsScreen(null)));
 			dispatcher.register(lit("levora", () -> new SettingsScreen(null)));
+			dispatcher.register(lit("tanz", () -> new EmoteWheelScreen(null)));
+			dispatcher.register(lit("emote", () -> new EmoteWheelScreen(null)));
 		});
 	}
 

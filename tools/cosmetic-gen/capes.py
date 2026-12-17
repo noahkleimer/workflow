@@ -56,7 +56,7 @@ FONT = {  # 3x5 Pixel-Schrift
     'V': ['101', '101', '101', '101', '010'], 'S': ['111', '100', '111', '001', '111'],
     'U': ['101', '101', '101', '101', '111'], 'C': ['111', '100', '100', '100', '111'],
     'J': ['001', '001', '001', '101', '111'], 'M': ['101', '111', '111', '101', '101'],
-    'K': ['101', '110', '100', '110', '101'], 'H': ['101', '101', '111', '101', '101'],
+    'K': ['101', '101', '110', '101', '101'], 'H': ['101', '101', '111', '101', '101'],
     'G': ['111', '100', '101', '101', '111'], 'P': ['110', '101', '110', '100', '100'],
     'F': ['111', '100', '110', '100', '100'],
     '0': ['111', '101', '101', '101', '111'], '1': ['010', '110', '010', '010', '111'],
@@ -616,7 +616,50 @@ def cape_ocean(f):
     return finish(cv, f, trim=C('F2F4F8'), edge=C('062048'))
 
 
+# ================================================================ KLM (gratis)
+def cape_klm(f):
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('16161A')), (1, C('0A0A0C'))])
+    red, dark = C('E8182E'), C('5A0610')
+    # rote Pixel-Diagonalen im Hintergrund
+    for y in range(H):
+        for x in range(W):
+            if (x + y * 2 + f * 3) % 23 == 0:
+                cv.px(x, y, dark)
+    # Glitch-Balken, die pro Frame springen
+    for i in range(5):
+        y = (i * 29 + f * 17) % (H - 8) + 4
+        x0 = (i * 37 + f * 11) % 40
+        cv.d.rectangle([x0, y, x0 + 18 + (i * 7) % 22, y + 1], fill=red if i % 2 == 0 else C('FFFFFF'))
+    # großes KLM mit Schatten und Glitch-Versatz
+    s = 4
+    tw = text_w('KLM', s)
+    x, y = 40 - tw // 2, 40
+    text(cv, 'KLM', x + 2, y + 2, dark, s)
+    text(cv, 'KLM', x + (1 if f % 3 == 0 else 0), y, red, s)
+    if f % 3 == 1:
+        text(cv, 'KLM', x - 1, y, C('FFFFFF', 140), s)
+    cv.halo(40, 50, 26, C('E8182E', 60))
+    # Pixel-Brille unter dem Schriftzug
+    bx, by = 24, 76
+    k = C('050506')
+    cv.d.rectangle([bx, by, bx + 32, by + 2], fill=k)
+    cv.d.rectangle([bx + 2, by + 3, bx + 14, by + 5], fill=k)
+    cv.d.rectangle([bx + 4, by + 6, bx + 12, by + 8], fill=k)
+    cv.d.rectangle([bx + 18, by + 3, bx + 30, by + 5], fill=k)
+    cv.d.rectangle([bx + 20, by + 6, bx + 28, by + 8], fill=k)
+    for px_, py_ in ((bx + 4, by + 3), (bx + 6, by + 5), (bx + 20, by + 3), (bx + 22, by + 5)):
+        cv.d.rectangle([px_, py_, px_ + 1, py_ + 1], fill=red)
+    # Bandana-Muster unten
+    cv.d.rectangle([0, 104, W, 116], fill=C('D3162B'))
+    for i in range(0, W, 8):
+        cv.d.rectangle([i + 2, 108, i + 4, 110], fill=k)
+        cv.px(i + 6, 106, C('F2F2F2'))
+    return finish(cv, f, trim=C('E8182E'), edge=C('000000'))
+
+
 GENERATORS.update({
+    'cape_klm': cape_klm,
     'cape_scout': cape_scout,
     'cape_shinigami': cape_shinigami,
     'cape_devil': cape_devil,
@@ -624,4 +667,240 @@ GENERATORS.update({
     'cape_aurora': cape_aurora,
     'cape_neon': cape_neon,
     'cape_ocean': cape_ocean,
+})
+
+
+# ================================================================ Update: Winter, Gamer, Weltraum, Anime
+def tree(cv, x, base, h, col, snow):
+    for k in range(int(h)):
+        hw = (k / h) * h * 0.38
+        y = base - h + k
+        cv.d.line([x - hw, y, x + hw, y], fill=col)
+        if k % 6 == 0 and k > 0:
+            cv.d.line([x - hw, y, x + hw * 0.4, y], fill=snow)
+    cv.d.rectangle([x - 1, base, x + 1, base + 3], fill=C('4A2E1A'))
+
+
+def cape_winter(f):
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('0E1E44')), (0.6, C('2A4A8A')), (1, C('8AB4E8'))])
+    cv.halo(58, 22, 9, C('FFF6D0', 160))
+    cv.disc(58, 22, 6, C('FFF8E0'))
+    cv.disc(61, 20, 5, C('22407A'))
+    for x in range(W):
+        y1 = 92 + math.sin(x / 9) * 4
+        for y in range(int(y1), H):
+            cv.px(x, y, mix(C('FFFFFF'), C('C8DCF4'), (y - y1) / 40))
+    tree(cv, 14, 98, 30, C('1E5A3A'), C('E8F4FF'))
+    tree(cv, 34, 94, 22, C('2A6A44'), C('E8F4FF'))
+    tree(cv, 66, 100, 34, C('1A4E34'), C('E8F4FF'))
+    for i in range(60):
+        x = (i * 37 + math.sin(i) * 5 + f * (1 + i % 3)) % W
+        y = (i * 23 + f * (3 + i % 4) * 2) % H
+        cv.px(x, y, C('FFFFFF'))
+        if i % 4 == 0:
+            cv.px(x + 1, y, C('DDEEFF'))
+    return finish(cv, f, trim=C('E8F4FF'), edge=C('06102A'))
+
+
+def cape_matrix(f):
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('020A04')), (1, C('010402'))])
+    for col in range(0, W, 4):
+        speed = 6 + (col * 7) % 9
+        head = ((col * 13) + f * speed * 2) % (H + 40) - 20
+        length = 18 + (col * 5) % 22
+        for k in range(length):
+            y = int(head - k * 2)
+            if 0 <= y < H:
+                t = k / length
+                c = C('D8FFD8') if k == 0 else mix(C('39FF6A'), C('053A12'), t)
+                pat = (col * 3 + y // 2) % 5
+                if pat != 2:
+                    cv.d.rectangle([col, y, col + 2, y + 1], fill=c)
+    return finish(cv, f, trim=C('39FF6A'), edge=C('000000'), folds=0.10)
+
+
+def cape_rgb(f):
+    ph = f / 6.0
+    cv = Cv(W, H)
+    import colorsys
+    for y in range(H):
+        for x in range(W):
+            h = (x / W * 0.5 + y / H * 0.5 + ph) % 1.0
+            r, g, b = colorsys.hsv_to_rgb(h, 0.85, 0.95)
+            cv.px(x, y, (int(r * 255), int(g * 255), int(b * 255), 255))
+    # dunkles Gaming-Panel mit Logo
+    cv.d.rectangle([12, 34, 67, 90], fill=C('101016'))
+    cv.d.rectangle([14, 36, 65, 88], fill=C('16161E'))
+    s = 3
+    tw = text_w('GG', s)
+    text(cv, 'GG', 40 - tw // 2, 50, C('FFFFFF'), s)
+    for i in range(6):
+        cv.d.rectangle([18 + i * 8, 80, 22 + i * 8, 82], fill=C('39FF88') if (i + f) % 3 else C('FF2BD6'))
+    return finish(cv, f, trim=C('FFFFFF'), edge=C('050508'), folds=0.08)
+
+
+def cape_lava(f):
+    ph = f / 6.0
+    cv = Cv(W, H)
+    for y in range(H):
+        for x in range(W):
+            n = math.sin(x * 0.15 + y * 0.05 + TAU() * ph) + math.sin(x * 0.07 - y * 0.12 + 1.1) + math.sin((x - y) * 0.09 - TAU() * ph * 0.5)
+            t = (n + 3) / 6
+            if t > 0.58:
+                c = mix(C('FF5A0A'), C('FFE04A'), (t - 0.58) * 3)
+            elif t > 0.45:
+                c = mix(C('8A1A06'), C('FF5A0A'), (t - 0.45) * 7)
+            else:
+                c = mix(C('1A0A08'), C('3A1410'), t * 2)
+            cv.px(x, y, c)
+    flames(cv, f, 122, [C('C8300A'), C('FF7A1A'), C('FFD84A')], n=9, height=22, seed=3)
+    return finish(cv, f, trim=C('FF9A1F'), edge=C('140402'))
+
+
+def cape_space(f):
+    ph = f / 6.0
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('03030E')), (1, C('0A0A28'))])
+    stars(cv, f, 50, [C('FFFFFF'), C('BFE4FF'), C('FFE6A0')], seed=21)
+    # Planet mit Ring
+    cv.disc(30, 40, 15, C('E8804A'))
+    for y in range(26, 56):
+        for x in range(16, 46):
+            if (x - 30) ** 2 + (y - 40) ** 2 <= 225 and (y // 4) % 2 == 0:
+                cv.px(x, y, C('C8603A'))
+    cv.disc(24, 34, 4, C('F4A070'))
+    cv.rot_ellipse(30, 42, 25, 5, -0.25, C('FFD08A'), C('B8863A'))
+    cv.disc(30, 40, 14, C('E8804A')) if False else None
+    # Rakete mit Abgasstrahl
+    rx, ry = 56, 92 - (f % 6) * 2
+    cv.d.polygon([(rx, ry - 14), (rx - 5, ry - 4), (rx + 5, ry - 4)], fill=C('E53935'))
+    cv.d.rectangle([rx - 5, ry - 4, rx + 5, ry + 10], fill=C('F2F4F8'))
+    cv.disc(rx, ry + 1, 2.5, C('5AC8FF'))
+    cv.d.polygon([(rx - 5, ry + 4), (rx - 10, ry + 12), (rx - 5, ry + 10)], fill=C('E53935'))
+    cv.d.polygon([(rx + 5, ry + 4), (rx + 10, ry + 12), (rx + 5, ry + 10)], fill=C('E53935'))
+    for k in range(8):
+        cv.disc(rx + math.sin(k + f) * 1.2, ry + 13 + k * 2.2, 3.5 - k * 0.35, mix(C('FFE04A'), C('FF5A1A'), k / 8))
+    return finish(cv, f, trim=C('BFE4FF'), edge=C('010108'))
+
+
+def cape_moon(f):
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('1A1040')), (0.7, C('3A2470')), (1, C('6A3A8A'))])
+    stars(cv, f, 34, [C('FFFFFF'), C('FFE6A0')], seed=5)
+    cv.halo(40, 44, 22, C('FFF0C0', 120))
+    cv.disc(40, 44, 17, C('FFF4D6'))
+    for (x, y, r) in ((34, 38, 3), (46, 50, 4), (44, 36, 2), (32, 52, 2)):
+        cv.disc(x, y, r, C('E8DCB8'))
+    # Wolken
+    for i, y in enumerate((70, 84)):
+        x0 = ((i * 30 + f * 2) % 100) - 20
+        for k in range(5):
+            cv.disc(x0 + k * 7, y + (k % 2) * 2, 6, C('5A4A8A'))
+            cv.disc(x0 + k * 7, y - 1 + (k % 2) * 2, 5, C('7A6AAA'))
+    # Silhouette: Dächer
+    for x in range(W):
+        top = 104 + (6 if (x // 12) % 2 else 0) - (4 if x % 12 in (5, 6) else 0)
+        for y in range(top, H):
+            cv.px(x, y, C('0C0820'))
+    for x in (8, 30, 52, 70):
+        cv.d.rectangle([x, 110, x + 2, 112], fill=C('FFD84A'))
+    return finish(cv, f, trim=C('FFE6A0'), edge=C('06041A'))
+
+
+def cape_checker(f):
+    cv = Cv(W, H)
+    for y in range(H):
+        for x in range(W):
+            wave = math.sin(y / 14 + f / 6 * TAU()) * 3
+            cx = int((x + wave) // 10)
+            cy = y // 10
+            cv.px(x, y, C('F4F4F4') if (cx + cy) % 2 == 0 else C('141418'))
+    cv.d.rectangle([0, 56, W, 70], fill=C('E53935'))
+    s = 2
+    tw = text_w('GO', s)
+    text(cv, 'GO', 40 - tw // 2, 58, C('FFFFFF'), s)
+    return finish(cv, f, trim=C('E53935'), edge=C('000000'), folds=0.12)
+
+
+def cape_thunder(f):
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('10141E')), (1, C('2A3448'))])
+    for i in range(4):
+        x0 = 6 + i * 22
+        for k in range(5):
+            cv.disc(x0 + k * 5, 12 + (k % 2) * 3, 7, C('3A4458'))
+            cv.disc(x0 + k * 5, 10 + (k % 2) * 3, 6, C('4E5A72'))
+    flash = f % 3 == 0
+    if flash:
+        cv.d.rectangle([0, 20, W, H], fill=C('2A3A5A'))
+    for j in range(3):
+        pts = bolt_path(14 + j * 26, 18, 10 + j * 26 + (f % 2) * 4, 118, 9, j + f * 0.37, jit=7)
+        cv.bolt(pts, C('6EC8FF'), C('FFFFFF'))
+    for i in range(40):
+        x = (i * 19 + f * 3) % W
+        y = (i * 31 + f * 9) % H
+        cv.line(x, y, x - 1, y + 4, C('8A9AB8'))
+    return finish(cv, f, trim=C('6EC8FF'), edge=C('050810'))
+
+
+def cape_camo(f):
+    cv = Cv(W, H)
+    cols = [C('4A5A30'), C('6A7A42'), C('2E3A1E'), C('8A8A5A')]
+    for y in range(H):
+        for x in range(W):
+            n = math.sin(x * 0.21 + y * 0.07) + math.sin(x * 0.09 - y * 0.17 + 2.1) + math.sin((x + y) * 0.13 + 0.7)
+            i = int((n + 3) / 6 * 3.999)
+            cv.px(x, y, cols[max(0, min(3, i))])
+    cv.d.rectangle([22, 48, 57, 62], fill=C('1E2614'))
+    s = 2
+    tw = text_w('ARMY', s)
+    text(cv, 'ARMY', 40 - tw // 2, 51, C('D8D0A0'), s)
+    return finish(cv, f, trim=C('C8B870'), edge=C('141A0A'), folds=0.12)
+
+
+def cape_ink(f):
+    """Tusche-Drache auf Reispapier (Anime/Japan)."""
+    ph = f / 6.0
+    cv = Cv(W, H)
+    cv.vgrad([(0, C('F4ECD8')), (1, C('E6D8B8'))])
+    cv.halo(58, 22, 13, C('E53935', 200))
+    cv.disc(58, 22, 10, C('D32F2F'))
+    ink = C('1A1614')
+    pts = []
+    for k in range(70):
+        t = k / 69
+        pts.append((40 + math.sin(t * 8 + TAU() * ph * 0.5) * 22 * (1 - t * 0.4), 30 + t * 86))
+    for k, (x, y) in enumerate(pts):
+        r = 4.5 - k * 0.05
+        cv.disc(x, y, r, ink)
+        if k % 4 == 0:
+            cv.disc(x + 2, y - 1, 1, C('4A4440'))
+    hx, hy = pts[0]
+    cv.disc(hx, hy - 3, 6, ink)
+    cv.line(hx - 4, hy - 6, hx - 12, hy - 14, ink, 2)
+    cv.line(hx + 4, hy - 6, hx + 10, hy - 15, ink, 2)
+    cv.px(hx - 2, hy - 4, C('E53935'))
+    cv.px(hx + 2, hy - 4, C('E53935'))
+    cv.line(hx - 5, hy, hx - 16, hy + 4, ink)
+    cv.line(hx + 5, hy, hx + 16, hy + 4, ink)
+    # Stempel
+    cv.d.rectangle([8, 100, 18, 112], fill=C('C62828'))
+    cv.d.rectangle([10, 102, 16, 110], fill=C('F4ECD8'))
+    cv.d.rectangle([11, 103, 15, 109], fill=C('C62828'))
+    return finish(cv, f, trim=C('1A1614'), edge=C('3A2A1A'), folds=0.10)
+
+
+GENERATORS.update({
+    'cape_winter': cape_winter,
+    'cape_matrix': cape_matrix,
+    'cape_rgb': cape_rgb,
+    'cape_lava': cape_lava,
+    'cape_space': cape_space,
+    'cape_moon': cape_moon,
+    'cape_checker': cape_checker,
+    'cape_thunder': cape_thunder,
+    'cape_camo': cape_camo,
+    'cape_ink': cape_ink,
 })

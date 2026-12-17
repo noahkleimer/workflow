@@ -56,6 +56,26 @@ final class Chains {
 		}
 	}
 
+	/** Pixel-Anhänger: jede Zeichen-Spalte ein Quader (Leerzeichen/'.' = leer), zentriert unter dem Pivot. */
+	private static void pix(PieceBuilder b, String tag, float cell, float y0, String chars, int[] cols, String... rows) {
+		int w = 0;
+		for (String r : rows) w = Math.max(w, r.length());
+		float x0 = -w * cell / 2f;
+		for (int ry = 0; ry < rows.length; ry++) {
+			String r = rows[ry];
+			for (int rx = 0; rx < r.length(); rx++) {
+				int ci = chars.indexOf(r.charAt(rx));
+				if (ci < 0) continue;
+				int col = cols[ci];
+				b.color(col & 0xFFFFFF).glow((col & 0x1000000) != 0);
+				b.boxRot(tag, PX, PY, PZ, 0, 0, 0, x0 + rx * cell, y0 + ry * cell, -0.35f, cell + 0.01f, cell + 0.01f, 0.7f);
+			}
+		}
+		b.glow(false);
+	}
+
+	private static final int G = 0x1000000;
+
 	private static void p(PieceBuilder b, String tag, float x, float y, float z, float w, float h, float d) {
 		b.boxRot(tag, PX, PY, PZ, 0, 0, 0, x, y, z, w, h, d);
 	}
@@ -304,6 +324,83 @@ final class Chains {
 				b.boxRot("g", PX, PY, PZ, 0, 0, 0, x - 0.3f, 1.6f + y - 0.3f, -0.3f, 0.6f, 0.6f, 0.6f);
 			}
 			b.glow(false);
+		});
+
+		// ------------------------------------------------------------ KLM (gratis)
+		chain("chain_klm", "KLM Kette", "KLM", 0, b -> {
+			vChain(b, 0x1A1A1E, 0xD3162B, 0.55f, 10);
+			b.color(0x1A1A1E);
+			p(b, "p", -1.6f, 0.2f, -0.45f, 3.2f, 3.4f, 0.5f);
+			b.color(0xE8182E).glow(true);
+			p(b, "p", -1.4f, 0.4f, -0.55f, 2.8f, 0.3f, 0.15f);
+			p(b, "p", -1.4f, 3.1f, -0.55f, 2.8f, 0.3f, 0.15f);
+			// K in Pixeln
+			p(b, "p", -0.9f, 0.9f, -0.6f, 0.5f, 1.9f, 0.15f);
+			p(b, "p", -0.4f, 1.6f, -0.6f, 0.5f, 0.5f, 0.15f);
+			p(b, "p", 0.1f, 1.1f, -0.6f, 0.5f, 0.5f, 0.15f);
+			p(b, "p", 0.5f, 0.9f, -0.6f, 0.4f, 0.4f, 0.15f);
+			p(b, "p", 0.1f, 2.1f, -0.6f, 0.5f, 0.5f, 0.15f);
+			p(b, "p", 0.5f, 2.5f, -0.6f, 0.4f, 0.4f, 0.15f);
+			b.glow(false);
+		});
+
+		// ------------------------------------------------------------ Update: Winter, Gamer, Weltraum, Anime
+		chain("chain_pixelheart", "Pixel-Herz", "Levora", 300, b -> {
+			vChain(b, 0xE8E8F0, 0xB8B8C8, 0.45f, 11);
+			pix(b, "p", 0.5f, 0.2f, "rRw", new int[]{0xE5264A | G, 0xA8122E, 0xFFFFFF | G},
+					".rr.rr.", "rwrrrrr", "rrrrrrR", ".rrrrR.", "..rrR..", "...R...");
+		});
+		chain("chain_star", "Sternanhänger", "Weltraum", 400, b -> {
+			vChain(b, 0xF5C542, 0xC8931E, 0.45f, 11);
+			pix(b, "g", 0.45f, 0.2f, "yY", new int[]{0xFFE04A | G, 0xFFB300 | G},
+					"...y...", "...y...", "yyyYyyy", ".yYYYy.", "..yYy..", ".yy.yy.", "yy...yy");
+		});
+		chain("chain_planet", "Mini-Planet", "Weltraum", 650, b -> {
+			vChain(b, 0x5A6A8A, 0x3A4A6A, 0.45f, 11);
+			b.color(0xFF9A5A);
+			ball(b, "g", 2.2f, 1.5f, 0xE8804A);
+			b.color(0xFFD08A).glow(true);
+			int n = 18;
+			for (int i = 0; i < n; i++) {
+				float a = i * 2f * PI / n;
+				b.boxRot("g", PX, PY, PZ, 0.35f, 0, 0, (float) Math.cos(a) * 2.6f - 0.3f, 2.2f - 0.15f, (float) Math.sin(a) * 2.6f - 0.3f, 0.6f, 0.3f, 0.6f);
+			}
+			b.glow(false);
+		});
+		chain("chain_skull", "Totenkopf", "Levora", 450, b -> {
+			vChain(b, 0x2A2A30, 0x4A4A52, 0.5f, 10);
+			pix(b, "p", 0.5f, 0.2f, "wkd", new int[]{0xEDEAE0, 0x111114, 0xC8C4B8},
+					".wwwww.", "wwwwwww", "wkkwkkw", "wkkwkkw", "wwwkwww", ".wwwww.", ".wdwdw.");
+		});
+		chain("chain_snowflake", "Schneeflocke", "Winter", 350, b -> {
+			vChain(b, 0xDDEFFF, 0x9EC8E8, 0.45f, 11);
+			pix(b, "g", 0.42f, 0.2f, "iI", new int[]{0xBFEFFF | G, 0xFFFFFF | G},
+					"..i.i.i..", "...iii...", "i..iIi..i", ".iiIIIii.", "iIIIIIIIi", ".iiIIIii.", "i..iIi..i", "...iii...", "..i.i.i..");
+		});
+		chain("chain_bell", "Glöckchen", "Winter", 300, b -> {
+			vChain(b, 0xC62828, 0x2E7D32, 0.5f, 10);
+			pix(b, "p", 0.5f, 0.1f, "gGrk", new int[]{0xFFD54A, 0xC8961E, 0xD32F2F, 0x5A3A10},
+					"..rrr..", "...g...", "..ggg..", ".gggGg.", ".gggGg.", "gggggGg", "GGGGGGG", "...k...");
+		});
+		chain("chain_controller", "Gamepad", "Gamer", 500, b -> {
+			vChain(b, 0x1A1A22, 0x39FF88, 0.45f, 11);
+			pix(b, "p", 0.42f, 0.2f, "kdgrbyw", new int[]{0x22222C, 0x15151C, 0x39FF88 | G, 0xFF3B5C | G, 0x3BA0FF | G, 0xFFD84A | G, 0xB8B8C8},
+					".kkkkkkkkk.", "kkwkkkkkykk", "kwwwkkkrkbk", "kkwkkkkkgkk", "kkkkkddkkkk", "kkk.....kkk", ".k.......k.");
+		});
+		chain("chain_bolt", "Blitz", "Gamer", 400, b -> {
+			vChain(b, 0x2A2A44, 0x3A3A5A, 0.45f, 11);
+			pix(b, "p", 0.45f, 0.2f, "yY", new int[]{0xFFE04A | G, 0xFFFFFF | G},
+					"...yy", "..yy.", ".yyY.", "yyyyy", "..yy.", ".yy..", "yy...", "y....");
+		});
+		chain("chain_sword", "Mini-Katana", "Anime", 550, b -> {
+			vChain(b, 0x2A2A30, 0x8E1B1B, 0.45f, 11);
+			pix(b, "p", 0.36f, 0.0f, "rgsSk", new int[]{0xB71C1C, 0xFFC93C, 0xD8DEE8, 0xFFFFFF | G, 0x1A1A22},
+					".k.", ".r.", ".r.", ".r.", "ggg", ".s.", ".s.", ".S.", ".s.", ".s.", ".S.", ".s.", ".s.");
+		});
+		chain("chain_yinyang", "Yin & Yang", "Anime", 450, b -> {
+			vChain(b, 0x2A2A30, 0xE8E8F0, 0.45f, 11);
+			pix(b, "g", 0.42f, 0.2f, "wk", new int[]{0xF6F6F2, 0x141418},
+					"..wwwk..", ".wwwwkk.", "wwkwwkkk", "wwwwkkkk", "wwwkkkkk", "wwwkkwkk", ".wwkkkk.", "..wkkk..");
 		});
 	}
 

@@ -9,10 +9,29 @@ import net.minecraft.client.model.player.PlayerModel;
  * Spielermodell wird für alle Spieler benutzt, daher lesen wir nicht direkt vom Modell.
  */
 public final class LocalPose {
+	private static ModelPart[] parts(PlayerModel model) {
+		return new ModelPart[]{model.head, model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg};
+	}
+
 	/** Pro Körperteil (Index = Attach.ordinal()): x, y, z, xRot, yRot, zRot, yScale */
 	public static void capture(PlayerModel model, float[][] out) {
-		ModelPart[] ps = {model.head, model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg};
+		ModelPart[] ps = parts(model);
 		for (int i = 0; i < ps.length; i++) copy(ps[i], out[i]);
+	}
+
+	/** Pose (z. B. eines Tanzes) zurück auf das Modell schreiben. */
+	public static void write(PlayerModel model, float[][] in) {
+		ModelPart[] ps = parts(model);
+		for (int i = 0; i < ps.length; i++) {
+			float[] v = in[i];
+			ModelPart p = ps[i];
+			p.x = v[0];
+			p.y = v[1];
+			p.z = v[2];
+			p.xRot = v[3];
+			p.yRot = v[4];
+			p.zRot = v[5];
+		}
 	}
 
 	private static void copy(ModelPart part, float[] out) {

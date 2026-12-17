@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.levoraweb.cosmetics.cosmetic.Cosmetic;
 import de.levoraweb.cosmetics.cosmetic.Cosmetics;
+import de.levoraweb.cosmetics.cosmetic.Dances;
 import de.levoraweb.cosmetics.cosmetic.Slot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -43,12 +44,13 @@ public final class Sync {
 	/** Fest eingebaute Server-Adresse; wird benutzt, solange in den Einstellungen nichts eingetragen ist. */
 	public static final String DEFAULT_URL = "psychic-barbara.tun.ply.gg:25565";
 
-	public record Remote(Map<Slot, Cosmetic> equipped, boolean icon) {
+	/** @param emote laufender Tanz (oder null), emoteStart = lokale Startzeit in ms */
+	public record Remote(Map<Slot, Cosmetic> equipped, boolean icon, String emote, long emoteStart) {
 	}
 
 	private static final Gson GSON = new Gson();
 	private static final String MOJANG_JOIN = "https://sessionserver.mojang.com/session/minecraft/join";
-	private static final long FETCH_MS = 8_000, REUPLOAD_MS = 5 * 60_000, AUTH_BACKOFF_MS = 60_000;
+	private static final long FETCH_MS = 4_000, REUPLOAD_MS = 5 * 60_000, AUTH_BACKOFF_MS = 60_000;
 
 	private static HttpClient http;
 	private static final ExecutorService EXEC = Executors.newSingleThreadExecutor(r -> {
@@ -140,13 +142,18 @@ public final class Sync {
 		Map<String, Object> m = new LinkedHashMap<>();
 		Map<String, String> eq = new LinkedHashMap<>();
 		if (!c.hideCosmetics) {
-			for (Slot s : Slot.values()) {
+			for (Slot s : Slot.WEARABLE) {
 				String id = c.equipped.get(s.name());
 				if (id != null && Cosmetics.get(id) != null) eq.put(s.name(), id);
 			}
 		}
 		m.put("equipped", eq);
 		m.put("icon", c.nameIcon);
+		Dances.Dance d = EmotePlayer.current();
+		if (d != null && !c.hideCosmetics) {
+			m.put("emote", d.id);
+			m.put("emoteStart", EmotePlayer.startedAt());
+		}
 		return GSON.toJson(m);
 	}
 
@@ -167,7 +174,7 @@ public final class Sync {
 				HttpResponse<String> r = send(HttpRequest.newBuilder(URI.create(url + "/v1/me"))
 						.header("Authorization", "Bearer " + token)
 						.header("Content-Type", "application/json")
-						.PUT(HttpRequest.BodyPublishers.ofString(payload)));
+						.PUT(HttpRequest.BodyPublishers.ofString(withAge(payload))));
 				if (r.statusCode() == 401) {
 					token = null;
 				} else if (r.statusCode() == 200) {
@@ -211,6 +218,17 @@ public final class Sync {
 				+ " · " + withMod + (withMod == 1 ? " Spieler" : " Spieler") + " mit Levora in der Nähe" + authNote;
 	}
 
+	/** Ersetzt die (rechnerabhängige) Startzeit durch das Alter in ms, damit die Uhren egal sind. */
+	private static String withAge(String payload) {
+		JsonObject o = JsonParser.parseString(payload).getAsJsonObject();
+		if (o.has("emoteStart")) {
+			long start = o.get("emoteStart").getAsLong();
+			o.remove("emoteStart");
+			o.addProperty("emoteAge", Math.max(0L, System.currentTimeMillis() - start));
+		}
+		return GSON.toJson(o);
+	}
+
 	private static Remote parse(JsonObject o) {
 		Map<Slot, Cosmetic> eq = new EnumMap<>(Slot.class);
 		JsonObject e = o.has("equipped") && o.get("equipped").isJsonObject() ? o.getAsJsonObject("equipped") : new JsonObject();
@@ -223,7 +241,20 @@ public final class Sync {
 			}
 		}
 		boolean icon = o.has("icon") && o.get("icon").isJsonPrimitive() && o.get("icon").getAsBoolean();
-		return new Remote(Collections.unmodifiableMap(eq), icon);
+		String emote = null;
+		long emoteStart = 0;
+		try {
+			if (o.has("emote") && o.get("emote").isJsonPrimitive()) {
+				String id = o.get("emote").getAsString();
+				if (Dances.get(id) != null) {
+					emote = id;
+					long age = o.has("emoteAge") ? o.get("emoteAge").getAsLong() : 0L;
+					emoteStart = System.currentTimeMillis() - Math.max(0L, age);
+				}
+			}
+		} catch (Exception ignored) {
+		}
+		return new Remote(Collections.unmodifiableMap(eq), icon, emote, emoteStart);
 	}
 
 	/** @return null wenn angemeldet, sonst eine kurze Fehlermeldung */

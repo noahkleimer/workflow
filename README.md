@@ -5,19 +5,20 @@ Client-seitige **Fabric-Mod** für Minecraft 26.3: ein Cosmetics-Store direkt im
 ## Features
 
 - **Levora Store** (Standard: `K`): Kategorien links, scrollbares Kartenraster mit **3D-Vorschaubildern**, rechts die drehbare Live-Vorschau deines Spielers mit Anprobe, Kaufen und Anlegen. Die Vorschaubilder werden einmal im Hintergrund erzeugt und als Textur gecacht – das GUI läuft flüssig.
-- **Nur sechs Kategorien:**
-  - **Bundles** – je ein komplettes Set (Cape, Hut, Flügel, Pet, Kette) mit 30 % Rabatt:
-    Strohhut-Pirat (One Piece), Schatten-Ninja (Naruto), Saiyajin-Krieger (Dragon Ball), Fluch-Meister (Jujutsu Kaisen), Dämonenjäger (Demon Slayer), Hunter (Hunter x Hunter), Aufklärungstrupp (Attack on Titan), Seelenreaper (Bleach), Teufelsjäger (Chainsaw Man), Meme-Lord (Memes), Himmlisch
-  - **Capes** (19) – Stoff-Physik mit 4 Segmenten, animierte 80×128-Motive (u. a. Stonks, Polarlicht, Neon-Sonnenuntergang)
-  - **Hüte** (20) – Strohhut, Super-Saiyajin-Haare, Hollow-Maske, Kettensägen-Kopf, Deal-With-It-Brille, Pylonen-Hut, Zaubererhut, Wikingerhelm, Samurai-Kabuto …
-  - **Flügel** (16) – Feder-, Energie-, Haut-, Kristall-, Galaxie- und 8-Bit-Flügel, leicht gewölbt, schlagen beim Laufen
-  - **Pets** (17) – animierte 3D-Voxel-Pets mit runden Körpern (Capybara mit Orange, Doge, Gummi-Ente, Mini-Titan, Leuchtqualle …)
-  - **Ketten** (15) – Anhänger pendeln beim Laufen (Gold-Bling, Kette des Schicksals, Unendlichkeit …)
+- **Sieben Kategorien:**
+  - **Bundles** (16) – je ein komplettes Set (Cape, Hut, Flügel, Pet, Kette) mit 30 % Rabatt:
+    **KLM Collection (gratis)**, Winterzauber, Pro-Gamer, Astronaut, Schattenkrieger, Strohhut-Pirat (One Piece), Schatten-Ninja (Naruto), Saiyajin-Krieger (Dragon Ball), Fluch-Meister (Jujutsu Kaisen), Dämonenjäger (Demon Slayer), Hunter (Hunter x Hunter), Aufklärungstrupp (Attack on Titan), Seelenreaper (Bleach), Teufelsjäger (Chainsaw Man), Meme-Lord (Memes), Himmlisch
+  - **Capes** (30) – Stoff-Physik mit 4 Segmenten, animierte 80×128-Motive (u. a. Code-Regen, RGB, Lavastrom, Gewitter, Tusche-Drache, Winternacht)
+  - **Hüte** (39) – Strohhut, Super-Saiyajin-Haare, Oni-Maske, Astronautenhelm, Gaming-Headset, Froschmütze, Weihnachtsmütze, Eiskrone, KLM Bandana + Pixel-Brille …
+  - **Flügel** (26) – Feder-, Energie-, Haut-, Kristall-, Neon-, RGB-, Sternen- und Schmetterlingsflügel, leicht gewölbt, schlagen beim Laufen
+  - **Pets** (30) – animierte 3D-Voxel-Pets mit runden Körpern (Pinguin, Mini-Roboter, Axolotl, Winkekatze, Kung-Fu-Panda, Eisdrache, Capybara …)
+  - **Ketten** (26) – Anhänger pendeln oder drehen sich (Gamepad, Mini-Planet, Mini-Katana, Yin & Yang, Schneeflocke …)
+  - **Tänze** (17) – Emote-Rad mit Taste `B` (oder `/tanz`): Griddy, L-Tanz, Twerk, Floss, Dab, Roboter, Moonwalk, Kosaken-Kick, Disco, Headbang … Winken, Verbeugen und Klatschen sind gratis. Bewegen oder Schleichen beendet den Tanz; optional wechselt die Kamera in die Third-Person-Ansicht. Andere Levora-Spieler sehen deinen Tanz über den Levora-Server (ab Server 1.1.0).
   - Neue Teile tragen im Store ein **NEU**-Badge
 - **Levora-Icon am Namen**: eigenes Icon vor deinem Namen (Namensschild in F5 und Tab-Liste), in den Einstellungen abschaltbar.
 - **Online-Sync**: Über den Levora-Server sehen sich alle Spieler mit der Mod gegenseitig Cosmetics und Icon. Anmeldung automatisch über Mojang, wie bei Minecraft-Servern. Der Standard-Server ist eingebaut; ein anderer lässt sich in `/levora` eintragen. Läuft der Server nicht, funktioniert die Mod normal weiter.
 - **Einstellungen / Mod-Menü** (Store → ⚙, `/levora` oder ⚙ im Pause-Menü): festlegen, wie der Store erreichbar ist
-  (Taste, Button im Pause-Menü, Button im Inventar links/rechts, Chat-Befehle `/cosmetics` und `/levora`), Cosmetics ausblenden, Skin ändern
+  (Taste, Button im Pause-Menü, Button im Inventar links/rechts, Chat-Befehle `/cosmetics`, `/levora` und `/tanz`), Cosmetics ausblenden, Tanz-Kamera, Skin ändern
 - **Skin ändern im Spiel**: per Spielername, URL oder Dateipfad (klassisch/slim)
 - Alle Fan-Designs sind eigene Hommagen aus Quadern bzw. selbst generierten Texturen.
 - Config: `config/levoracosmetics.json`
@@ -34,7 +35,7 @@ python tools/cosmetic-gen/main.py
 
 1. Tab **Actions** → neuester grüner Lauf auf dem passenden Branch
 2. Unten bei **Artifacts** → `levora-cosmetics-jar` herunterladen und entpacken
-3. `levora-cosmetics-mc26.3-1.4.1.jar` in den Ordner `mods/` legen
+3. `levora-cosmetics-mc26.3-1.5.0.jar` in den Ordner `mods/` legen
 
 Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
@@ -47,11 +48,11 @@ Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
 ## Selbst bauen
 
-Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-mc26.3-1.4.1.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
+Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-mc26.3-1.5.0.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
 
 ## Struktur
 
-- `cosmetic/` – Registry (`Cosmetics.java`, `Bundle.java`), Modelle (`Capes`, `Hats`, `Wings`, `Pets`, `Chains`), Geometrie-Renderer, `ModelRaster` (Software-Renderer für die Vorschaubilder)
+- `cosmetic/` – Registry (`Cosmetics.java`, `Bundle.java`), Modelle (`Capes`, `Hats`, `Wings`, `Pets`, `Chains`), Tänze (`Dances`), Geometrie-Renderer, `ModelRaster` (Software-Renderer für die Vorschaubilder)
 - `screen/` – Levora Store, Einstellungen und Skin-Screen
 - `skin/` – Skin-Upload über die Mojang-API
 - `mixin/` – Hooks für Rendering

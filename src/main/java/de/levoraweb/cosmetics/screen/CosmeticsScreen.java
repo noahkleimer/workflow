@@ -6,6 +6,8 @@ import de.levoraweb.cosmetics.Preview;
 import de.levoraweb.cosmetics.cosmetic.Bundle;
 import de.levoraweb.cosmetics.cosmetic.Cosmetic;
 import de.levoraweb.cosmetics.cosmetic.Cosmetics;
+import de.levoraweb.cosmetics.cosmetic.Dances;
+import de.levoraweb.cosmetics.EmotePlayer;
 import de.levoraweb.cosmetics.cosmetic.Slot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -31,11 +33,16 @@ public class CosmeticsScreen extends Screen {
 	private static final int[] RARITY_COL = {0xFF6EE07A, 0xFFB0B0C0, 0xFF4FA8FF, 0xFFB06AFF, 0xFFFFB02E, 0xFFFF4E6E};
 	private static final String[] FILTER = {"Alle", "Gekauft", "Offen"};
 
-	private static final String[] CATS = {"Bundles", "Capes", "Hüte", "Flügel", "Pets", "Ketten"};
+	private static final String[] CATS = {"Bundles", "Capes", "Hüte", "Flügel", "Pets", "Ketten", "Tänze"};
 	/** null = Bundles */
-	private static final Slot[] CAT_SLOT = {null, Slot.BACK, Slot.HAT, Slot.WINGS, Slot.PET, Slot.CHAIN};
+	private static final Slot[] CAT_SLOT = {null, Slot.BACK, Slot.HAT, Slot.WINGS, Slot.PET, Slot.CHAIN, Slot.EMOTE};
 
 	private static int lastCat = 0;
+
+	/** Beim nächsten Öffnen diese Kategorie zeigen. */
+	public static void openCategory(Slot slot) {
+		for (int i = 0; i < CAT_SLOT.length; i++) if (CAT_SLOT[i] == slot) lastCat = i;
+	}
 
 	private final Screen parent;
 	private final Map<String, String> before;
@@ -46,6 +53,8 @@ public class CosmeticsScreen extends Screen {
 	private boolean spin = true;
 	/** Cosmetic oder Bundle */
 	private Object selected;
+	/** Ein Tanz läuft nur als Vorschau im Store (wird beim Schließen gestoppt). */
+	private boolean dancePreview;
 
 	// Layout
 	private int m, sideX, sideW, gridX0, gridX1, gridY0, gridY1, rightX, rightW, cardW, cardH, cols, thumbH;
@@ -81,6 +90,7 @@ public class CosmeticsScreen extends Screen {
 	}
 
 	private boolean equipped(Cosmetic c) {
+		if (c.slot == Slot.EMOTE) return false;
 		return c.id.equals(Config.get().equipped.get(c.slot.name()));
 	}
 
@@ -135,7 +145,7 @@ public class CosmeticsScreen extends Screen {
 		Config cfg = Config.get();
 		if (o instanceof Bundle b) {
 			for (Cosmetic c : b.cosmetics()) cfg.equipped.put(c.slot.name(), c.id);
-		} else if (o instanceof Cosmetic c) {
+		} else if (o instanceof Cosmetic c && c.slot != Slot.EMOTE) {
 			cfg.equipped.put(c.slot.name(), c.id);
 		}
 	}
@@ -143,6 +153,13 @@ public class CosmeticsScreen extends Screen {
 	/** Anprobe: legt das Item (oder alle Teile eines Bundles) vorübergehend an. */
 	private void select(Object o) {
 		selected = o;
+		if (o instanceof Cosmetic c && c.slot == Slot.EMOTE) {
+			Dances.Dance d = Dances.get(c.id);
+			if (d != null) {
+				EmotePlayer.play(d, false);
+				dancePreview = true;
+			}
+		}
 		equipAll(o);
 		rebuildWidgets();
 	}
@@ -161,6 +178,13 @@ public class CosmeticsScreen extends Screen {
 				cfg.own(((Cosmetic) o).id);
 			}
 			equipAll(o);
+		} else if (o instanceof Cosmetic c && c.slot == Slot.EMOTE) {
+			Dances.Dance d = Dances.get(c.id);
+			restoreTrials();
+			dancePreview = false;
+			minecraft.gui.setScreen(null);
+			if (d != null) EmotePlayer.play(d, true);
+			return;
 		} else if (equipped(o)) {
 			if (o instanceof Bundle b) {
 				for (Cosmetic c : b.cosmetics()) cfg.equipped.remove(c.slot.name());
@@ -178,8 +202,12 @@ public class CosmeticsScreen extends Screen {
 
 	/** Beim Schließen: nicht gekaufte Anproben entfernen und vorher getragene Items zurücklegen. */
 	private void restoreTrials() {
+		if (dancePreview) {
+			dancePreview = false;
+			EmotePlayer.stop();
+		}
 		Config cfg = Config.get();
-		for (Slot s : Slot.values()) {
+		for (Slot s : Slot.WEARABLE) {
 			String id = cfg.equipped.get(s.name());
 			Cosmetic c = id == null ? null : Cosmetics.get(id);
 			if (c != null && !owned(c)) {
@@ -415,13 +443,14 @@ public class CosmeticsScreen extends Screen {
 			sc = GREEN;
 		} else if (own) {
 			st = o instanceof Cosmetic c && Cosmetics.priceOf(c) == 0 ? "Gratis" : "Gekauft";
+			if (o instanceof Cosmetic c && c.slot == Slot.EMOTE && Cosmetics.priceOf(c) > 0) st = "Freigeschaltet";
 			sc = 0xFF8AD0A0;
 		} else {
 			st = price(o) + " ✦";
 			sc = GOLD;
 		}
 		text(g, st, x + 4, y + thumbH + 18, sc);
-		if (o instanceof Bundle b && !own) {
+		if (o instanceof Bundle b && !own && b.fullPrice() > 0) {
 			String full = String.valueOf(b.fullPrice());
 			int fx = x + 4 + font.width(st) + 6;
 			text(g, full, fx, y + thumbH + 18, 0xFF6A6A84);
@@ -458,7 +487,8 @@ public class CosmeticsScreen extends Screen {
 		String kind = o instanceof Bundle ? "Bundle" : ((Cosmetic) o).slot.label;
 		text(g, cut(themeOf(o) + " · " + kind, w - 16), x + 8, y, DIM);
 		y += 11;
-		text(g, o instanceof Bundle ? "5 Teile · 30 % Rabatt" : RARITY[rarityOf(o)], x + 8, y, rc);
+		text(g, o instanceof Bundle bb ? bb.items.size() + " Teile · " + (bb.fullPrice() == 0 ? "Gratis" : "30 % Rabatt")
+				: RARITY[rarityOf(o)], x + 8, y, rc);
 		y += 13;
 		if (o instanceof Bundle b) {
 			for (Cosmetic c : b.cosmetics()) {
@@ -476,6 +506,9 @@ public class CosmeticsScreen extends Screen {
 			label = can ? "Kaufen · " + p + " ✦" : "Zu wenig ✦ (" + p + ")";
 			col = can ? 0xFF2F7A44 : 0xFF4A2A30;
 			if (!can) fg = 0xFFFF9AA8;
+		} else if (o instanceof Cosmetic c && c.slot == Slot.EMOTE) {
+			label = "▶ Abspielen";
+			col = 0xFF3A5AA8;
 		} else if (on) {
 			label = "Ablegen";
 			col = 0xFF3A3A52;
@@ -488,7 +521,9 @@ public class CosmeticsScreen extends Screen {
 		if (hov) rect(g, actionX, actionY, actionW, 20, 0x30FFFFFF);
 		frame(g, actionX, actionY, actionW, 20, 0x40FFFFFF);
 		center(g, cut(label, actionW - 6), actionX + actionW / 2, actionY + 6, fg);
-		if (!own) center(g, cut("Anprobe (nur Vorschau)", w - 8), x + w / 2, actionY - 11, 0xFF6A6A84);
+		if (o instanceof Cosmetic c && c.slot == Slot.EMOTE)
+			center(g, cut(own ? "Emote-Rad: Taste B" : "Vorschau läuft", w - 8), x + w / 2, actionY - 11, 0xFF6A6A84);
+		else if (!own) center(g, cut("Anprobe (nur Vorschau)", w - 8), x + w / 2, actionY - 11, 0xFF6A6A84);
 	}
 
 	/** Drehbare Live-Vorschau des eigenen Spielers (mit angelegten Cosmetics). */

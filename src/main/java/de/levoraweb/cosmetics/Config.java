@@ -44,6 +44,8 @@ public final class Config {
 	public boolean shareCosmetics = true;
 	/** Cosmetics und Icons anderer Levora-Spieler anzeigen. */
 	public boolean showOthers = true;
+	/** Beim Tanzen in die Third-Person-Ansicht (von vorne) wechseln. */
+	public boolean emoteCamera = true;
 	/** Position des Inventar-Buttons: 0 = oben links, 1 = oben rechts. */
 	public int inventoryButtonSide = 0;
 

@@ -156,6 +156,7 @@ public final class ModelRaster {
 		return switch (c.slot) {
 			case HAT -> List.of(MANNEQUIN_HEAD, c);
 			case CHAIN -> List.of(MANNEQUIN_BUST, c);
+			case EMOTE -> List.of(MANNEQUIN);
 			default -> List.of(c);
 		};
 	}
@@ -169,6 +170,7 @@ public final class ModelRaster {
 		if (c.slot == Slot.WINGS) return (float) Math.PI * 0.94f;
 		if (c.slot == Slot.PET) return 0.65f;
 		if (c.slot == Slot.CHAIN) return 0.3f;
+		if (c.slot == Slot.EMOTE) return c.id.equals("emote_twerk") ? 0.5f : 0.45f;
 		return 0.55f;
 	}
 
@@ -187,7 +189,12 @@ public final class ModelRaster {
 	/** Gefiltertes Vorschaubild (2x2-Supersampling gegen Treppenkanten). */
 	public static BufferedImage renderSmooth(List<Cosmetic> layers, float yaw, float pitch, int w, int h,
 											 Function<String, BufferedImage> textures) {
-		BufferedImage big = render(layers, null, yaw, pitch, w * 2, h * 2, 0.4f, textures);
+		return renderSmooth(layers, null, yaw, pitch, w, h, textures);
+	}
+
+	public static BufferedImage renderSmooth(List<Cosmetic> layers, float[][] pose, float yaw, float pitch, int w, int h,
+											 Function<String, BufferedImage> textures) {
+		BufferedImage big = render(layers, pose, yaw, pitch, w * 2, h * 2, 0.4f, textures);
 		BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
 		for (int y = 0; y < h; y++) {
 			for (int x = 0; x < w; x++) {

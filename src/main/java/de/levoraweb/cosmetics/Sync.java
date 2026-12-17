@@ -40,8 +40,8 @@ import java.util.concurrent.Executors;
  * an sessionserver.mojang.com, nie an das Backend.
  */
 public final class Sync {
-	/** Fest eingebaute Server-Adresse (leer = nur über die Einstellungen). */
-	public static final String DEFAULT_URL = "";
+	/** Fest eingebaute Server-Adresse; wird benutzt, solange in den Einstellungen nichts eingetragen ist. */
+	public static final String DEFAULT_URL = "psychic-barbara.tun.ply.gg:25565";
 
 	public record Remote(Map<Slot, Cosmetic> equipped, boolean icon) {
 	}

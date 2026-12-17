@@ -13,7 +13,7 @@ Levora-Icon sehen. Nur **Python 3.9+**, keine Zusatzpakete.
    - Windows: `start.bat` doppelklicken
    - Linux/Mac: `./start.sh`
 
-Der Server läuft dann auf Port **8080**. Beenden mit `Strg+C`; die Daten liegen in `levora-data.json`.
+Der Server läuft dann auf Port **25565** (andere Ports: `python server.py --port 8080`). Beenden mit `Strg+C`; die Daten liegen in `levora-data.json`.
 
 ## Von außen erreichbar machen (ohne Router-Einstellungen)
 
@@ -21,10 +21,11 @@ Mit **playit.gg** (kostenlos, feste Adresse):
 
 1. Auf [playit.gg](https://playit.gg) ein Konto anlegen und den Agent für dein System herunterladen.
 2. Agent starten und mit dem Konto verbinden.
-3. Im Dashboard einen Tunnel anlegen: Typ **TCP**, lokaler Port **8080**.
-4. playit zeigt eine Adresse wie `abc-def.gl.joinmc.link:12345`.
-5. In Minecraft: **/levora** → Feld **Server-Adresse** → diese Adresse eintragen.
-   Deine Mitspieler tragen dieselbe Adresse ein.
+3. Im Dashboard einen Tunnel anlegen: Typ **Minecraft Java** (kostenloses TCP; „Other software“ mit TCP
+   ist Premium), lokaler Port **25565**. Auf diesem PC darf dann kein echter Minecraft-Server auf 25565 laufen.
+4. playit zeigt eine Adresse wie `abc-def.tun.ply.gg` (ohne Port = Port 25565).
+5. Die Mod nutzt fest `psychic-barbara.tun.ply.gg:25565`. Für einen anderen Server: In Minecraft
+   **/levora** → Feld **Server-Adresse** → Adresse **mit Port** eintragen, z. B. `abc-def.tun.ply.gg:25565`.
 
 Alternativ **Cloudflare Tunnel** (HTTPS, eigene Domain nötig): dann den Server mit
 `--trust-proxy` starten, damit das Rate-Limit die echten IPs sieht.

@@ -1,3 +1,3 @@
 #!/usr/bin/env sh
 cd "$(dirname "$0")"
-exec python3 server.py --port 8080 "$@"
+exec python3 server.py --port 25565 "$@"

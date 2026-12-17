@@ -32,8 +32,8 @@ public final class CosmeticGeometry {
 	private static final Vector3f NRM = new Vector3f();
 
 	public static void draw(Cosmetic c, PoseStack.Pose pose, VertexConsumer vc, int light,
-							float t, float limb, boolean sneaking) {
-		if (!LocalPose.valid) return;
+							float t, float limb, boolean sneaking, float[][] parts) {
+		if (parts == null) return;
 
 		Matrix4f root = new Matrix4f(pose.pose());
 		Matrix4f[] bases = new Matrix4f[Attach.values().length];
@@ -52,7 +52,7 @@ public final class CosmeticGeometry {
 			if (base == null) {
 				base = new Matrix4f(root);
 				if (at != Attach.ROOT) {
-					float[] a = LocalPose.parts[at.ordinal()];
+					float[] a = parts[at.ordinal()];
 					base.translate(a[0] / 16f, a[1] / 16f, a[2] / 16f);
 					if (a[3] != 0f || a[4] != 0f || a[5] != 0f) {
 						base.rotateZYX(a[5], a[4], a[3]);

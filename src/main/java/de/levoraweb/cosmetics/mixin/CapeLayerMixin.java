@@ -24,8 +24,8 @@ public abstract class CapeLayerMixin {
 										AvatarRenderState state, float yRot, float xRot, CallbackInfo ci) {
 		if (CosmeticSubmitter.isFailed()) return;
 		try {
-			if (state instanceof LocalRenderState local && local.levora$isLocal()) {
-				CosmeticSubmitter.submit(poseStack, collector, light);
+			if (state instanceof LocalRenderState s && s.levora$posed()) {
+				CosmeticSubmitter.submit(poseStack, collector, light, state, s);
 			}
 		} catch (Throwable e) {
 			CosmeticSubmitter.fail(e);

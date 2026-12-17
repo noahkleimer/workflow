@@ -38,6 +38,12 @@ public final class Config {
 	public boolean nameIcon = true;
 	/** Eigenes Namensschild in der Third-Person-Ansicht (F5) anzeigen. */
 	public boolean ownNameTag = true;
+	/** Levora-Server (backend/server.py), z. B. "abc.playit.gg:12345". Leer = aus. */
+	public String backendUrl = "";
+	/** Eigene Cosmetics und Icon über den Server mit anderen teilen. */
+	public boolean shareCosmetics = true;
+	/** Cosmetics und Icons anderer Levora-Spieler anzeigen. */
+	public boolean showOthers = true;
 	/** Position des Inventar-Buttons: 0 = oben links, 1 = oben rechts. */
 	public int inventoryButtonSide = 0;
 

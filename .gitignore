@@ -4,3 +4,5 @@ run/
 .idea/
 *.iml
 __pycache__/
+backend/levora-data.json
+backend/levora-data.json.tmp

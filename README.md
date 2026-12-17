@@ -1,6 +1,6 @@
 # Levora Cosmetics
 
-Client-seitige **Fabric-Mod** für Minecraft 1.21.11: ein Cosmetics-Store direkt im Spiel — Hüte, Brillen, Ketten, Auren, Capes, Flügel, **Schuhe**, **Begleiter** und Skin-Wechsler, mit Anime-, Meme- und Fantasy-Kollektionen. Ohne Server sind die Cosmetics nur für dich sichtbar; mit dem Levora-Server (`backend/`) sehen sie auch andere Spieler mit der Mod.
+Client-seitige **Fabric-Mod** für Minecraft 1.21.11: ein Cosmetics-Store direkt im Spiel — Hüte, Brillen, Ketten, Auren, Capes, Flügel, **Schuhe**, **Begleiter** und Skin-Wechsler, mit Anime-, Meme- und Fantasy-Kollektionen. Über den Levora-Server sehen auch andere Spieler mit der Mod deine Cosmetics.
 
 ## Features
 
@@ -15,7 +15,7 @@ Client-seitige **Fabric-Mod** für Minecraft 1.21.11: ein Cosmetics-Store direkt
   - **Ketten** (15) – Anhänger pendeln beim Laufen (Gold-Bling, Kette des Schicksals, Unendlichkeit …)
   - Neue Teile tragen im Store ein **NEU**-Badge
 - **Levora-Icon am Namen**: eigenes Icon vor deinem Namen (Namensschild in F5 und Tab-Liste), in den Einstellungen abschaltbar.
-- **Online-Sync** (optional): Mit dem Levora-Server (`backend/`, Python ohne Zusatzpakete) sehen sich alle Spieler mit der Mod gegenseitig Cosmetics und Icon. Anmeldung automatisch über Mojang, wie bei Minecraft-Servern. Server-Adresse in `/levora` eintragen; Anleitung in [`backend/README.md`](backend/README.md).
+- **Online-Sync**: Über den Levora-Server sehen sich alle Spieler mit der Mod gegenseitig Cosmetics und Icon. Anmeldung automatisch über Mojang, wie bei Minecraft-Servern. Der Standard-Server ist eingebaut; ein anderer lässt sich in `/levora` eintragen. Läuft der Server nicht, funktioniert die Mod normal weiter.
 - **Einstellungen / Mod-Menü** (Store → ⚙, `/levora` oder ⚙ im Pause-Menü): festlegen, wie der Store erreichbar ist
   (Taste, Button im Pause-Menü, Button im Inventar links/rechts, Chat-Befehle `/cosmetics` und `/levora`), Cosmetics ausblenden, Skin ändern
 - **Skin ändern im Spiel**: per Spielername, URL oder Dateipfad (klassisch/slim)
@@ -34,7 +34,7 @@ python tools/cosmetic-gen/main.py
 
 1. Tab **Actions** → neuester grüner Lauf auf dem passenden Branch
 2. Unten bei **Artifacts** → `levora-cosmetics-jar` herunterladen und entpacken
-3. `levora-cosmetics-mc1.21.11-1.4.0.jar` in den Ordner `mods/` legen
+3. `levora-cosmetics-mc1.21.11-1.4.1.jar` in den Ordner `mods/` legen
 
 Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
@@ -47,7 +47,7 @@ Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
 ## Selbst bauen
 
-Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-mc1.21.11-1.4.0.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
+Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-mc1.21.11-1.4.1.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
 
 ## Struktur
 

@@ -38,7 +38,7 @@ public final class Config {
 	public boolean nameIcon = true;
 	/** Eigenes Namensschild in der Third-Person-Ansicht (F5) anzeigen. */
 	public boolean ownNameTag = true;
-	/** Levora-Server (backend/server.py), z. B. "abc.playit.gg:12345". Leer = aus. */
+	/** Anderer Levora-Server, z. B. "abc.tun.ply.gg:25565". Leer = eingebauter Standard-Server. */
 	public String backendUrl = "";
 	/** Eigene Cosmetics und Icon über den Server mit anderen teilen. */
 	public boolean shareCosmetics = true;

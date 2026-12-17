@@ -32,7 +32,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Verbindung zum Levora-Backend (backend/server.py): lädt die eigenen Cosmetics hoch und holt die der
+ * Verbindung zum Levora-Server: lädt die eigenen Cosmetics hoch und holt die der
  * Spieler in der Nähe bzw. in der Tab-Liste. Alles Netzwerk läuft in einem eigenen Thread.
  * <p>
  * Anmeldung wie bei Minecraft-Servern: Die Mod meldet sich mit einer vom Backend vergebenen serverId bei
@@ -40,8 +40,8 @@ import java.util.concurrent.Executors;
  * an sessionserver.mojang.com, nie an das Backend.
  */
 public final class Sync {
-	/** Fest eingebaute Server-Adresse (leer = nur über die Einstellungen). */
-	public static final String DEFAULT_URL = "";
+	/** Fest eingebaute Server-Adresse; wird benutzt, solange in den Einstellungen nichts eingetragen ist. */
+	public static final String DEFAULT_URL = "psychic-barbara.tun.ply.gg:25565";
 
 	public record Remote(Map<Slot, Cosmetic> equipped, boolean icon) {
 	}

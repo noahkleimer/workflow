@@ -76,7 +76,7 @@ public class SettingsScreen extends Screen {
 		EditBox url = new EditBox(font, x, y, w, 18, Component.literal("Levora-Server"));
 		url.setMaxLength(200);
 		url.setValue(c.backendUrl == null ? "" : c.backendUrl);
-		url.setHint(Component.literal("Server-Adresse, z. B. abc.playit.gg:12345"));
+		url.setHint(Component.literal("Standard: " + Sync.DEFAULT_URL));
 		url.setResponder(v -> {
 			c.backendUrl = v.trim();
 			Config.save();

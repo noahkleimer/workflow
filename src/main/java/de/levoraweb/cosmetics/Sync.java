@@ -32,7 +32,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Verbindung zum Levora-Backend (backend/server.py): lädt die eigenen Cosmetics hoch und holt die der
+ * Verbindung zum Levora-Server: lädt die eigenen Cosmetics hoch und holt die der
  * Spieler in der Nähe bzw. in der Tab-Liste. Alles Netzwerk läuft in einem eigenen Thread.
  * <p>
  * Anmeldung wie bei Minecraft-Servern: Die Mod meldet sich mit einer vom Backend vergebenen serverId bei

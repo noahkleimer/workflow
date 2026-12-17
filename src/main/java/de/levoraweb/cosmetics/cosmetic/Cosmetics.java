@@ -45,6 +45,21 @@ public final class Cosmetics {
 		return null;
 	}
 
+	/** Neu in diesem Update (Badge im Store). */
+	private static final java.util.Set<String> NEW = java.util.Set.of(
+			"cape_scout", "cape_shinigami", "cape_devil", "cape_stonks", "cape_aurora", "cape_neon", "cape_ocean",
+			"hat_scouthood", "hat_hollowmask", "hat_chainsaw", "hat_dealwithit", "hat_cone", "hat_tophat",
+			"hat_wizard", "hat_viking", "hat_samurai",
+			"wings_freedom", "wings_getsuga", "wings_devil", "wings_pixel", "wings_crystal", "wings_galaxy",
+			"pet_titan", "pet_hellbutterfly", "pet_chainsawdog", "pet_capybara", "pet_doge", "pet_duck",
+			"pet_ghost", "pet_jellyfish",
+			"chain_key", "chain_soul", "chain_pin", "chain_bling", "chain_moon", "chain_infinity",
+			"bundle_scout", "bundle_soul", "bundle_devil", "bundle_meme");
+
+	public static boolean isNew(String id) {
+		return NEW.contains(id);
+	}
+
 	static void add(Cosmetic c, int price, String theme) {
 		ALL.add(c);
 		BY_ID.put(c.id, c);
@@ -72,6 +87,14 @@ public final class Cosmetics {
 				"cape_godspeed", "hat_hunter", "wings_nen", "pet_foxbear", "chain_judgment"));
 		BUNDLES.add(new Bundle("bundle_heaven", "Himmlisch", "Levora", 0xFFE082,
 				"cape_heaven", "hat_halo", "wings_angel", "pet_cherub", "chain_pearl"));
+		BUNDLES.add(new Bundle("bundle_scout", "Aufklärungstrupp", "Attack on Titan", 0x4E8A52,
+				"cape_scout", "hat_scouthood", "wings_freedom", "pet_titan", "chain_key"));
+		BUNDLES.add(new Bundle("bundle_soul", "Seelenreaper", "Bleach", 0xE8E4DA,
+				"cape_shinigami", "hat_hollowmask", "wings_getsuga", "pet_hellbutterfly", "chain_soul"));
+		BUNDLES.add(new Bundle("bundle_devil", "Teufelsjäger", "Chainsaw Man", 0xF27A1A,
+				"cape_devil", "hat_chainsaw", "wings_devil", "pet_chainsawdog", "chain_pin"));
+		BUNDLES.add(new Bundle("bundle_meme", "Meme-Lord", "Memes", 0x2BD66A,
+				"cape_stonks", "hat_dealwithit", "wings_pixel", "pet_doge", "chain_bling"));
 	}
 
 	private Cosmetics() {

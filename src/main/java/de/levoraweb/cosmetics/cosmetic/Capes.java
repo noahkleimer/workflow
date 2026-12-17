@@ -69,6 +69,13 @@ final class Capes {
 		cape("cape_galaxy", "Galaxie", "Levora", 800, true);
 		cape("cape_sakura", "Kirschblüten", "Levora", 600, false);
 		cape("cape_dragon", "Goldener Drache", "Levora", 1000, false);
+		cape("cape_scout", "Aufklärungstrupp", "Attack on Titan", 900, false);
+		cape("cape_shinigami", "Kapitäns-Haori", "Bleach", 1000, false);
+		cape("cape_devil", "Teufelsjäger", "Chainsaw Man", 1000, false);
+		cape("cape_stonks", "Stonks", "Memes", 700, true);
+		cape("cape_aurora", "Polarlicht", "Levora", 900, true);
+		cape("cape_neon", "Neon-Sonnenuntergang", "Levora", 900, true);
+		cape("cape_ocean", "Ozeanwellen", "Levora", 700, false);
 	}
 
 	private Capes() {

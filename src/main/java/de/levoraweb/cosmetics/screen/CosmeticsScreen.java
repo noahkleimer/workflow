@@ -403,6 +403,11 @@ public class CosmeticsScreen extends Screen {
 
 		text(g, cut(nameOf(o), cardW - 8), x + 4, y + thumbH + 7, TXT);
 		boolean own = owned(o), on = equipped(o);
+		if (!own && (o instanceof Cosmetic c ? Cosmetics.isNew(c.id) : Cosmetics.isNew(((Bundle) o).id))) {
+			String nt = "NEU";
+			rect(g, x + 6, y + 6, font.width(nt) + 6, 11, 0xFF2BD66A);
+			text(g, nt, x + 9, y + 8, 0xFF0A1A10);
+		}
 		String st;
 		int sc;
 		if (own && on) {

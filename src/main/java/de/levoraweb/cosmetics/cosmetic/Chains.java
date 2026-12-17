@@ -210,6 +210,101 @@ final class Chains {
 			p(b, "p", -1.2f, 0.7f, -0.5f, 0.5f, 0.5f, 0.2f);
 			b.glow(false);
 		});
+
+		// ------------------------------------------------------------ Attack on Titan
+		chain("chain_key", "Kellerschlüssel", "Attack on Titan", 400, b -> {
+			vChain(b, 0x3A2A1E, 0x2A1E14, 0.4f, 11);
+			int K = 0xC9A86A, KD = 0x8A6A3A;
+			b.color(K);
+			ringXY(b, "p", 0, 1.1f, -2.55f - 0.3f, 1.0f, 0.4f, 0.4f, 10);
+			b.color(K);
+			p(b, "p", -0.3f, 2.0f, -0.5f, 0.6f, 3.8f, 0.4f);
+			b.color(KD);
+			p(b, "p", 0.3f, 4.6f, -0.5f, 1.0f, 0.45f, 0.4f);
+			p(b, "p", 0.3f, 5.3f, -0.5f, 0.8f, 0.45f, 0.4f);
+			p(b, "p", -0.5f, 2.0f, -0.55f, 1.0f, 0.3f, 0.45f);
+		});
+
+		// ------------------------------------------------------------ Bleach
+		chain("chain_soul", "Kette des Schicksals", "Bleach", 450, b -> {
+			int S = 0xB8BEC8, SD = 0x7A808C;
+			b.color(SD);
+			p(b, "p", -0.7f, -0.3f, -0.5f, 1.4f, 0.8f, 0.8f);
+			// gerissene Kette hängt aus der Brust
+			for (int i = 0; i < 6; i++) {
+				b.color(i % 2 == 0 ? S : SD);
+				float y = 0.4f + i * 1.25f;
+				if (i % 2 == 0) {
+					b.boxRot("d0", PX, PY, PZ, 0, 0, 0, -0.55f, y, -0.55f, 1.1f, 0.3f, 0.3f);
+					b.boxRot("d0", PX, PY, PZ, 0, 0, 0, -0.55f, y + 1.1f, -0.55f, 1.1f, 0.3f, 0.3f);
+					b.boxRot("d0", PX, PY, PZ, 0, 0, 0, -0.55f, y, -0.55f, 0.3f, 1.4f, 0.3f);
+					if (i < 4) b.boxRot("d0", PX, PY, PZ, 0, 0, 0, 0.25f, y, -0.55f, 0.3f, 1.4f, 0.3f);
+				} else {
+					b.boxRot("d0", PX, PY, PZ, 0, 0, 0, -0.15f, y - 0.2f, -0.95f, 0.3f, 1.8f, 0.3f);
+					b.boxRot("d0", PX, PY, PZ, 0, 0, 0, -0.15f, y - 0.2f, -0.2f, 0.3f, 1.8f, 0.3f);
+				}
+			}
+		});
+
+		// ------------------------------------------------------------ Chainsaw Man
+		chain("chain_pin", "Granatstift", "Chainsaw Man", 350, b -> {
+			vChain(b, 0x1A1A1E, 0x2A2A30, 0.35f, 11);
+			int S = 0xC9CED8, SD = 0x8C93A3;
+			b.color(S);
+			ringXY(b, "p", 0, 1.9f, -2.55f - 0.4f, 1.5f, 0.35f, 0.35f, 14);
+			b.color(SD);
+			p(b, "p", -0.2f, 3.2f, -0.55f, 0.4f, 2.6f, 0.35f);
+			p(b, "p", -0.2f, 5.6f, -0.55f, 1.4f, 0.35f, 0.35f);
+			b.color(0xF27A1A);
+			p(b, "p", -0.3f, 0.0f, -0.5f, 0.6f, 0.5f, 0.5f);
+		});
+
+		// ------------------------------------------------------------ Memes
+		chain("chain_bling", "Gold-Bling", "Memes", 700, b -> {
+			int G = 0xF5C542, GD = 0xC8931E;
+			vChain(b, G, GD, 1.0f, 8);
+			b.color(G).glow(true);
+			// großes Dollarzeichen
+			p(b, "p", -1.6f, 0.4f, -0.5f, 3.2f, 0.7f, 0.6f);
+			p(b, "p", -1.6f, 1.1f, -0.5f, 0.7f, 1.2f, 0.6f);
+			p(b, "p", -1.6f, 2.2f, -0.5f, 3.2f, 0.7f, 0.6f);
+			p(b, "p", 0.9f, 2.9f, -0.5f, 0.7f, 1.2f, 0.6f);
+			p(b, "p", -1.6f, 4.0f, -0.5f, 3.2f, 0.7f, 0.6f);
+			p(b, "p", -0.3f, -0.2f, -0.5f, 0.6f, 5.6f, 0.6f);
+			b.color(0xFFFFFF);
+			p(b, "p", -1.4f, 0.5f, -0.62f, 0.4f, 0.4f, 0.15f);
+			b.color(0xB9F2FF);
+			p(b, "p", -0.4f, 2.25f, -0.66f, 0.8f, 0.6f, 0.15f);
+			b.glow(false);
+		});
+
+		// ------------------------------------------------------------ Levora
+		chain("chain_moon", "Mondsichel", "Levora", 500, b -> {
+			vChain(b, 0xDDE3EE, 0xB0B8C8, 0.45f, 11);
+			b.color(0xE6EEFF).glow(true);
+			for (int i = 0; i < 9; i++) {
+				float a = -1.9f + i * 0.475f;
+				float x = -(float) Math.cos(a) * 1.8f + 0.6f, y = (float) Math.sin(a) * 1.8f + 2.4f;
+				float w = 0.9f - Math.abs(i - 4) * 0.12f;
+				b.boxRot("p", PX, PY, PZ, 0, 0, 0, x - w / 2f - 0.5f, y - w / 2f, -0.5f, w, w, 0.5f);
+			}
+			b.color(0xFFE27A);
+			b.boxRot("p", PX, PY, PZ, 0, 0, PI / 4f, 0.5f, 1.2f, -0.55f, 0.5f, 0.5f, 0.3f);
+			b.glow(false);
+		});
+		chain("chain_infinity", "Unendlichkeit", "Levora", 650, b -> {
+			vChain(b, 0x2A2A44, 0x3A3A5A, 0.45f, 11);
+			b.glow(true);
+			int n = 22;
+			for (int i = 0; i < n; i++) {
+				float a = i * 2f * PI / n;
+				float d = 1f + (float) Math.sin(a) * (float) Math.sin(a);
+				float x = 2.4f * (float) Math.cos(a) / d, y = 2.4f * (float) Math.sin(a) * (float) Math.cos(a) / d;
+				b.color(Wings.mix(0x6AE8FF, 0xC06AFF, i / (float) n));
+				b.boxRot("g", PX, PY, PZ, 0, 0, 0, x - 0.3f, 1.6f + y - 0.3f, -0.3f, 0.6f, 0.6f, 0.6f);
+			}
+			b.glow(false);
+		});
 	}
 
 	private Chains() {

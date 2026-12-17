@@ -164,6 +164,7 @@ public final class ModelRaster {
 	public static float yawFor(Cosmetic c) {
 		if (c.id.equals("hat_foxmask")) return -1.0f;
 		if (c.id.equals("chain_judgment")) return -0.7f;
+		if (c.id.equals("pet_hellbutterfly")) return 0.15f;
 		if (c.slot == Slot.BACK) return (float) Math.PI * 0.9f;
 		if (c.slot == Slot.WINGS) return (float) Math.PI * 0.94f;
 		if (c.slot == Slot.PET) return 0.65f;

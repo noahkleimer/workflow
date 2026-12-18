@@ -3,17 +3,22 @@ package de.levoraweb.cosmetics.cosmetic;
 import java.util.function.Consumer;
 
 /**
- * Begleiter als echte 3D-Voxel-Modelle (statt flacher Sprites): Beine laufen im Takt, Köpfe nicken
- * und schauen, Schwänze wedeln, Flügel schlagen. Gruppen werden über den ersten Buchstaben des Tags
- * gesteuert:
- * b = Körper (hüpft), h = Kopf, v0/v1 = senkrechte Falterflügel, l0..l3 = Beine (VL, VR, HL, HR), t* = Schwänze, w0/w1 = Flügel/Arme,
- * k = Schaukeln (Schiff/Wolke), r = Rotation um die Hochachse, f* = umkreisende Funken,
- * s* = Schlangensegmente.
+ * Begleiter als 3D-Voxel-Modelle mit Physik: Sie bleiben durch ihre Trägheit hinter dir zurück und
+ * laufen hinterher ({@link Motion#lagX}), drehen sich in Laufrichtung ({@link Motion#petYaw}) und
+ * schwingen in Kurven nach außen ({@link Motion#orbit}). Schwänze bestehen aus Gliedern, die im
+ * Fahrtwind nach hinten wehen.
+ * <p>
+ * Gruppen (erster Buchstabe des Tags): b = Körper, h = Kopf, l0..l3 = Beine (VR, VL, HR, HL),
+ * a0/a1 = Arme, t = Schwanzglieder (t + Schwanz + Glied), w/x = Flügel innen/außen, q = Quasten,
+ * s = Drachensegmente, f = umkreisende Kugeln.
  */
 final class Pets {
-	private static final Cosmetic.Anim WALK = anim(false), FLY = anim(true);
-
 	private static final float PI = (float) Math.PI;
+
+	/** Laufendes Pet: Boden bei y=24, links neben dem Spieler. */
+	private static final float GX = 13f, GY = 24f, GZ = -1f;
+	/** Schwebendes Pet: auf Schulterhöhe. */
+	private static final float FY = 6f;
 
 	/** Hilfs-Baukasten: Quader in Pet-Koordinaten (Ursprung = Boden unter der Pet-Mitte, -y = oben, -z = vorne). */
 	static final class Kit {
@@ -63,13 +68,12 @@ final class Pets {
 			return this;
 		}
 
-		/** Quader relativ zum Gruppen-Pivot (für gedrehte Teile wie Schwänze). */
+		/** Quader relativ zum Gruppen-Pivot (für gedrehte Teile). */
 		Kit rel(float x, float y, float z, float w, float h, float d) {
 			b.boxRot(tag, ax + gx, ay + gy, az + gz, rx, ry, rz, x, y, z, w, h, d);
 			return this;
 		}
 
-		/** Würfel um (cx,cy,cz). */
 		Kit cube(float cx, float cy, float cz, float size) {
 			float h = size / 2f;
 			return box(cx - h, cy - h, cz - h, size, size, size);
@@ -88,6 +92,17 @@ final class Pets {
 			return this;
 		}
 
+		/** Gefüllte Scheibe (Streifen), oben bei y. */
+		Kit disc(float cx, float y, float cz, float r, float h, float step) {
+			for (float z = -r; z < r - 1e-3f; z += step) {
+				float zm = z + step / 2f;
+				float half = (float) Math.sqrt(Math.max(0f, r * r - zm * zm));
+				if (half < 0.05f) continue;
+				box(cx - half, y, cz + z, 2f * half, h, step);
+			}
+			return this;
+		}
+
 		/** Spiegelpaar (x und -x-w). */
 		Kit pair(float x, float y, float z, float w, float h, float d) {
 			box(x, y, z, w, h, d);
@@ -95,773 +110,478 @@ final class Pets {
 		}
 	}
 
-	/** Lauf-/Schwebe-Animation. fly = schwebt statt zu laufen. */
-	static Cosmetic.Anim anim(boolean fly) {
-		return (p, t, limb, sneak) -> {
-			String tag = p.tag;
-			char g = tag.charAt(0);
-			float walk = Math.min(1f, limb * 2f);
-			float bob = fly
-					? -(float) Math.sin(t * 2.2f) * 1.1f - walk * 1.2f
-					: -(float) Math.abs(Math.sin(t * 9f)) * 1.3f * walk - (float) Math.sin(t * 2.2f) * 0.18f * (1f - walk);
-			if (sneak) bob += 1.2f;
-			p.py += bob;
-			int idx = tag.length() > 1 ? tag.charAt(1) - '0' : 0;
-			switch (g) {
-				case 'h' -> {
-					// gelegentlich zur Seite schauen, beim Laufen nicken
-					float look = (float) Math.sin(t * 0.7f);
-					p.ry += (look > 0.6f ? (look - 0.6f) * 1.6f : look < -0.6f ? (look + 0.6f) * 1.6f : 0f) * (1f - walk);
-					p.rx += (float) Math.sin(t * 9f) * 0.08f * walk + (float) Math.sin(t * 1.9f) * 0.04f;
-					p.rz += (float) Math.sin(t * 1.1f) * 0.05f * (1f - walk);
-				}
-				case 'l' -> {
-					float sign = (idx == 0 || idx == 3) ? 1f : -1f;
-					p.rx += (float) Math.sin(t * 9f) * 0.9f * walk * sign;
-				}
-				case 't' -> {
-					float sp = 3.2f + walk * 6f;
-					float s = (float) Math.sin(t * sp + idx * 0.55f);
-					p.ry += s * (0.35f + 0.15f * walk);
-					p.rz += s * 0.12f;
-					p.rx += (float) Math.sin(t * 1.7f + idx * 0.8f) * 0.06f;
-				}
-				case 'w' -> {
-					float side = idx == 0 ? 1f : -1f;
-					float sp = fly ? 9f + walk * 5f : 2.2f;
-					float amp = fly ? 0.55f : 0.25f;
-					p.rz += side * (float) Math.sin(t * sp) * amp;
-				}
-				case 'v' -> { // senkrechte Schmetterlingsflügel klappen um die Hochachse
-					float side = idx == 0 ? -1f : 1f;
-					p.ry += side * ((float) Math.sin(t * 7f) * 0.55f - 0.2f);
-				}
-				case 'k' -> {
-					p.rz += (float) Math.sin(t * 1.8f) * 0.10f;
-					p.rx += (float) Math.sin(t * 1.3f + 0.7f) * 0.06f;
-				}
-				case 'r' -> p.ry += t * 1.1f;
-				case 's' -> {
-					// Schlangenkörper (Drache): Segmente folgen dem Kopf auf einer Kreisbahn
-					float a = t * 1.5f - idx * 0.42f;
-					p.px = p.baseX + (float) Math.cos(a) * 5.0f;
-					p.pz = p.baseZ + (float) Math.sin(a) * 5.0f;
-					p.py = p.baseY + (float) Math.sin(t * 2.4f - idx * 0.9f) * 1.2f + bob * 0.3f;
-					p.ry = PI - a;
-					p.rx = (float) Math.sin(t * 2.4f - idx * 0.9f + 1.2f) * 0.25f;
-				}
-				case 'f' -> {
-					float a = t * 2.1f + idx * 2f * PI / 3f;
-					p.px = p.baseX + (float) Math.cos(a) * 6.2f;
-					p.pz = p.baseZ + (float) Math.sin(a) * 6.2f;
-					p.py = p.baseY + (float) Math.sin(t * 3.1f + idx * 1.7f) * 1.4f + bob;
-					p.rx = t * 2.3f;
-					p.ry = t * 1.7f;
-				}
-				default -> {
-				}
-			}
-		};
+	private static void pet(String id, String name, String theme, int price, boolean fly,
+							float ax, float ay, float az, Consumer<Kit> d, Local local) {
+		Cosmetics.add(new Cosmetic(id, name, Slot.PET, Attach.ROOT, b -> d.accept(new Kit(b, ax, ay, az)),
+				(p, m) -> {
+					animate(p, m, fly, local);
+					place(p, m, ax, ay, az);
+				}), price, theme);
 	}
 
-	private static void sparks(Kit k, float cy, int c1, int c2, int n) {
-		for (int i = 0; i < n; i++) {
-			k.g("f" + i, 0, cy, 0).glow(i % 2 == 0 ? c1 : c2);
-			k.rel(-0.4f, -0.4f, -0.4f, 0.8f, 0.8f, 0.8f);
+	/** Zusätzliche, pet-spezifische Bewegung einzelner Teile. */
+	interface Local {
+		/** @return true, wenn das Teil behandelt wurde */
+		boolean apply(Cosmetic.Piece p, Motion m, float walk, float bob);
+	}
+
+	private static final Local NONE = (p, m, w, b) -> false;
+
+	static float walk(Motion m) {
+		return Math.min(1f, Math.max(m.limb * 2f, Rig.speed(m) * 0.28f
+				+ (float) Math.sqrt(m.lagX * m.lagX + m.lagZ * m.lagZ) * 0.05f));
+	}
+
+	/** Gemeinsame Bewegungen aller Pets (Hüpfen, Kopf, Beine, Arme). */
+	private static void animate(Cosmetic.Piece p, Motion m, boolean fly, Local local) {
+		float t = m.t, walk = walk(m);
+		float bob = fly
+				? -(float) Math.sin(t * 2.2f) * 1.0f - walk * 0.8f
+				: -(float) Math.abs(Math.sin(t * 9f)) * 1.1f * walk - (float) Math.sin(t * 2.2f) * 0.15f * (1f - walk);
+		if (m.sneak) bob += fly ? 0.6f : 1.0f;
+		String tag = p.tag;
+		char g = tag.charAt(0);
+		if (g != 's') p.py += bob;
+		if (local.apply(p, m, walk, bob)) return;
+		int idx = Rig.digit(tag, 1);
+		switch (g) {
+			case 'h' -> {
+				float look = (float) Math.sin(t * 0.7f);
+				p.ry += (look > 0.6f ? (look - 0.6f) * 1.6f : look < -0.6f ? (look + 0.6f) * 1.6f : 0f) * (1f - walk);
+				p.rx += (float) Math.sin(t * 9f) * 0.07f * walk + (float) Math.sin(t * 1.9f) * 0.04f;
+				p.rz += (float) Math.sin(t * 1.1f) * 0.05f * (1f - walk);
+			}
+			case 'l' -> {
+				float sign = (idx == 0 || idx == 3) ? 1f : -1f;
+				p.rx += (float) Math.sin(t * 9f) * 0.85f * walk * sign;
+			}
+			case 'a' -> {
+				float sign = idx == 0 ? -1f : 1f;
+				p.rx += (float) Math.sin(t * 9f) * 0.7f * walk * sign;
+				p.rz += (idx == 0 ? 1f : -1f) * (0.08f + (float) Math.sin(t * 2.1f) * 0.05f);
+			}
+			case 'f' -> {
+				float a = t * 2.1f + idx * 2f * PI / 3f;
+				p.px = p.baseX + (float) Math.cos(a) * 6.2f;
+				p.pz = p.baseZ + (float) Math.sin(a) * 6.2f;
+				p.py = p.baseY + (float) Math.sin(t * 3.1f + idx * 1.7f) * 1.4f + bob;
+				p.rx = t * 2.3f;
+				p.ry = t * 1.7f;
+			}
+			default -> {
+			}
 		}
 	}
 
-
-	private static void pet(String id, String name, String theme, int price, Consumer<PieceBuilder> d, Cosmetic.Anim a) {
-		Cosmetics.add(new Cosmetic(id, name, Slot.PET, Attach.ROOT, d, a), price, theme);
+	/** Ganzes Pet: in Blickrichtung drehen, um den Spieler schwingen, durch Trägheit zurückbleiben. */
+	private static void place(Cosmetic.Piece p, Motion m, float cx, float cy, float cz) {
+		float yaw = m.petYaw, orb = m.orbit;
+		float dx = p.px - cx, dz = p.pz - cz;
+		float c = (float) Math.cos(yaw), s = (float) Math.sin(yaw);
+		float qx = cx + dx * c + dz * s, qz = cz - dx * s + dz * c;
+		float co = (float) Math.cos(orb), so = (float) Math.sin(orb);
+		p.px = qx * co + qz * so + m.lagX;
+		p.pz = -qx * so + qz * co + m.lagZ;
+		p.py += m.lagY;
+		p.preYaw = yaw + orb;
 	}
 
-	/** Laufendes Pet: Boden bei y=24, links neben dem Spieler. */
-	private static final float GX = 13f, GY = 24f, GZ = -1f;
-	/** Schwebendes Pet: auf Schulterhöhe. */
-	private static final float FY = 6f;
+	/**
+	 * Schwanz aus Gliedern entlang lokal +z (nach hinten). Glied j beginnt am Ende von Glied j-1.
+	 * a = Anhebung (+ = nach oben), b = seitlich.
+	 */
+	static void tailChain(Cosmetic.Piece p, Motion m, int seg, float len, float[] rest, float spread,
+						  float phase, float wag, float windK) {
+		float x = 0f, y = 0f, z = 0f;
+		for (int j = 0; j <= seg; j++) {
+			float a = tailA(m, j, rest, phase, windK);
+			float b = tailB(m, j, spread, phase, wag);
+			if (j == seg) {
+				p.px = p.baseX + x;
+				p.py += y;
+				p.pz = p.baseZ + z;
+				p.rx = a;
+				p.ry = b;
+				return;
+			}
+			float ca = (float) Math.cos(a);
+			x += len * ca * (float) Math.sin(b);
+			y += -len * (float) Math.sin(a);
+			z += len * ca * (float) Math.cos(b);
+		}
+	}
+
+	private static float tailA(Motion m, int j, float[] rest, float phase, float windK) {
+		float r = rest[Math.min(j, rest.length - 1)];
+		return r - Rig.wind(m) * windK * (0.6f + 0.3f * j) + (float) Math.sin(m.t * 3.0f - j * 0.8f + phase) * 0.1f
+				- m.lagY * 0.03f;
+	}
+
+	private static float tailB(Motion m, int j, float spread, float phase, float wag) {
+		float sp = 3.0f + walk(m) * 5f;
+		return spread + (float) Math.sin(m.t * sp - j * 0.85f + phase) * wag * (0.5f + 0.5f * j)
+				- m.lagX * 0.035f * (j + 1);
+	}
 
 	/** Große Kulleraugen mit Glanzpunkt (Blick nach vorne, -z). */
 	private static void eyes(Kit k, float x, float y, float z, float w, float h, int iris) {
 		k.c(0xFFFFFF).pair(x, y, z, w, h, 0.2f);
-		k.c(iris).pair(x + w * 0.2f, y + h * 0.25f, z - 0.05f, w * 0.6f, h * 0.75f, 0.2f);
-		k.c(0x111118).pair(x + w * 0.3f, y + h * 0.4f, z - 0.1f, w * 0.4f, h * 0.5f, 0.2f);
-		k.c(0xFFFFFF).pair(x + w * 0.55f, y + h * 0.3f, z - 0.15f, w * 0.25f, h * 0.22f, 0.2f);
+		k.c(iris).pair(x + w * 0.15f, y + h * 0.2f, z - 0.05f, w * 0.7f, h * 0.8f, 0.2f);
+		k.c(0x111118).pair(x + w * 0.3f, y + h * 0.38f, z - 0.1f, w * 0.42f, h * 0.52f, 0.2f);
+		k.c(0xFFFFFF).pair(x + w * 0.55f, y + h * 0.3f, z - 0.15f, w * 0.26f, h * 0.24f, 0.2f);
+	}
+
+	// ================================================================== KLM-Katze
+
+	private static void klmCat(Kit k) {
+		int K = 0x1C1C22, KL = 0x2E2E3A, KH = 0x3E3E4C, R = 0xD3162B, RD = 0x8E0E1C, PK = 0xF7A8C0, GD = 0xF2C14E;
+		// Beine mit Pfoten
+		float[][] legs = {{-1.1f, -2.6f}, {1.1f, -2.6f}, {-1.1f, 2.3f}, {1.1f, 2.3f}};
+		for (int i = 0; i < 4; i++) {
+			float x = legs[i][0], z = legs[i][1];
+			k.g("l" + i, x, -3.2f, z).c(K).box(x - 0.6f, -3.2f, z - 0.6f, 1.2f, 3.2f, 1.2f);
+			k.c(KL).box(x - 0.68f, -0.6f, z - 0.8f, 1.36f, 0.6f, 1.5f);
+		}
+		// Körper, Brust und Halsband
+		k.g("b", 0, 0, 0).c(K).blob(0, -4.5f, 0.2f, 2.1f, 1.7f, 3.7f, 5);
+		k.c(KL).blob(0, -4.0f, -0.4f, 1.5f, 1.1f, 2.6f, 3);
+		k.c(R).box(-1.75f, -6.6f, -3.35f, 3.5f, 0.6f, 1.6f);
+		k.c(GD).box(-0.4f, -6.1f, -3.55f, 0.8f, 0.8f, 0.3f);
+		// Schwanz (4 Glieder, wedelt und weht)
+		for (int j = 0; j < 4; j++) {
+			float w = j == 3 ? 0.8f : 1.0f;
+			k.g("t0" + j, 0, -5.4f, 3.6f).c(j == 3 ? R : K).rel(-w / 2f, -w / 2f, 0, w, w, 1.75f);
+		}
+		// Kopf
+		k.g("h", 0, -5.8f, -3.2f).c(K).blob(0, -8.0f, -4.6f, 2.7f, 2.3f, 2.25f, 5);
+		k.c(KL).blob(0, -6.9f, -6.2f, 1.4f, 0.8f, 0.9f, 3);
+		// Ohren (gestuft) mit rosa Innenseite
+		k.c(K).pair(0.8f, -11.2f, -5.2f, 1.8f, 1.1f, 1.1f).pair(1.1f, -12.0f, -5.2f, 1.2f, 0.9f, 1.0f)
+				.pair(1.4f, -12.6f, -5.2f, 0.6f, 0.7f, 0.9f);
+		k.c(PK).pair(1.1f, -11.6f, -5.28f, 0.9f, 0.9f, 0.1f);
+		// Bandana mit Muster und Knoten
+		k.c(R).box(-2.75f, -9.95f, -6.7f, 5.5f, 1.15f, 4.4f);
+		k.c(RD).box(-2.78f, -8.9f, -6.73f, 5.56f, 0.2f, 4.46f);
+		k.c(K).box(-1.9f, -9.6f, -6.76f, 0.45f, 0.45f, 0.1f).box(0.1f, -9.7f, -6.76f, 0.45f, 0.45f, 0.1f)
+				.box(1.5f, -9.5f, -6.76f, 0.45f, 0.45f, 0.1f);
+		k.c(0xF4F4F4).box(-0.9f, -9.4f, -6.77f, 0.25f, 0.25f, 0.1f).box(1.05f, -9.3f, -6.77f, 0.25f, 0.25f, 0.1f);
+		k.c(RD).box(-0.55f, -9.9f, -2.5f, 1.1f, 1.1f, 0.7f);
+		// Pixel-Brille
+		k.c(0x0A0A0C).box(-2.75f, -8.35f, -6.85f, 5.5f, 0.5f, 0.25f)
+				.box(-2.4f, -7.85f, -6.85f, 2.1f, 0.5f, 0.25f).box(0.3f, -7.85f, -6.85f, 2.1f, 0.5f, 0.25f)
+				.box(-2.0f, -7.35f, -6.85f, 1.2f, 0.5f, 0.25f).box(0.8f, -7.35f, -6.85f, 1.2f, 0.5f, 0.25f);
+		k.glow(0xFFFFFF).box(-2.15f, -7.8f, -6.92f, 0.3f, 0.3f, 0.1f).box(0.55f, -7.8f, -6.92f, 0.3f, 0.3f, 0.1f);
+		k.glow(0xFF2A3A).box(-1.6f, -7.3f, -6.92f, 0.35f, 0.35f, 0.1f).box(1.1f, -7.3f, -6.92f, 0.35f, 0.35f, 0.1f);
+		// Nase, Mund, Schnurrhaare
+		k.c(PK).box(-0.35f, -6.95f, -7.05f, 0.7f, 0.45f, 0.25f);
+		k.c(KH).box(-0.05f, -6.5f, -7.05f, 0.1f, 0.4f, 0.2f).box(-0.6f, -6.15f, -7.05f, 0.55f, 0.12f, 0.2f)
+				.box(0.05f, -6.15f, -7.05f, 0.55f, 0.12f, 0.2f);
+		k.c(0xC8C8D0).pair(1.2f, -6.9f, -6.85f, 2.4f, 0.12f, 0.12f).pair(1.2f, -6.4f, -6.85f, 2.2f, 0.12f, 0.12f);
+		// Knotenenden des Bandanas (pendeln)
+		k.g("q0", -0.3f, -9.3f, -2.1f).c(R).rel(-0.35f, 0, 0, 0.7f, 1.6f, 0.2f);
+		k.g("q1", 0.3f, -9.3f, -2.1f).c(R).rel(-0.35f, 0, 0, 0.7f, 1.3f, 0.2f);
+	}
+
+	private static final float[] CAT_TAIL = {0.45f, 0.95f, 1.45f, 1.95f};
+
+	private static boolean klmLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		char g = p.tag.charAt(0);
+		if (g == 't') {
+			tailChain(p, m, Rig.digit(p.tag, 2), 1.65f, CAT_TAIL, 0f, 0f, 0.32f, 0.9f);
+			return true;
+		}
+		if (g == 'q') {
+			p.rx = p.baseRx + 0.35f + Rig.wind(m) * 0.8f + (float) Math.sin(m.t * 3f + Rig.digit(p.tag, 1)) * 0.08f;
+			p.rz = (Rig.digit(p.tag, 1) == 0 ? -0.2f : 0.2f) + m.swingZ * 0.4f;
+			return true;
+		}
+		return false;
+	}
+
+	// ================================================================== Rentier-Doktor
+
+	private static void reindeer(Kit k) {
+		int BR = 0xA8703C, BRL = 0xC08850, LT = 0xEBC892, DK = 0x4A2E14, PK = 0xF06BA0, PKD = 0xC4467E,
+				PKL = 0xFF9CC4, BL = 0x3E7BE8, SH = 0xB23A4A, AN = 0x6E4826, ANL = 0x8E6236, BP = 0x3B7FC4;
+		// Beine mit Hufen
+		for (int i = 0; i < 2; i++) {
+			float x = i == 0 ? -1.05f : 1.05f;
+			k.g("l" + i, x, -2.6f, 0).c(BR).box(x - 0.75f, -2.6f, -0.75f, 1.5f, 2.0f, 1.5f);
+			k.c(DK).box(x - 0.85f, -0.65f, -0.95f, 1.7f, 0.65f, 1.8f);
+		}
+		// Körper: Shorts, Fell, heller Bauch, Rucksack mit Kreuz
+		k.g("b", 0, 0, 0).c(SH).box(-2.25f, -3.9f, -1.55f, 4.5f, 1.5f, 3.1f);
+		k.c(0x8A2A38).box(-2.28f, -3.95f, -1.58f, 4.56f, 0.3f, 3.16f);
+		k.c(BR).blob(0, -5.3f, 0, 2.15f, 1.5f, 1.7f, 4);
+		k.c(LT).box(-1.2f, -6.0f, -1.75f, 2.4f, 1.8f, 0.3f);
+		k.c(BP).box(-1.7f, -6.8f, 1.2f, 3.4f, 3.0f, 1.6f);
+		k.c(0x2C5E94).box(-1.75f, -6.9f, 1.15f, 3.5f, 0.6f, 1.7f);
+		k.c(0xFFFFFF).box(-0.3f, -5.9f, 2.82f, 0.6f, 1.6f, 0.12f).box(-0.8f, -5.4f, 2.82f, 1.6f, 0.6f, 0.12f);
+		// Arme mit Hufen
+		for (int i = 0; i < 2; i++) {
+			float s = i == 0 ? -1f : 1f;
+			k.g("a" + i, s * 2.0f, -6.0f, 0).c(BR).rel(s < 0 ? -1.2f : 0f, -0.3f, -0.6f, 1.2f, 2.2f, 1.2f);
+			k.c(DK).rel(s < 0 ? -1.3f : -0.1f, 1.7f, -0.7f, 1.4f, 0.7f, 1.4f);
+		}
+		// Kopf: rund, heller Maulbereich, blaue Nase mit Glanz, große Augen, Bäckchen
+		k.g("h", 0, -6.4f, 0).c(BR).blob(0, -9.4f, -0.2f, 3.3f, 2.8f, 2.9f, 6);
+		k.c(BRL).blob(0, -10.2f, -0.6f, 2.8f, 1.8f, 2.6f, 4);
+		k.c(LT).blob(0, -8.1f, -2.4f, 1.9f, 1.0f, 0.9f, 3);
+		k.c(BL).box(-0.75f, -8.85f, -3.45f, 1.5f, 1.05f, 0.7f);
+		k.glow(0xBFE3FF).box(-0.45f, -8.75f, -3.55f, 0.45f, 0.35f, 0.12f);
+		eyes(k, 0.5f, -10.9f, -2.75f, 1.6f, 1.75f, 0x3A2412);
+		k.c(DK).pair(0.6f, -11.25f, -2.72f, 1.4f, 0.25f, 0.2f);
+		k.c(0xF7A8C0).pair(2.15f, -8.9f, -2.5f, 0.9f, 0.5f, 0.15f);
+		k.c(DK).box(-0.6f, -7.75f, -3.12f, 1.2f, 0.18f, 0.15f);
+		// Ohren seitlich
+		k.c(BR).pair(3.0f, -10.6f, -0.6f, 1.6f, 0.8f, 0.9f);
+		k.c(PK).pair(3.3f, -10.45f, -0.7f, 1.0f, 0.4f, 0.1f);
+		// Zylinder: Krempe, Krone, Band, weißes X
+		k.c(PKD).disc(0, -12.3f, -0.2f, 3.9f, 0.55f, 0.55f);
+		k.c(PK).disc(0, -12.55f, -0.2f, 3.6f, 0.3f, 0.55f);
+		k.c(PK).disc(0, -16.4f, -0.2f, 2.55f, 3.9f, 0.55f);
+		k.c(PKL).disc(0, -16.6f, -0.2f, 2.2f, 0.25f, 0.55f);
+		k.c(PKD).disc(0, -13.7f, -0.2f, 2.62f, 0.9f, 0.55f);
+		k.c(0xFFFFFF);
+		for (int q = -2; q <= 2; q++) {
+			k.box(q * 0.5f - 0.27f, -15.2f + q * 0.5f, -2.95f, 0.55f, 0.55f, 0.2f);
+			k.box(q * 0.5f - 0.27f, -15.2f - q * 0.5f, -2.96f, 0.55f, 0.55f, 0.2f);
+		}
+		// Geweih mit Verzweigungen
+		for (int s = -1; s <= 1; s += 2) {
+			float bx = s * 2.9f;
+			k.c(AN).box(bx - 0.4f + s * 0.6f, -13.6f, -0.6f, 0.8f, 1.8f, 0.8f);
+			k.box(s > 0 ? bx + 0.2f : bx - 2.6f, -14.2f, -0.6f, 2.4f, 0.8f, 0.8f);
+			k.c(ANL).box(s > 0 ? bx + 2.0f : bx - 2.6f, -16.4f, -0.6f, 0.75f, 2.4f, 0.75f);
+			k.c(AN).box(s > 0 ? bx + 0.9f : bx - 1.65f, -15.6f, -0.6f, 0.75f, 1.5f, 0.75f);
+			k.c(ANL).box(s > 0 ? bx + 2.6f : bx - 3.2f, -15.4f, -0.6f, 0.6f, 0.6f, 0.6f);
+		}
+		// Stummelschwanz
+		k.g("t", 0, -4.8f, 1.5f).c(BR).rel(-0.6f, -0.6f, 0, 1.2f, 1.2f, 0.9f);
+		k.c(LT).rel(-0.4f, -0.4f, 0.6f, 0.8f, 0.8f, 0.5f);
+	}
+
+	private static boolean reindeerLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		if (p.tag.equals("t")) {
+			p.ry = (float) Math.sin(m.t * (6f + walk * 6f)) * 0.4f;
+			return true;
+		}
+		return false;
+	}
+
+	// ================================================================== Neunschwänziger Fuchs
+
+	private static void fox(Kit k) {
+		int O = 0xFF7A1A, OD = 0xD9530C, OL = 0xFFB066, CR = 0xFFE6C2, K = 0x2A1208, R = 0xFF2A2A;
+		float[][] legs = {{-1.4f, -2.6f}, {1.4f, -2.6f}, {-1.4f, 2.2f}, {1.4f, 2.2f}};
+		for (int i = 0; i < 4; i++) {
+			float x = legs[i][0], z = legs[i][1];
+			k.g("l" + i, x, -3.4f, z).c(O).box(x - 0.7f, -3.4f, z - 0.7f, 1.4f, 3.4f, 1.4f);
+			k.c(K).box(x - 0.78f, -1.0f, z - 0.85f, 1.56f, 1.0f, 1.6f);
+		}
+		k.g("b", 0, 0, 0).c(O).blob(0, -5.0f, 0, 2.4f, 1.9f, 3.9f, 5);
+		k.c(CR).blob(0, -4.2f, -0.6f, 1.7f, 1.1f, 2.8f, 3);
+		k.c(OL).blob(0, -5.6f, -3.2f, 1.9f, 1.6f, 1.2f, 3); // Brustfell
+		k.c(OD).box(-1.2f, -7.0f, -1.5f, 2.4f, 0.3f, 4.0f);
+		// Neun Schwänze aus je drei Gliedern
+		for (int i = 0; i < 9; i++) {
+			for (int j = 0; j < 3; j++) {
+				float w = j == 0 ? 1.5f : j == 1 ? 2.0f : 1.6f;
+				k.g("t" + i + j, 0, -5.6f, 3.4f).c(j == 1 ? OD : O).rel(-w / 2f, -w / 2f, 0, w, w, 2.5f);
+				if (j == 2) {
+					k.c(OL).rel(-0.6f, -0.6f, 2.3f, 1.2f, 1.2f, 0.9f);
+					k.c(CR).rel(-0.35f, -0.35f, 3.0f, 0.7f, 0.7f, 0.5f);
+				}
+			}
+		}
+		// Kopf
+		k.g("h", 0, -6.2f, -3.6f).c(O).blob(0, -8.7f, -5.4f, 2.9f, 2.3f, 2.4f, 5);
+		k.c(CR).box(-1.4f, -7.6f, -8.6f, 2.8f, 1.8f, 1.9f);
+		k.c(O).box(-1.3f, -8.6f, -8.4f, 2.6f, 1.0f, 1.7f);
+		k.c(K).box(-0.5f, -8.75f, -8.7f, 1.0f, 0.75f, 0.35f);
+		k.c(CR).pair(2.2f, -8.0f, -6.9f, 1.4f, 1.6f, 1.6f); // Wangenfell
+		k.c(OL).pair(2.9f, -7.6f, -6.6f, 0.8f, 1.0f, 1.0f);
+		// Ohren: hoch, schwarze Spitzen
+		k.c(O).pair(1.1f, -12.2f, -5.6f, 1.9f, 1.6f, 1.2f).pair(1.4f, -13.4f, -5.6f, 1.3f, 1.3f, 1.1f);
+		k.c(K).pair(1.6f, -14.2f, -5.6f, 0.8f, 0.9f, 1.0f);
+		k.c(OD).pair(1.4f, -12.6f, -5.7f, 1.0f, 1.2f, 0.1f);
+		// Rote Schlitzaugen mit dunkler Zeichnung
+		k.c(K).pair(0.55f, -10.05f, -7.62f, 1.9f, 0.35f, 0.2f);
+		k.glow(R).pair(0.7f, -9.75f, -7.65f, 1.6f, 0.85f, 0.2f);
+		k.c(0x1A0505).pair(1.25f, -9.75f, -7.7f, 0.4f, 0.85f, 0.2f);
+		k.c(K).pair(2.2f, -9.0f, -7.55f, 1.0f, 0.28f, 0.2f).pair(2.2f, -8.5f, -7.55f, 1.0f, 0.28f, 0.2f);
+		k.c(K).box(-0.9f, -7.65f, -8.65f, 1.8f, 0.15f, 0.1f);
+		// Chakra-Funken
+		for (int i = 0; i < 3; i++) {
+			k.g("f" + i, 0, -6f, 0).glow(i % 2 == 0 ? 0xFF8A2A : 0xFFE0A0).rel(-0.4f, -0.4f, -0.4f, 0.8f, 0.8f, 0.8f);
+		}
+	}
+
+	private static final float[] FOX_TAIL = {0.3f, 0.55f, 0.8f};
+
+	private static boolean foxLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		if (p.tag.charAt(0) == 't') {
+			int i = Rig.digit(p.tag, 1), j = Rig.digit(p.tag, 2);
+			float off = i - 4f;
+			float lift = (4f - Math.abs(off)) * 0.09f;
+			float[] rest = {FOX_TAIL[0] + lift, FOX_TAIL[1] + lift, FOX_TAIL[2] + lift};
+			tailChain(p, m, j, 2.35f, rest, off * 0.17f, i * 0.7f, 0.16f, 0.55f);
+			p.rz = off * 0.08f;
+			return true;
+		}
+		return false;
+	}
+
+	// ================================================================== Shenlong
+
+	private static final int DRAGON_SEGS = 12;
+
+	private static void shenlong(Kit k) {
+		int G = 0x2E9E4F, GL = 0x46BE66, GD = 0x1D6B33, Y = 0xF5D04A, YD = 0xD8A82A, R = 0xE04A3A, H = 0xF2E6D0;
+		// Körpersegmente (je eigener Pivot, Position und Richtung aus der Bahn)
+		for (int i = 1; i < DRAGON_SEGS; i++) {
+			float w = 2.6f - i * 0.12f;
+			if (i == DRAGON_SEGS - 1) w = 1.2f;
+			String t = "s" + (char) ('a' + i);
+			k.g(t, 0, 0, 0).c(i % 2 == 0 ? G : GD).rel(-w / 2f, -w / 2f, -1.3f, w, w, 2.7f);
+			k.c(GL).rel(-w * 0.32f, -w / 2f - 0.05f, -1.2f, w * 0.64f, 0.3f, 2.4f);
+			k.c(Y).rel(-w * 0.36f, w / 2f - 0.1f, -1.25f, w * 0.72f, 0.35f, 2.5f);
+			k.c(YD).rel(-w * 0.36f, w / 2f, -0.1f, w * 0.72f, 0.3f, 0.2f);
+			if (i % 2 == 1 && i < DRAGON_SEGS - 1) k.c(R).rel(-0.22f, -w / 2f - 0.75f, -0.5f, 0.44f, 0.8f, 1.0f);
+			if (i == 2 || i == 7) { // Beine mit goldenen Krallen
+				k.c(GD).rel(-w / 2f - 0.6f, 0, -0.4f, 0.6f, 1.4f, 0.8f).rel(w / 2f, 0, -0.4f, 0.6f, 1.4f, 0.8f);
+				k.c(Y).rel(-w / 2f - 0.7f, 1.3f, -0.6f, 0.8f, 0.35f, 1.0f).rel(w / 2f - 0.1f, 1.3f, -0.6f, 0.8f, 0.35f, 1.0f);
+			}
+			if (i == DRAGON_SEGS - 1) { // Schwanzquaste
+				k.c(GL).rel(-0.9f, -0.9f, 1.2f, 1.8f, 1.8f, 1.0f);
+				k.c(R).rel(-0.25f, -1.5f, 0.6f, 0.5f, 0.8f, 1.6f);
+			}
+		}
+		// Kopf
+		String hd = "sa";
+		k.g(hd, 0, 0, 0).c(G).rel(-1.8f, -1.8f, -2.6f, 3.6f, 3.2f, 3.6f);
+		k.c(GL).rel(-1.5f, -1.95f, -2.4f, 3.0f, 0.4f, 3.0f);
+		k.c(G).rel(-1.3f, -1.0f, -4.8f, 2.6f, 1.6f, 2.4f);
+		k.c(GD).rel(-1.25f, 0.6f, -4.6f, 2.5f, 0.8f, 2.2f);
+		k.c(Y).rel(-1.1f, 1.3f, -4.3f, 2.2f, 0.35f, 2.8f);
+		k.c(0x111118).rel(-0.8f, -0.9f, -4.9f, 0.4f, 0.3f, 0.2f).rel(0.4f, -0.9f, -4.9f, 0.4f, 0.3f, 0.2f);
+		k.c(0xFFFFFF).rel(-1.1f, 0.4f, -4.75f, 0.35f, 0.6f, 0.3f).rel(0.75f, 0.4f, -4.75f, 0.35f, 0.6f, 0.3f);
+		k.glow(0xFF2A2A).rel(-1.85f, -1.1f, -2.3f, 0.3f, 0.7f, 1.0f).rel(1.55f, -1.1f, -2.3f, 0.3f, 0.7f, 1.0f);
+		k.c(R).rel(-1.85f, -1.55f, -2.4f, 0.3f, 0.3f, 1.2f).rel(1.55f, -1.55f, -2.4f, 0.3f, 0.3f, 1.2f);
+		// Hörner nach hinten oben
+		k.c(H).rel(-1.4f, -3.4f, -0.4f, 0.5f, 1.8f, 0.5f).rel(0.9f, -3.4f, -0.4f, 0.5f, 1.8f, 0.5f);
+		k.c(H).rel(-1.4f, -4.0f, 0.1f, 0.5f, 0.6f, 1.2f).rel(0.9f, -4.0f, 0.1f, 0.5f, 0.6f, 1.2f);
+		// Lange Barthaare
+		k.c(Y).rel(-3.6f, 0.0f, -4.2f, 2.3f, 0.22f, 0.22f).rel(1.3f, 0.0f, -4.2f, 2.3f, 0.22f, 0.22f);
+		k.c(Y).rel(-4.4f, 0.2f, -4.2f, 0.9f, 0.22f, 0.22f).rel(3.5f, 0.2f, -4.2f, 0.9f, 0.22f, 0.22f);
+		// Mähne
+		k.c(GD).rel(-0.4f, -2.5f, -1.8f, 0.8f, 0.8f, 3.6f).rel(-1.9f, -1.6f, 0.4f, 0.6f, 1.6f, 1.2f)
+				.rel(1.3f, -1.6f, 0.4f, 0.6f, 1.6f, 1.2f);
+		// Dragonballs
+		for (int i = 0; i < 3; i++) {
+			k.g("f" + i, 0, -2f, 0).glow(0xFFA21A).rel(-0.65f, -0.65f, -0.65f, 1.3f, 1.3f, 1.3f);
+			k.glow(0xFFE07A).rel(-0.45f, -0.75f, -0.45f, 0.5f, 0.2f, 0.5f);
+			k.glow(0xE53935).rel(-0.2f, -0.2f, -0.75f, 0.4f, 0.4f, 0.2f);
+		}
+	}
+
+	/** Bahn des Drachen: Spirale, die sich nach oben windet (Kopf oben), s = Segment (kontinuierlich). */
+	private static float[] dragonPath(float t, float s, float wind) {
+		float a = t * 1.0f - s * 0.62f;
+		float r = 3.0f + s * 0.12f;
+		float x = (float) Math.cos(a) * r;
+		float z = (float) Math.sin(a) * r * 0.85f + s * wind * 0.9f;
+		float y = -3.2f + s * 0.8f + (float) Math.sin(t * 1.7f - s * 0.5f) * 0.35f;
+		return new float[]{x, y, z};
+	}
+
+	private static boolean shenlongLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		if (p.tag.charAt(0) != 's') return false;
+		int i = p.tag.charAt(1) - 'a';
+		float wind = Rig.wind(m);
+		float[] a = dragonPath(m.t, i, wind), b = dragonPath(m.t, i - 0.2f, wind);
+		float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+		p.px = p.baseX + a[0];
+		p.py = p.baseY + a[1] + bob * 0.3f;
+		p.pz = p.baseZ + a[2];
+		float hl = (float) Math.sqrt(dx * dx + dz * dz);
+		p.ry = (float) Math.atan2(-dx, -dz);
+		p.rx = (float) Math.atan2(dy, hl);
+		if (i == 0) { // Kopf schaut eher nach vorne als die Spirale entlang
+			p.rx *= 0.4f;
+		}
+		return true;
+	}
+
+	// ================================================================== Kasugai-Krähe
+
+	private static void crow(Kit k) {
+		int K = 0x1A1A22, KL = 0x2E2E3E, KS = 0x3A3F5C, Y = 0xF2B705, YD = 0xC98A00;
+		k.g("b", 0, 0, 0).c(K).blob(0, -0.3f, 0.2f, 1.8f, 1.7f, 2.6f, 5);
+		k.c(KS).blob(0, -1.2f, 0.4f, 1.3f, 0.7f, 2.0f, 2);
+		k.c(KL).box(-1.1f, -0.2f, -2.4f, 2.2f, 1.6f, 0.4f);
+		// Schwanzfedern (Fächer)
+		k.g("tt", 0, -0.5f, 2.4f).c(K).rel(-0.7f, -0.2f, 0, 1.4f, 0.4f, 3.2f);
+		k.c(KL).rel(-1.5f, -0.1f, 0.2f, 0.9f, 0.35f, 2.6f).rel(0.6f, -0.1f, 0.2f, 0.9f, 0.35f, 2.6f);
+		// Kopf
+		k.g("h", 0, -1.8f, -2.4f).c(K).blob(0, -3.3f, -3.3f, 1.75f, 1.6f, 1.75f, 4);
+		k.c(KS).box(-1.2f, -4.9f, -4.2f, 2.4f, 0.35f, 2.0f);
+		k.c(Y).box(-0.6f, -3.6f, -6.2f, 1.2f, 0.75f, 1.9f);
+		k.c(Y).box(-0.4f, -3.55f, -6.9f, 0.8f, 0.55f, 0.8f);
+		k.c(YD).box(-0.5f, -2.9f, -5.8f, 1.0f, 0.4f, 1.3f);
+		k.c(0xFFFFFF).pair(1.25f, -4.2f, -3.9f, 0.55f, 0.75f, 0.8f);
+		k.c(0x0A0A0A).pair(1.32f, -4.0f, -3.8f, 0.55f, 0.45f, 0.5f);
+		k.c(0xFFFFFF).pair(1.4f, -4.1f, -3.82f, 0.5f, 0.15f, 0.15f);
+		// Flügel: innen + außen mit Schwungfedern
+		for (int s = 0; s < 2; s++) {
+			float sg = s == 0 ? -1f : 1f;
+			k.g("w" + s, sg * 1.7f, -1.0f, 0.2f).c(K).rel(sg < 0 ? -3.0f : 0f, -0.3f, -1.8f, 3.0f, 0.55f, 3.4f);
+			k.c(KL).rel(sg < 0 ? -2.8f : 0.2f, -0.35f, -1.9f, 2.6f, 0.2f, 1.0f);
+			float jx = sg * (1.7f + 2.9f);
+			k.g("x" + s, jx, -1.0f, 0.2f).c(K).rel(sg < 0 ? -2.8f : 0f, -0.25f, -1.6f, 2.8f, 0.45f, 3.0f);
+			for (int f = 0; f < 4; f++) {
+				float fx = sg < 0 ? -2.8f - 0.9f - f * 0.15f : 2.8f + f * 0.15f;
+				k.c(f % 2 == 0 ? KL : K).rel(fx, -0.2f, -1.4f + f * 0.75f, 0.9f, 0.35f, 0.6f);
+			}
+		}
+		// Füße
+		k.g("b", 0, 0, 0).c(YD).box(-1.0f, 1.3f, -0.4f, 0.55f, 1.0f, 0.55f).box(0.45f, 1.3f, -0.4f, 0.55f, 1.0f, 0.55f);
+		k.c(Y).box(-1.1f, 2.2f, -0.8f, 0.75f, 0.25f, 1.0f).box(0.35f, 2.2f, -0.8f, 0.75f, 0.25f, 1.0f);
+	}
+
+	private static boolean crowLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		char g = p.tag.charAt(0);
+		if (g == 'w' || g == 'x') {
+			int s = Rig.digit(p.tag, 1);
+			float sg = s == 0 ? -1f : 1f;
+			float sp = 9f + walk * 6f;
+			float amp = 0.55f + walk * 0.2f;
+			float ph = m.t * sp;
+			float rzI = -sg * ((float) Math.sin(ph) * amp + 0.1f);
+			if (g == 'w') {
+				p.rz = rzI;
+			} else {
+				float L = 2.9f;
+				p.px = p.baseX - sg * L + sg * L * (float) Math.cos(rzI);
+				p.py += sg * L * (float) Math.sin(rzI);
+				p.rz = rzI - sg * (float) Math.sin(ph - 0.8f) * amp * 0.7f;
+			}
+			return true;
+		}
+		if (p.tag.equals("tt")) {
+			p.rx = -0.15f + (float) Math.sin(m.t * 2.3f) * 0.06f + Rig.wind(m) * 0.2f;
+			p.ry = (float) Math.sin(m.t * 1.7f) * 0.1f - m.lagX * 0.03f;
+			return true;
+		}
+		return false;
 	}
 
 	static void register() {
-		// ============================================================ One Piece: Rentier-Doktor
-		pet("pet_reindeer", "Rentier-Doktor", "One Piece", 1000, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int BR = 0xA8703C, LT = 0xE6BD86, PK = 0xF06BA0, PKD = 0xC94A80, DK = 0x4A2E14;
-			k.g("l0", -1.1f, -2.6f, 0).c(BR).box(-1.9f, -2.6f, -0.8f, 1.6f, 2.0f, 1.6f);
-			k.c(DK).box(-2.0f, -0.6f, -1.0f, 1.8f, 0.6f, 1.9f);
-			k.g("l1", 1.1f, -2.6f, 0).c(BR).box(0.3f, -2.6f, -0.8f, 1.6f, 2.0f, 1.6f);
-			k.c(DK).box(0.2f, -0.6f, -1.0f, 1.8f, 0.6f, 1.9f);
-			k.g("b", 0, 0, 0).c(0x3A78D8).box(-2.3f, -4.0f, -1.6f, 4.6f, 1.5f, 3.2f);
-			k.c(BR).box(-2.1f, -6.4f, -1.5f, 4.2f, 2.5f, 3.0f);
-			k.c(LT).box(-1.3f, -6.1f, -1.65f, 2.6f, 1.9f, 0.3f);
-			k.c(0x4A8A3A).box(-1.8f, -6.6f, 1.4f, 3.6f, 3.0f, 1.6f); // Rucksack
-			k.c(0xFFFFFF).box(-0.3f, -5.8f, 3.0f, 0.6f, 1.6f, 0.15f).box(-0.8f, -5.3f, 3.0f, 1.6f, 0.6f, 0.15f);
-			k.g("w0", -2.1f, -6.0f, 0).c(BR).rel(-1.2f, -0.4f, -0.6f, 1.2f, 2.3f, 1.2f);
-			k.c(DK).rel(-1.3f, 1.7f, -0.7f, 1.4f, 0.7f, 1.4f);
-			k.g("w1", 2.1f, -6.0f, 0).c(BR).rel(0f, -0.4f, -0.6f, 1.2f, 2.3f, 1.2f);
-			k.c(DK).rel(-0.1f, 1.7f, -0.7f, 1.4f, 0.7f, 1.4f);
-			k.g("h", 0, -6.4f, 0).c(BR).box(-3.4f, -12.2f, -3.0f, 6.8f, 5.8f, 5.8f);
-			k.c(LT).box(-2.4f, -9.4f, -3.2f, 4.8f, 2.6f, 0.4f);
-			k.c(0x3E7BE8).box(-0.7f, -9.3f, -3.6f, 1.4f, 1.0f, 0.6f);
-			eyes(k, 0.7f, -11.2f, -3.15f, 1.6f, 1.6f, 0x3A2412);
-			k.c(0xF7A8C0).pair(2.2f, -9.2f, -3.2f, 0.9f, 0.5f, 0.15f);
-			// Zylinder mit X
-			k.c(PK).box(-4.0f, -12.8f, -3.6f, 8.0f, 0.7f, 7.0f);
-			k.c(PK).box(-2.8f, -16.8f, -2.6f, 5.6f, 4.0f, 5.0f);
-			k.c(PKD).box(-2.9f, -13.7f, -2.7f, 5.8f, 0.9f, 5.2f);
-			k.c(0xFFFFFF);
-			for (int q = -2; q <= 2; q++) {
-				k.box(q * 0.55f - 0.3f, -15.3f + q * 0.55f, -2.75f, 0.6f, 0.6f, 0.2f);
-				k.box(q * 0.55f - 0.3f, -15.3f - q * 0.55f, -2.76f, 0.6f, 0.6f, 0.2f);
-			}
-			// Geweih
-			k.c(0x6E4826);
-			k.pair(3.2f, -15.0f, -0.4f, 0.8f, 3.0f, 0.8f);
-			k.pair(3.2f, -15.6f, -0.4f, 2.4f, 0.8f, 0.8f);
-			k.pair(4.8f, -17.4f, -0.4f, 0.8f, 2.4f, 0.8f);
-			k.pair(3.2f, -17.0f, -0.4f, 0.8f, 1.6f, 0.8f);
-			k.g("t0", 0, -4.6f, 1.5f).c(BR).rel(-0.6f, -0.6f, 0, 1.2f, 1.2f, 0.9f);
-		}, WALK);
-
-		// ============================================================ Naruto: Neunschwänziger Fuchs
-		pet("pet_fox", "Neunschwänziger Fuchs", "Naruto", 1500, b -> {
-			Kit k = new Kit(b, GX, GY, GZ + 1f);
-			int O = 0xFF7A1A, OD = 0xD9530C, OL = 0xFFB066, K = 0x2A1208;
-			k.g("l0", -1.4f, -3.2f, -2.4f).c(O).box(-2.1f, -3.2f, -3.1f, 1.4f, 3.2f, 1.4f);
-			k.c(K).box(-2.15f, -0.8f, -3.15f, 1.5f, 0.8f, 1.5f);
-			k.g("l1", 1.4f, -3.2f, -2.4f).c(O).box(0.7f, -3.2f, -3.1f, 1.4f, 3.2f, 1.4f);
-			k.c(K).box(0.65f, -0.8f, -3.15f, 1.5f, 0.8f, 1.5f);
-			k.g("l2", -1.4f, -3.2f, 2.0f).c(O).box(-2.1f, -3.2f, 1.3f, 1.4f, 3.2f, 1.4f);
-			k.c(K).box(-2.15f, -0.8f, 1.25f, 1.5f, 0.8f, 1.5f);
-			k.g("l3", 1.4f, -3.2f, 2.0f).c(O).box(0.7f, -3.2f, 1.3f, 1.4f, 3.2f, 1.4f);
-			k.c(K).box(0.65f, -0.8f, 1.25f, 1.5f, 0.8f, 1.5f);
-			k.g("b", 0, 0, 0).c(O).box(-2.4f, -6.4f, -3.6f, 4.8f, 3.4f, 7.0f);
-			k.c(OL).box(-1.8f, -4.2f, -3.8f, 3.6f, 1.4f, 3.0f);
-			for (int i = 0; i < 9; i++) {
-				float off = i - 4f;
-				float rx = 0.55f + (4f - Math.abs(off)) * 0.12f;
-				k.g("t" + i, 0, -5.8f, 3.2f).rot(rx, off * 0.24f, off * 0.1f).c(O).rel(-0.75f, -0.75f, 0, 1.5f, 1.5f, 3.4f);
-				k.c(OD).rel(-0.9f, -0.9f, 2.6f, 1.8f, 1.8f, 2.6f);
-				k.c(O).rel(-0.7f, -0.7f, 5.0f, 1.4f, 1.4f, 1.6f);
-				k.c(OL).rel(-0.4f, -0.4f, 6.4f, 0.8f, 0.8f, 0.8f);
-			}
-			k.g("h", 0, -6.0f, -3.4f).c(O).box(-3.0f, -10.8f, -7.0f, 6.0f, 5.0f, 4.6f);
-			k.c(OL).box(-1.4f, -8.0f, -8.6f, 2.8f, 2.0f, 1.8f).box(-2.9f, -7.4f, -7.1f, 5.8f, 1.6f, 0.4f);
-			k.c(K).box(-0.5f, -8.2f, -8.75f, 1.0f, 0.8f, 0.3f);
-			k.c(O).pair(1.2f, -13.4f, -5.6f, 1.8f, 2.8f, 1.2f);
-			k.c(K).pair(1.4f, -13.8f, -5.65f, 1.4f, 1.0f, 1.3f);
-			k.glow(0xFF2A2A).pair(0.7f, -9.8f, -7.1f, 1.6f, 0.9f, 0.2f);
-			k.c(0x1A0505).pair(1.2f, -9.8f, -7.15f, 0.45f, 0.9f, 0.2f);
-			k.c(K).pair(2.3f, -9.0f, -7.1f, 1.0f, 0.3f, 0.2f).pair(2.3f, -8.5f, -7.1f, 1.0f, 0.3f, 0.2f);
-			sparks(k, -6f, 0xFF8A2A, 0xFFE0A0, 3);
-		}, WALK);
-
-		// ============================================================ Dragon Ball: Shenlong
-		pet("pet_shenlong", "Mini-Shenlong", "Dragon Ball", 1600, b -> {
-			Kit k = new Kit(b, GX, FY - 2f, GZ + 2f);
-			int G = 0x2E9E4F, GD = 0x1D6B33, Y = 0xF5D04A;
-			for (int i = 1; i < 10; i++) {
-				float w = 2.6f - i * 0.17f;
-				k.g("s" + i, 0, i * 0.55f, 0).c(i % 2 == 0 ? G : GD).rel(-w / 2f, -w / 2f, -1.3f, w, w, 2.6f);
-				k.c(Y).rel(-w * 0.35f, w / 2f - 0.15f, -1.2f, w * 0.7f, 0.35f, 2.4f);
-				if (i % 3 == 1) k.c(0xE04A3A).rel(-0.25f, -w / 2f - 0.6f, -0.4f, 0.5f, 0.7f, 0.8f);
-			}
-			k.g("s0", 0, 0, 0).c(G).rel(-1.8f, -1.8f, -2.6f, 3.6f, 3.2f, 3.6f);
-			k.c(GD).rel(-1.3f, -0.6f, -4.6f, 2.6f, 1.8f, 2.2f);
-			k.c(Y).rel(-1.2f, 1.0f, -4.4f, 2.4f, 0.4f, 2.0f);
-			k.c(0xFFFFFF).rel(-1.1f, 0.6f, -4.7f, 0.4f, 0.6f, 0.3f).rel(0.7f, 0.6f, -4.7f, 0.4f, 0.6f, 0.3f);
-			k.glow(0xFF2A2A).rel(-1.85f, -1.2f, -2.2f, 0.3f, 0.7f, 0.9f).rel(1.55f, -1.2f, -2.2f, 0.3f, 0.7f, 0.9f);
-			k.c(0xF2E6D0).rel(-1.4f, -3.4f, -0.4f, 0.5f, 1.8f, 0.5f).rel(0.9f, -3.4f, -0.4f, 0.5f, 1.8f, 0.5f);
-			k.c(0xF2E6D0).rel(-1.4f, -4.0f, 0.1f, 0.5f, 0.6f, 1.0f).rel(0.9f, -4.0f, 0.1f, 0.5f, 0.6f, 1.0f);
-			k.c(Y).rel(-3.4f, 0.0f, -4.0f, 2.0f, 0.25f, 0.25f).rel(1.4f, 0.0f, -4.0f, 2.0f, 0.25f, 0.25f);
-			k.c(GD).rel(-0.4f, -2.4f, -1.6f, 0.8f, 0.8f, 3.4f);
-			k.g("f0", 0, -2f, 0).glow(0xFFB300).rel(-0.6f, -0.6f, -0.6f, 1.2f, 1.2f, 1.2f);
-			k.glow(0xE53935).rel(-0.25f, -0.25f, -0.7f, 0.5f, 0.5f, 0.2f);
-		}, FLY);
-
-		// ============================================================ Jujutsu Kaisen: Göttlicher Hund
-		pet("pet_divinedog", "Göttlicher Hund", "Jujutsu Kaisen", 1200, b -> {
-			Kit k = new Kit(b, GX + 1f, GY, GZ);
-			int W = 0xF2F4F8, G = 0xC9D2E0, DK = 0x22252E;
-			k.g("l0", -1.7f, -4.0f, -3.2f).c(W).box(-2.5f, -4.0f, -4.0f, 1.6f, 4.0f, 1.6f);
-			k.c(DK).box(-2.55f, -1.0f, -4.05f, 1.7f, 1.0f, 1.7f);
-			k.g("l1", 1.7f, -4.0f, -3.2f).c(W).box(0.9f, -4.0f, -4.0f, 1.6f, 4.0f, 1.6f);
-			k.c(DK).box(0.85f, -1.0f, -4.05f, 1.7f, 1.0f, 1.7f);
-			k.g("l2", -1.7f, -4.0f, 2.8f).c(W).box(-2.5f, -4.0f, 2.0f, 1.6f, 4.0f, 1.6f);
-			k.g("l3", 1.7f, -4.0f, 2.8f).c(W).box(0.9f, -4.0f, 2.0f, 1.6f, 4.0f, 1.6f);
-			k.g("b", 0, 0, 0).c(W).box(-2.9f, -8.2f, -4.6f, 5.8f, 4.4f, 9.0f);
-			k.c(G).box(-3.1f, -8.6f, -4.9f, 6.2f, 4.2f, 3.0f);
-			k.c(DK).box(-3.0f, -8.4f, 0.6f, 6.0f, 0.6f, 0.8f).box(-3.0f, -8.4f, 2.2f, 6.0f, 0.6f, 0.8f);
-			k.c(0x7C4DFF).box(-3.2f, -8.9f, -5.4f, 6.4f, 0.7f, 1.0f);
-			k.g("t0", 0, -7.4f, 4.2f).rot(0.55f, 0, 0).c(W).rel(-1.1f, -1.1f, 0, 2.2f, 2.2f, 4.4f);
-			k.c(DK).rel(-1.2f, -1.2f, 3.6f, 2.4f, 2.4f, 1.4f);
-			k.g("h", 0, -8.2f, -4.4f).c(W).box(-3.0f, -13.2f, -8.4f, 6.0f, 5.4f, 5.0f);
-			k.c(G).box(-1.6f, -10.8f, -10.6f, 3.2f, 2.6f, 2.4f);
-			k.c(DK).box(-0.7f, -10.9f, -10.8f, 1.4f, 0.9f, 0.4f);
-			k.c(W).pair(1.3f, -15.8f, -7.0f, 1.7f, 2.8f, 1.4f);
-			k.c(DK).pair(1.4f, -16.0f, -7.1f, 1.5f, 1.0f, 1.6f);
-			k.c(DK).pair(0.7f, -12.4f, -8.5f, 1.4f, 0.4f, 0.2f);
-			k.glow(0x57E8FF).pair(0.9f, -12.0f, -8.55f, 1.0f, 0.6f, 0.15f);
-			k.c(DK).box(-0.5f, -13.4f, -8.5f, 1.0f, 1.6f, 0.2f);
-			sparks(k, -6f, 0x9B5CF0, 0x3A1E6A, 3);
-		}, WALK);
-
-		// ============================================================ Demon Slayer: Kasugai-Krähe
-		pet("pet_crow", "Kasugai-Krähe", "Demon Slayer", 900, b -> {
-			Kit k = new Kit(b, GX - 2f, FY - 4f, GZ);
-			int K = 0x1C1C24, KL = 0x353545, Y = 0xF2B705;
-			k.g("b", 0, 0, 0).c(K).box(-1.8f, -2.0f, -2.6f, 3.6f, 3.6f, 5.0f);
-			k.c(KL).box(-1.2f, -0.4f, -2.8f, 2.4f, 1.8f, 0.4f);
-			k.c(K).box(-1.4f, -1.2f, 2.2f, 2.8f, 0.8f, 3.0f).box(-1.0f, -1.0f, 4.8f, 2.0f, 0.6f, 1.2f);
-			k.g("h", 0, -2.0f, -2.4f).c(K).box(-1.7f, -5.2f, -4.4f, 3.4f, 3.4f, 3.4f);
-			k.c(Y).box(-0.6f, -3.6f, -6.4f, 1.2f, 1.0f, 2.2f);
-			k.c(0xE09F00).box(-0.5f, -2.9f, -5.8f, 1.0f, 0.4f, 1.4f);
-			k.c(0xFFFFFF).pair(1.2f, -4.6f, -3.6f, 0.6f, 0.8f, 0.8f);
-			k.c(0x0A0A0A).pair(1.3f, -4.4f, -3.5f, 0.6f, 0.5f, 0.5f);
-			k.c(0xD7263D).box(-1.75f, -2.2f, -4.0f, 3.5f, 0.4f, 3.0f);
-			k.g("w0", -1.8f, -1.4f, 0).c(K).rel(-5.0f, -0.3f, -1.8f, 5.0f, 0.5f, 3.6f);
-			k.c(KL).rel(-6.4f, -0.2f, -1.2f, 1.6f, 0.4f, 3.4f);
-			k.g("w1", 1.8f, -1.4f, 0).c(K).rel(0f, -0.3f, -1.8f, 5.0f, 0.5f, 3.6f);
-			k.c(KL).rel(4.8f, -0.2f, -1.2f, 1.6f, 0.4f, 3.4f);
-			k.g("b", 0, 0, 0).c(0xE09F00).box(-1.0f, 1.6f, -0.6f, 0.6f, 1.2f, 0.6f).box(0.4f, 1.6f, -0.6f, 0.6f, 1.2f, 0.6f);
-		}, FLY);
-
-		// ============================================================ Hunter x Hunter: Fuchsbär
-		pet("pet_foxbear", "Fuchsbär", "Hunter x Hunter", 900, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int BR = 0x8A5A32, BD = 0x5E3A1E, CR = 0xE9C9A0;
-			k.g("l0", -1.6f, -2.6f, -2.0f).c(BD).box(-2.4f, -2.6f, -2.8f, 1.6f, 2.6f, 1.6f);
-			k.g("l1", 1.6f, -2.6f, -2.0f).c(BD).box(0.8f, -2.6f, -2.8f, 1.6f, 2.6f, 1.6f);
-			k.g("l2", -1.6f, -2.6f, 2.0f).c(BD).box(-2.4f, -2.6f, 1.2f, 1.6f, 2.6f, 1.6f);
-			k.g("l3", 1.6f, -2.6f, 2.0f).c(BD).box(0.8f, -2.6f, 1.2f, 1.6f, 2.6f, 1.6f);
-			k.g("b", 0, 0, 0).c(BR).box(-3.0f, -6.6f, -3.4f, 6.0f, 4.4f, 7.0f);
-			k.c(CR).box(-2.0f, -4.4f, -3.6f, 4.0f, 2.0f, 2.6f);
-			k.g("t0", 0, -5.4f, 3.4f).rot(0.4f, 0, 0).c(BR).rel(-1.6f, -1.6f, 0, 3.2f, 3.2f, 2.6f);
-			k.c(CR).rel(-1.2f, -1.2f, 2.4f, 2.4f, 2.4f, 1.4f);
-			k.g("h", 0, -6.2f, -3.0f).c(BR).box(-3.4f, -11.6f, -6.6f, 6.8f, 5.8f, 5.0f);
-			k.c(CR).box(-2.0f, -8.4f, -7.8f, 4.0f, 2.4f, 1.4f);
-			k.c(0x1A1008).box(-0.6f, -8.6f, -7.95f, 1.2f, 0.8f, 0.3f);
-			k.c(BR).pair(1.8f, -14.0f, -5.0f, 2.4f, 2.6f, 1.2f);
-			k.c(0xF2A98C).pair(2.3f, -13.4f, -5.1f, 1.4f, 1.6f, 0.2f);
-			eyes(k, 0.8f, -10.6f, -6.75f, 1.6f, 1.6f, 0x3A2412);
-			k.c(0x5E3A1E).pair(0.8f, -11.2f, -6.8f, 1.6f, 0.3f, 0.2f);
-		}, WALK);
-
-		// ============================================================ Himmlisch: Cherub
-		pet("pet_cherub", "Mini-Engel", "Levora", 800, b -> {
-			Kit k = new Kit(b, GX - 1f, FY - 3f, GZ);
-			int SK = 0xF6D6B8, W = 0xFFFFFF, G = 0xFFD54F;
-			k.g("b", 0, 0, 0).c(W).box(-1.8f, -1.0f, -1.4f, 3.6f, 3.8f, 2.8f);
-			k.c(G).box(-1.9f, 0.6f, -1.5f, 3.8f, 0.5f, 3.0f);
-			k.c(SK).box(-1.2f, 2.8f, -0.8f, 1.0f, 1.2f, 1.0f).box(0.2f, 2.8f, -0.8f, 1.0f, 1.2f, 1.0f);
-			k.g("h", 0, -1.0f, 0).c(SK).box(-2.8f, -6.4f, -2.6f, 5.6f, 5.4f, 5.2f);
-			k.c(G).box(-3.0f, -6.8f, -2.8f, 6.0f, 1.8f, 5.6f).box(-3.0f, -5.4f, 1.8f, 6.0f, 3.0f, 1.0f);
-			k.c(G).box(-3.0f, -5.4f, -2.85f, 1.2f, 1.2f, 0.4f).box(1.4f, -5.6f, -2.85f, 1.6f, 1.0f, 0.4f);
-			eyes(k, 0.5f, -4.2f, -2.75f, 1.4f, 1.6f, 0x4FA3FF);
-			k.c(0xF7A8C0).pair(1.9f, -2.6f, -2.7f, 0.8f, 0.5f, 0.15f);
-			k.c(0xD46A6A).box(-0.5f, -2.1f, -2.7f, 1.0f, 0.3f, 0.15f);
-			k.g("r", 0, -8.2f, 0).glow(0xFFE27A);
-			for (int i = 0; i < 12; i++) {
-				float a = i * PI / 6f;
-				k.rot(0, a, 0).rel(-0.55f, -0.25f, 2.0f, 1.1f, 0.5f, 0.5f);
-			}
-			k.g("w0", -1.6f, 0.4f, 1.4f).rot(0, 0.4f, 0).c(W).rel(-4.4f, -2.6f, 0, 4.4f, 2.6f, 0.5f);
-			k.c(0xEEF2F8).rel(-3.6f, 0f, 0, 3.6f, 1.4f, 0.5f).rel(-2.4f, 1.4f, 0, 2.4f, 1.0f, 0.5f);
-			k.g("w1", 1.6f, 0.4f, 1.4f).rot(0, -0.4f, 0).c(W).rel(0f, -2.6f, 0, 4.4f, 2.6f, 0.5f);
-			k.c(0xEEF2F8).rel(0f, 0f, 0, 3.6f, 1.4f, 0.5f).rel(0f, 1.4f, 0, 2.4f, 1.0f, 0.5f);
-		}, FLY);
-
-		// ============================================================ Levora: Babydrache
-		pet("pet_babydragon", "Babydrache", "Levora", 1300, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int R = 0xD83A3A, RD = 0x9E2222, Y = 0xF7C96A, H = 0xF2E6D0;
-			k.g("l2", -1.6f, -3.0f, 1.4f).c(R).box(-2.6f, -3.0f, 0.2f, 2.0f, 3.0f, 2.4f);
-			k.c(H).box(-2.6f, -0.5f, -0.2f, 2.0f, 0.5f, 0.6f);
-			k.g("l3", 1.6f, -3.0f, 1.4f).c(R).box(0.6f, -3.0f, 0.2f, 2.0f, 3.0f, 2.4f);
-			k.c(H).box(0.6f, -0.5f, -0.2f, 2.0f, 0.5f, 0.6f);
-			k.g("b", 0, 0, 0).c(R).box(-2.6f, -7.6f, -2.2f, 5.2f, 5.0f, 4.4f);
-			k.c(Y).box(-1.8f, -7.0f, -2.45f, 3.6f, 4.2f, 0.4f);
-			k.c(RD);
-			for (int i = 0; i < 3; i++) k.box(-0.4f, -8.2f + i * 0.2f, -1.0f + i * 1.4f, 0.8f, 0.8f, 0.8f);
-			k.g("t0", 0, -3.2f, 2.0f).rot(0.9f, 0, 0).c(R).rel(-1.0f, -1.0f, 0, 2.0f, 2.0f, 3.0f);
-			k.c(R).rel(-0.7f, -0.7f, 2.8f, 1.4f, 1.4f, 2.4f);
-			k.c(RD).rel(-1.0f, -0.3f, 5.0f, 2.0f, 0.6f, 1.4f);
-			k.g("w0", -2.4f, -7.0f, 1.2f).rot(0, 0.5f, 0).c(RD).rel(-4.6f, -3.0f, 0, 4.6f, 0.6f, 0.4f);
-			k.c(0xF08080).rel(-4.4f, -2.4f, 0, 4.4f, 2.4f, 0.3f).rel(-3.0f, 0f, 0, 3.0f, 1.2f, 0.3f);
-			k.g("w1", 2.4f, -7.0f, 1.2f).rot(0, -0.5f, 0).c(RD).rel(0f, -3.0f, 0, 4.6f, 0.6f, 0.4f);
-			k.c(0xF08080).rel(0f, -2.4f, 0, 4.4f, 2.4f, 0.3f).rel(0f, 0f, 0, 3.0f, 1.2f, 0.3f);
-			k.g("h", 0, -7.4f, -1.0f).c(R).box(-3.0f, -12.6f, -4.4f, 6.0f, 5.2f, 5.2f);
-			k.c(R).box(-2.0f, -10.4f, -6.6f, 4.0f, 2.6f, 2.4f);
-			k.c(Y).box(-1.8f, -8.4f, -6.7f, 3.6f, 0.6f, 2.4f);
-			k.c(0x3A0A0A).box(-1.2f, -10.2f, -6.75f, 0.5f, 0.4f, 0.2f).box(0.7f, -10.2f, -6.75f, 0.5f, 0.4f, 0.2f);
-			eyes(k, 0.6f, -12.0f, -4.55f, 1.6f, 1.8f, 0x2E9E4F);
-			k.c(H).pair(1.4f, -14.6f, -1.6f, 0.9f, 2.4f, 0.9f);
-			k.c(H).pair(1.7f, -15.4f, -1.0f, 0.6f, 1.0f, 0.6f);
-		}, WALK);
-
-		// ============================================================ Levora: Glückskatze
-		pet("pet_cat", "Schwarze Katze", "Levora", 500, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int K = 0x22222A, KL = 0x34343F, R = 0xD7263D, G = 0xFFD23F;
-			k.g("l0", -1.1f, -3.0f, -2.4f).c(K).box(-1.7f, -3.0f, -3.0f, 1.2f, 3.0f, 1.2f);
-			k.g("l1", 1.1f, -3.0f, -2.4f).c(K).box(0.5f, -3.0f, -3.0f, 1.2f, 3.0f, 1.2f);
-			k.g("l2", -1.1f, -3.0f, 2.2f).c(K).box(-1.7f, -3.0f, 1.6f, 1.2f, 3.0f, 1.2f);
-			k.g("l3", 1.1f, -3.0f, 2.2f).c(K).box(0.5f, -3.0f, 1.6f, 1.2f, 3.0f, 1.2f);
-			k.g("b", 0, 0, 0).c(K).box(-2.0f, -5.8f, -3.4f, 4.0f, 2.8f, 6.6f);
-			k.g("t0", 0, -5.2f, 3.0f).rot(-0.6f, 0, 0).c(K).rel(-0.5f, -6.0f, -0.5f, 1.0f, 6.0f, 1.0f);
-			k.c(KL).rel(-0.55f, -6.6f, -0.2f, 1.1f, 1.2f, 1.6f);
-			k.g("h", 0, -5.4f, -3.2f).c(K).box(-2.6f, -9.6f, -6.4f, 5.2f, 4.4f, 4.0f);
-			k.c(K).pair(1.0f, -11.0f, -5.2f, 1.6f, 1.6f, 1.0f).pair(1.4f, -11.8f, -5.2f, 0.8f, 0.9f, 1.0f);
-			k.c(0xF7A8C0).pair(1.3f, -10.8f, -5.3f, 0.9f, 0.9f, 0.2f);
-			k.glow(0xFFE04A).pair(0.6f, -8.6f, -6.55f, 1.3f, 1.1f, 0.2f);
-			k.c(0x0A0A0A).pair(1.05f, -8.6f, -6.6f, 0.4f, 1.1f, 0.2f);
-			k.c(0xF7A8C0).box(-0.35f, -7.0f, -6.55f, 0.7f, 0.4f, 0.2f);
-			k.c(R).box(-2.1f, -6.2f, -4.6f, 4.2f, 0.7f, 2.4f);
-			k.glow(G).cube(0f, -5.2f, -4.9f, 1.1f);
-		}, WALK);
-
-		// ============================================================ Attack on Titan: Mini-Titan
-		pet("pet_titan", "Mini-Titan", "Attack on Titan", 1100, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int SK = 0xE0A890, SD = 0xB97A62, M = 0x6A2A22, HR = 0x3A2A1E;
-			k.g("l0", -1.2f, -4.2f, 0).c(SK).box(-2.1f, -4.2f, -0.9f, 1.8f, 4.2f, 1.8f);
-			k.c(SD).box(-2.2f, -0.6f, -1.2f, 2.0f, 0.6f, 2.2f);
-			k.g("l1", 1.2f, -4.2f, 0).c(SK).box(0.3f, -4.2f, -0.9f, 1.8f, 4.2f, 1.8f);
-			k.c(SD).box(0.2f, -0.6f, -1.2f, 2.0f, 0.6f, 2.2f);
-			k.g("b", 0, 0, 0).c(SK).blob(0, -7.2f, 0, 2.9f, 3.4f, 2.2f, 6);
-			k.c(SD).box(-0.4f, -9.0f, -2.2f, 0.8f, 0.3f, 0.2f).box(-1.8f, -7.6f, -2.2f, 1.4f, 0.3f, 0.2f).box(0.4f, -7.6f, -2.2f, 1.4f, 0.3f, 0.2f);
-			k.g("w0", -2.8f, -9.4f, 0).c(SK).rel(-1.4f, -0.4f, -0.8f, 1.4f, 5.6f, 1.6f);
-			k.g("w1", 2.8f, -9.4f, 0).c(SK).rel(0f, -0.4f, -0.8f, 1.4f, 5.6f, 1.6f);
-			k.g("h", 0, -10.4f, 0).c(SK).blob(0, -14.0f, -0.2f, 3.6f, 3.6f, 3.4f, 7);
-			k.c(HR).box(-3.5f, -17.8f, -2.6f, 7.0f, 1.4f, 5.6f).box(-3.6f, -17.0f, 0.8f, 7.2f, 3.0f, 2.2f);
-			// riesiges Grinsen
-			k.c(M).box(-2.8f, -12.8f, -3.55f, 5.6f, 1.4f, 0.3f);
-			k.c(0xFFFFFF);
-			for (int i = 0; i < 7; i++) k.box(-2.7f + i * 0.78f, -12.8f, -3.65f, 0.6f, 0.6f, 0.2f).box(-2.7f + i * 0.78f, -12.0f, -3.65f, 0.6f, 0.6f, 0.2f);
-			k.c(0xFFFFFF).pair(0.8f, -15.2f, -3.55f, 1.3f, 1.1f, 0.2f);
-			k.c(0x1A1A1A).pair(1.2f, -15.0f, -3.6f, 0.5f, 0.6f, 0.2f);
-			k.c(SD).pair(3.4f, -14.8f, -0.8f, 0.6f, 1.6f, 1.2f);
-			sparks(k, -16f, 0xFFFFFF, 0xDDE3EE, 3);
-		}, WALK);
-
-		// ============================================================ Bleach: Höllenfalter
-		pet("pet_hellbutterfly", "Höllenfalter", "Bleach", 700, b -> {
-			Kit k = new Kit(b, GX - 3f, FY - 4f, GZ);
-			int K = 0x15151C, KL = 0x3A2A5A, P = 0xB45CFF;
-			k.g("b", 0, 0, 0).c(K).box(-0.5f, -0.6f, -2.2f, 1.0f, 1.1f, 4.4f);
-			k.g("h", 0, 0, -2.2f).c(K).box(-0.6f, -0.7f, -3.2f, 1.2f, 1.2f, 1.2f);
-			k.c(K).box(-0.9f, -2.6f, -3.0f, 0.2f, 2.0f, 0.2f).box(0.7f, -2.6f, -3.0f, 0.2f, 2.0f, 0.2f);
-			for (int s2 = 0; s2 < 2; s2++) {
-				float sx = s2 == 0 ? -1f : 1f;
-				k.g("v" + s2, sx * 0.4f, 0, 0).rot(0, -sx * 0.35f, 0);
-				float o = s2 == 0 ? -1f : 0f;
-				float m = s2 == 0 ? -1f : 1f;
-				// oberer Flügellappen (senkrecht), unterer kleiner
-				k.c(K).rel(o * 5.6f, -5.4f, -0.15f, 5.6f, 4.6f, 0.3f);
-				k.c(K).rel(o * 4.4f + m * 0.6f * 0, -6.4f, -0.15f, 4.4f, 1.0f, 0.3f);
-				k.c(KL).rel(o * 3.6f + (s2 == 0 ? -1.0f : 1.0f), -4.4f, -0.2f, 3.6f, 2.4f, 0.3f);
-				k.c(K).rel(o * 4.0f, -0.9f, -0.15f, 4.0f, 3.4f, 0.3f);
-				k.c(K).rel(o * 2.6f, 2.4f, -0.15f, 2.6f, 1.2f, 0.3f);
-				k.glow(P).rel(o * 5.8f + (s2 == 0 ? 0 : 5.0f), -6.0f, -0.25f, 0.8f, 0.8f, 0.4f);
-				k.glow(P).rel(o * 4.2f + (s2 == 0 ? 0 : 3.4f), 1.6f, -0.25f, 0.8f, 0.8f, 0.4f);
-				k.glow(P).rel(o * 1.6f + (s2 == 0 ? 0 : 0.8f), -3.0f, -0.25f, 0.8f, 0.5f, 0.4f);
-			}
-		}, FLY);
-
-		// ============================================================ Chainsaw Man: Kettensägen-Hund
-		pet("pet_chainsawdog", "Kettensägen-Hund", "Chainsaw Man", 1400, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int O = 0xF27A1A, OD = 0xC75A0C, M = 0xB8BEC8, MT = 0xE8ECF4;
-			k.g("l0", -1.4f, -2.0f, -1.6f).c(OD).box(-2.1f, -2.0f, -2.3f, 1.4f, 2.0f, 1.4f);
-			k.g("l1", 1.4f, -2.0f, -1.6f).c(OD).box(0.7f, -2.0f, -2.3f, 1.4f, 2.0f, 1.4f);
-			k.g("l2", -1.4f, -2.0f, 1.8f).c(OD).box(-2.1f, -2.0f, 1.1f, 1.4f, 2.0f, 1.4f);
-			k.g("l3", 1.4f, -2.0f, 1.8f).c(OD).box(0.7f, -2.0f, 1.1f, 1.4f, 2.0f, 1.4f);
-			k.g("b", 0, 0, 0).c(O).blob(0, -4.6f, 0.2f, 2.8f, 2.6f, 3.6f, 6);
-			k.g("h", 0, -5.0f, -2.6f).c(O).blob(0, -8.4f, -3.4f, 3.0f, 2.8f, 2.6f, 6);
-			k.c(0xFFFFFF).pair(1.0f, -8.8f, -5.55f, 1.2f, 1.2f, 0.2f);
-			k.c(0x1A1A1A).pair(1.3f, -8.6f, -5.6f, 0.6f, 0.7f, 0.2f);
-			k.c(0x1A1A1A).box(-0.5f, -7.4f, -5.6f, 1.0f, 0.6f, 0.2f);
-			k.c(0xFF8FA8).box(-0.4f, -6.6f, -5.6f, 0.8f, 0.9f, 0.2f);
-			k.c(OD).pair(2.2f, -10.4f, -3.6f, 1.2f, 1.6f, 1.2f);
-			// Säge aus der Stirn
-			k.c(0x7A808C).box(-0.8f, -11.6f, -4.6f, 1.6f, 1.2f, 1.6f);
-			k.c(M).box(-0.4f, -16.2f, -4.2f, 0.8f, 4.8f, 1.4f);
-			k.c(MT);
-			for (int i = 0; i < 5; i++) k.box(-0.3f, -15.8f + i * 0.95f, -4.75f, 0.6f, 0.5f, 0.55f).box(-0.3f, -15.4f + i * 0.95f, -2.8f, 0.6f, 0.5f, 0.55f);
-			// Starterkabel als Schwanz
-			k.g("t0", 0, -4.8f, 3.6f).rot(-0.3f, 0, 0).c(0x2A2A30).rel(-0.2f, -0.2f, 0, 0.4f, 0.4f, 3.2f);
-			k.c(0x2A2A30).rel(-1.0f, -0.4f, 3.0f, 2.0f, 0.8f, 0.6f);
-		}, WALK);
-
-		// ============================================================ Memes: Capybara (mit Orange auf dem Kopf)
-		pet("pet_capybara", "Capybara", "Memes", 800, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int BR = 0x9A6A42, BD = 0x7A5032, DK = 0x2A1A10, OR = 0xFF9A1F;
-			k.g("l0", -1.6f, -2.0f, -2.2f).c(BD).box(-2.3f, -2.0f, -2.9f, 1.4f, 2.0f, 1.4f);
-			k.g("l1", 1.6f, -2.0f, -2.2f).c(BD).box(0.9f, -2.0f, -2.9f, 1.4f, 2.0f, 1.4f);
-			k.g("l2", -1.6f, -2.0f, 2.2f).c(BD).box(-2.3f, -2.0f, 1.5f, 1.4f, 2.0f, 1.4f);
-			k.g("l3", 1.6f, -2.0f, 2.2f).c(BD).box(0.9f, -2.0f, 1.5f, 1.4f, 2.0f, 1.4f);
-			k.g("b", 0, 0, 0).c(BR).blob(0, -4.6f, 0.4f, 3.0f, 2.8f, 4.6f, 6);
-			k.g("h", 0, -5.0f, -3.4f).c(BR).box(-2.4f, -9.6f, -7.6f, 4.8f, 4.2f, 4.8f);
-			k.c(BD).box(-2.0f, -8.4f, -9.4f, 4.0f, 3.0f, 2.0f);
-			k.c(DK).box(-1.2f, -8.2f, -9.5f, 0.5f, 0.6f, 0.2f).box(0.7f, -8.2f, -9.5f, 0.5f, 0.6f, 0.2f);
-			// müde, zufriedene Augen
-			k.c(DK).pair(1.0f, -8.8f, -7.7f, 1.2f, 0.3f, 0.2f);
-			k.c(BD).pair(1.6f, -10.4f, -4.4f, 1.0f, 1.0f, 0.8f);
-			// Orange auf dem Kopf
-			k.c(OR).blob(0, -10.7f, -5.4f, 1.4f, 1.1f, 1.4f, 4);
-			k.c(0x3FA34D).box(-0.2f, -12.2f, -5.6f, 0.4f, 0.5f, 0.4f).box(0.1f, -12.3f, -5.6f, 1.0f, 0.3f, 0.5f);
-		}, WALK);
-
-		// ============================================================ Memes: Doge
-		pet("pet_doge", "Doge", "Memes", 900, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int T = 0xE0A050, TD = 0xC0843A, CR = 0xFBEBD0, DK = 0x2A1A10;
-			k.g("l0", -1.4f, -3.0f, -2.2f).c(T).box(-2.1f, -3.0f, -2.9f, 1.4f, 3.0f, 1.4f);
-			k.c(CR).box(-2.15f, -0.7f, -2.95f, 1.5f, 0.7f, 1.5f);
-			k.g("l1", 1.4f, -3.0f, -2.2f).c(T).box(0.7f, -3.0f, -2.9f, 1.4f, 3.0f, 1.4f);
-			k.c(CR).box(0.65f, -0.7f, -2.95f, 1.5f, 0.7f, 1.5f);
-			k.g("l2", -1.4f, -3.0f, 2.0f).c(T).box(-2.1f, -3.0f, 1.3f, 1.4f, 3.0f, 1.4f);
-			k.g("l3", 1.4f, -3.0f, 2.0f).c(T).box(0.7f, -3.0f, 1.3f, 1.4f, 3.0f, 1.4f);
-			k.g("b", 0, 0, 0).c(T).blob(0, -5.0f, 0, 2.6f, 2.2f, 4.0f, 5);
-			k.c(CR).box(-1.6f, -4.0f, -3.4f, 3.2f, 1.6f, 2.6f);
-			// Ringelschwanz
-			k.g("t0", 0, -6.2f, 3.4f).c(T).rel(-0.8f, -2.2f, -0.6f, 1.6f, 2.2f, 1.6f);
-			k.c(CR).rel(-0.7f, -2.8f, -1.8f, 1.4f, 1.4f, 1.6f);
-			k.g("h", 0, -6.0f, -3.4f).c(T).blob(0, -9.2f, -5.2f, 2.9f, 2.5f, 2.4f, 5);
-			k.c(CR).box(-1.6f, -8.6f, -8.0f, 3.2f, 1.8f, 1.6f).box(-2.6f, -8.2f, -7.3f, 5.2f, 1.6f, 1.2f);
-			k.c(DK).box(-0.5f, -8.8f, -8.1f, 1.0f, 0.6f, 0.2f);
-			// spitze Ohren
-			k.c(T).pair(1.0f, -12.8f, -5.6f, 1.6f, 1.8f, 1.0f).pair(1.3f, -13.4f, -5.6f, 0.9f, 0.7f, 1.0f);
-			k.c(CR).pair(1.3f, -12.4f, -5.7f, 1.0f, 1.0f, 0.2f);
-			// misstrauischer Seitenblick + Augenbrauenpunkte
-			k.c(0xFFFFFF).pair(0.6f, -10.4f, -7.65f, 1.3f, 0.9f, 0.2f);
-			k.c(DK).box(-1.9f, -10.3f, -7.7f, 0.5f, 0.7f, 0.2f).box(0.6f, -10.3f, -7.7f, 0.5f, 0.7f, 0.2f);
-			k.c(CR).pair(0.9f, -11.4f, -7.4f, 0.6f, 0.4f, 0.2f);
-		}, WALK);
-
-		// ============================================================ Memes: Gummi-Ente
-		pet("pet_duck", "Gummi-Ente", "Memes", 400, b -> {
-			Kit k = new Kit(b, GX - 1f, FY - 1f, GZ);
-			int Y = 0xFFD83A, YD = 0xF0B820, OR = 0xFF7A1A;
-			k.g("k", 0, 0, 0).c(Y).blob(0, -1.6f, 0.4f, 3.0f, 2.2f, 3.6f, 5);
-			k.c(YD).box(-2.4f, -2.6f, -0.6f, 0.4f, 1.6f, 3.0f).box(2.0f, -2.6f, -0.6f, 0.4f, 1.6f, 3.0f);
-			k.c(Y).rel(-1.0f, -3.6f, 3.2f, 2.0f, 1.4f, 1.4f);
-			k.g("h", 0, -3.4f, -1.4f).c(Y).blob(0, -5.6f, -1.6f, 2.0f, 2.0f, 2.0f, 5);
-			k.c(OR).box(-1.2f, -5.2f, -4.4f, 2.4f, 0.7f, 1.4f).box(-1.0f, -4.6f, -4.2f, 2.0f, 0.5f, 1.1f);
-			k.c(0x1A1A1A).pair(0.7f, -6.6f, -3.45f, 0.6f, 0.7f, 0.2f);
-			k.c(0xFFFFFF).pair(0.95f, -6.6f, -3.5f, 0.25f, 0.25f, 0.2f);
-		}, FLY);
-
-		// ============================================================ Levora: Geistchen
-		pet("pet_ghost", "Geistchen", "Levora", 600, b -> {
-			Kit k = new Kit(b, GX - 2f, FY - 3f, GZ);
-			int W = 0xF4F6FF;
-			k.g("b", 0, 0, 0).glow(W).blob(0, -2.2f, 0, 3.0f, 3.2f, 2.8f, 6);
-			k.glow(W).box(-2.9f, -1.0f, -2.0f, 5.8f, 2.0f, 4.0f);
-			for (int i = 0; i < 4; i++) {
-				k.g("t" + i, -2.2f + i * 1.45f, 1.0f, 0).glow(i % 2 == 0 ? W : 0xDCE2F4).rel(-0.65f, 0, -1.6f, 1.3f, 1.4f + (i % 2) * 0.5f, 3.2f);
-			}
-			k.g("h", 0, 0, 0).c(0x1A1A2A).pair(0.7f, -3.6f, -2.85f, 0.9f, 1.3f, 0.2f);
-			k.c(0xFFFFFF).pair(1.1f, -3.5f, -2.9f, 0.35f, 0.35f, 0.2f);
-			k.c(0x1A1A2A).box(-0.6f, -1.8f, -2.85f, 1.2f, 0.9f, 0.2f);
-			k.c(0xFF6A8A).box(-0.4f, -1.3f, -2.9f, 0.8f, 0.6f, 0.2f);
-			k.glow(0xFFB3C8).pair(1.8f, -2.4f, -2.8f, 0.8f, 0.5f, 0.2f);
-		}, FLY);
-
-		// ============================================================ Levora: Qualle
-		pet("pet_jellyfish", "Leuchtqualle", "Levora", 900, b -> {
-			Kit k = new Kit(b, GX - 2f, FY - 5f, GZ);
-			int P = 0xFF8AD8, PL = 0xFFC6EE, PD = 0xC04AB0;
-			k.g("b", 0, 0, 0).glow(P);
-			for (int i = 0; i < 5; i++) {
-				float yy = -3.0f + i * 0.7f;
-				float r = 3.2f * (float) Math.sqrt(Math.max(0.15f, 1f - ((4 - i) / 4.6f) * ((4 - i) / 4.6f)));
-				k.glow(i == 0 ? PL : P).box(-r, yy, -r * 0.72f, 2 * r, 0.72f, 2 * r * 0.72f).box(-r * 0.72f, yy, -r, 2 * r * 0.72f, 0.72f, 2 * r);
-			}
-			k.glow(PD).box(-3.3f, 0.5f, -2.4f, 6.6f, 0.4f, 4.8f).box(-2.4f, 0.5f, -3.3f, 4.8f, 0.4f, 6.6f);
-			k.glow(0xFFFFFF).pair(0.8f, -1.4f, -3.3f, 0.6f, 0.8f, 0.2f);
-			for (int i = 0; i < 6; i++) {
-				float a = i * PI / 3f;
-				float x = (float) Math.cos(a) * 1.9f, z = (float) Math.sin(a) * 1.9f;
-				k.g("t" + i, x, 0.9f, z).glow(i % 2 == 0 ? P : PL);
-				for (int l = 0; l < 4; l++) k.rel(-0.25f + (l % 2) * 0.2f, l * 1.3f, -0.25f, 0.5f, 1.35f, 0.5f);
-			}
-			sparks(k, -1f, 0xFFC6EE, 0x8AE8FF, 3);
-		}, FLY);
-
-		// ============================================================ KLM: Katze mit Bandana und Pixel-Brille (gratis)
-		pet("pet_klm", "KLM-Katze", "KLM", 0, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int K = 0x1C1C22, KL = 0x2C2C36, R = 0xD3162B, RD = 0x8E0E1C;
-			k.g("l0", -1.1f, -3.0f, -2.4f).c(K).box(-1.7f, -3.0f, -3.0f, 1.2f, 3.0f, 1.2f);
-			k.g("l1", 1.1f, -3.0f, -2.4f).c(K).box(0.5f, -3.0f, -3.0f, 1.2f, 3.0f, 1.2f);
-			k.g("l2", -1.1f, -3.0f, 2.2f).c(K).box(-1.7f, -3.0f, 1.6f, 1.2f, 3.0f, 1.2f);
-			k.g("l3", 1.1f, -3.0f, 2.2f).c(K).box(0.5f, -3.0f, 1.6f, 1.2f, 3.0f, 1.2f);
-			k.g("b", 0, 0, 0).c(K).blob(0, -4.4f, 0, 2.1f, 1.6f, 3.6f, 4);
-			k.g("t0", 0, -5.2f, 3.0f).rot(-0.6f, 0, 0).c(K).rel(-0.5f, -6.0f, -0.5f, 1.0f, 6.0f, 1.0f);
-			k.c(R).rel(-0.55f, -6.6f, -0.55f, 1.1f, 0.9f, 1.1f);
-			k.g("h", 0, -5.4f, -3.2f).c(K).blob(0, -7.6f, -4.4f, 2.7f, 2.3f, 2.2f, 5);
-			k.c(K).pair(1.0f, -11.0f, -5.0f, 1.6f, 1.6f, 1.0f).pair(1.4f, -11.8f, -5.0f, 0.8f, 0.9f, 1.0f);
-			k.c(0xF7A8C0).pair(1.3f, -10.8f, -5.1f, 0.9f, 0.9f, 0.2f);
-			// Bandana
-			k.c(R).box(-2.8f, -9.6f, -6.75f, 5.6f, 1.1f, 4.8f);
-			k.c(K).box(-1.8f, -9.3f, -6.8f, 0.4f, 0.4f, 0.1f).box(0.2f, -9.4f, -6.8f, 0.4f, 0.4f, 0.1f).box(1.6f, -9.2f, -6.8f, 0.4f, 0.4f, 0.1f);
-			k.c(RD).box(-0.6f, -9.7f, -2.2f, 1.2f, 1.2f, 0.6f);
-			// Pixel-Brille
-			k.c(0x0A0A0C).box(-2.7f, -8.2f, -6.75f, 5.4f, 0.5f, 0.2f).box(-2.3f, -7.7f, -6.75f, 2.0f, 0.6f, 0.2f).box(0.3f, -7.7f, -6.75f, 2.0f, 0.6f, 0.2f);
-			k.glow(0xFF2A3A).box(-2.0f, -7.6f, -6.8f, 0.4f, 0.4f, 0.1f).box(0.6f, -7.6f, -6.8f, 0.4f, 0.4f, 0.1f);
-			k.c(0xF7A8C0).box(-0.35f, -6.6f, -6.75f, 0.7f, 0.4f, 0.2f);
-			k.c(KL).box(-1.9f, -5.9f, -4.3f, 3.8f, 0.6f, 1.6f);
-		}, WALK);
-
-
-		// ============================================================ Winter: Pinguin
-		pet("pet_penguin", "Pinguin", "Winter", 700, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int K = 0x1E2230, W = 0xF6F6F2, O = 0xFF9A1F, R = 0xD32F2F;
-			k.g("l0", -1.1f, -0.8f, -0.4f).c(O).box(-1.9f, -0.8f, -1.8f, 1.6f, 0.8f, 2.2f);
-			k.g("l1", 1.1f, -0.8f, -0.4f).c(O).box(0.3f, -0.8f, -1.8f, 1.6f, 0.8f, 2.2f);
-			k.g("b", 0, 0, 0).c(K).blob(0, -4.6f, 0.2f, 3.0f, 3.8f, 2.8f, 7);
-			k.c(W).blob(0, -4.2f, -0.9f, 2.2f, 3.0f, 2.0f, 6);
-			k.g("w0", -2.8f, -6.4f, 0).c(K).rel(-0.7f, 0, -1.2f, 0.7f, 4.0f, 2.4f);
-			k.g("w1", 2.8f, -6.4f, 0).c(K).rel(0, 0, -1.2f, 0.7f, 4.0f, 2.4f);
-			k.g("h", 0, -7.6f, 0).c(K).blob(0, -10.0f, 0, 2.6f, 2.3f, 2.4f, 5);
-			k.c(W).pair(0.4f, -11.0f, -2.35f, 1.4f, 1.8f, 0.3f);
-			k.c(0x111118).pair(0.8f, -10.6f, -2.5f, 0.6f, 0.8f, 0.2f);
-			k.c(W).pair(1.05f, -10.5f, -2.55f, 0.25f, 0.25f, 0.2f);
-			k.c(O).box(-0.6f, -9.6f, -3.6f, 1.2f, 0.8f, 1.4f);
-			// Schal
-			k.g("b", 0, 0, 0).c(R).box(-2.5f, -8.0f, -2.4f, 5.0f, 0.9f, 4.8f);
-			k.c(0xFFFFFF).box(-2.55f, -7.7f, -2.45f, 5.1f, 0.25f, 4.9f);
-			k.g("t0", 1.6f, -7.4f, -2.2f).c(R).rel(-0.6f, 0, -0.3f, 1.2f, 2.6f, 0.4f);
-		}, WALK);
-
-		// ============================================================ Winter: Schneemann
-		pet("pet_snowman", "Schneemann", "Winter", 600, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int W = 0xF8FBFF, WS = 0xDDE6F2, K = 0x1A1A22, O = 0xFF7A1A, R = 0x2E7D32, BR = 0x6B4423;
-			k.g("b", 0, 0, 0).c(W).blob(0, -2.6f, 0, 3.4f, 2.6f, 3.4f, 6);
-			k.c(W).blob(0, -6.8f, 0, 2.6f, 2.0f, 2.6f, 5);
-			k.c(K).box(-0.4f, -7.6f, -2.75f, 0.8f, 0.8f, 0.3f).box(-0.4f, -6.0f, -2.75f, 0.8f, 0.8f, 0.3f).box(-0.4f, -3.6f, -3.5f, 0.8f, 0.8f, 0.3f);
-			k.c(R).box(-2.3f, -8.8f, -2.3f, 4.6f, 0.9f, 4.6f);
-			k.g("t0", 1.5f, -8.4f, -2.0f).c(R).rel(-0.5f, 0, -0.3f, 1.0f, 2.8f, 0.4f);
-			k.g("w0", -2.4f, -7.0f, 0).rot(0, 0, 0.9f).c(BR).rel(-0.3f, -0.3f, -0.3f, 0.6f, 0.6f, 0.6f).rel(-3.6f, -0.25f, -0.25f, 3.6f, 0.5f, 0.5f);
-			k.rel(-2.6f, -1.4f, -0.2f, 0.4f, 1.2f, 0.4f);
-			k.g("w1", 2.4f, -7.0f, 0).rot(0, 0, -0.9f).c(BR).rel(0, -0.25f, -0.25f, 3.6f, 0.5f, 0.5f);
-			k.rel(2.2f, -1.4f, -0.2f, 0.4f, 1.2f, 0.4f);
-			k.g("h", 0, -8.8f, 0).c(W).blob(0, -10.6f, 0, 2.0f, 1.8f, 2.0f, 5);
-			k.c(K).pair(0.5f, -11.3f, -1.95f, 0.6f, 0.6f, 0.2f);
-			k.c(O).box(-0.35f, -10.7f, -3.8f, 0.7f, 0.7f, 2.0f);
-			k.c(K);
-			for (int i = 0; i < 5; i++) k.box(-1.3f + i * 0.55f, -9.7f + Math.abs(i - 2) * -0.15f, -1.9f, 0.35f, 0.35f, 0.2f);
-			k.c(K).box(-1.8f, -12.6f, -1.8f, 3.6f, 0.4f, 3.6f).box(-1.2f, -14.8f, -1.2f, 2.4f, 2.4f, 2.4f);
-			k.c(0xC62828).box(-1.25f, -13.0f, -1.25f, 2.5f, 0.45f, 2.5f);
-		}, WALK);
-
-		// ============================================================ Gamer: Mini-Roboter
-		pet("pet_robot", "Mini-Roboter", "Gamer", 1100, b -> {
-			Kit k = new Kit(b, GX - 1f, FY - 2f, GZ);
-			int S = 0xC8D0DC, SD = 0x8C96A6, K = 0x161A22, C = 0x39E6FF, M = 0xFF2BD6;
-			k.g("b", 0, 0, 0).c(S).box(-2.4f, -3.6f, -2.0f, 4.8f, 4.2f, 4.0f);
-			k.c(SD).box(-2.5f, -1.0f, -2.1f, 5.0f, 0.6f, 4.2f);
-			k.glow(C).box(-1.2f, -2.8f, -2.15f, 2.4f, 1.0f, 0.2f);
-			k.glow(0x7CFF6A).box(-0.6f, -1.5f, -2.15f, 0.5f, 0.4f, 0.2f);
-			k.glow(M).box(0.3f, -1.5f, -2.15f, 0.5f, 0.4f, 0.2f);
-			// Düse
-			k.c(SD).box(-1.2f, 0.6f, -1.2f, 2.4f, 0.8f, 2.4f);
-			k.glow(0x6AD8FF).box(-0.8f, 1.4f, -0.8f, 1.6f, 0.8f, 1.6f);
-			k.glow(0xFFFFFF).box(-0.4f, 2.2f, -0.4f, 0.8f, 0.6f, 0.8f);
-			k.g("w0", -2.4f, -2.6f, 0).c(SD).rel(-1.6f, -0.4f, -0.4f, 1.6f, 0.8f, 0.8f).c(S).rel(-2.2f, -0.6f, -0.7f, 0.8f, 2.2f, 1.4f);
-			k.g("w1", 2.4f, -2.6f, 0).c(SD).rel(0, -0.4f, -0.4f, 1.6f, 0.8f, 0.8f).c(S).rel(1.4f, -0.6f, -0.7f, 0.8f, 2.2f, 1.4f);
-			k.g("h", 0, -3.6f, 0).c(S).box(-2.6f, -8.2f, -2.4f, 5.2f, 4.4f, 4.8f);
-			k.c(K).box(-2.2f, -7.6f, -2.55f, 4.4f, 3.0f, 0.3f);
-			k.glow(C).box(-1.7f, -7.0f, -2.65f, 1.2f, 1.4f, 0.2f).box(0.5f, -7.0f, -2.65f, 1.2f, 1.4f, 0.2f);
-			k.glow(C).box(-1.0f, -5.3f, -2.65f, 2.0f, 0.35f, 0.2f);
-			k.c(SD).box(-0.2f, -10.0f, -0.2f, 0.4f, 1.8f, 0.4f);
-			k.glow(M).cube(0, -10.4f, 0, 0.9f);
-			k.c(SD).pair(2.6f, -6.8f, -0.8f, 0.5f, 1.6f, 1.6f);
-		}, FLY);
-
-		// ============================================================ Gamer: Schleimi
-		pet("pet_slime", "Schleimi", "Gamer", 450, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int G = 0x6FE06A, GD = 0x3FAE3C, GL = 0xB9FFB0, K = 0x1A3A1A;
-			k.g("b", 0, 0, 0).c(GD).box(-2.4f, -4.4f, -2.4f, 4.8f, 4.4f, 4.8f);
-			k.g("h", 0, 0, 0).glow(G).box(-3.2f, -6.4f, -3.2f, 6.4f, 6.4f, 6.4f);
-			k.glow(GL).box(-2.8f, -6.2f, -3.3f, 1.4f, 1.0f, 0.2f);
-			k.c(K).box(-2.0f, -4.6f, -3.35f, 1.2f, 1.2f, 0.2f).box(0.8f, -4.6f, -3.35f, 1.2f, 1.2f, 0.2f);
-			k.c(K).box(-0.4f, -2.2f, -3.35f, 0.8f, 0.6f, 0.2f);
-			k.c(0xFF8AB0).box(-2.6f, -3.0f, -3.33f, 0.9f, 0.5f, 0.2f).box(1.7f, -3.0f, -3.33f, 0.9f, 0.5f, 0.2f);
-		}, WALK);
-
-		// ============================================================ Natur: Axolotl
-		pet("pet_axolotl", "Axolotl", "Levora", 750, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int P = 0xFFA6C9, PD = 0xE9789F, G = 0xFF5E9A, K = 0x1A1A22;
-			k.g("l0", -1.6f, -1.2f, -1.8f).c(PD).box(-2.4f, -1.2f, -2.3f, 1.0f, 1.2f, 1.0f);
-			k.g("l1", 1.6f, -1.2f, -1.8f).c(PD).box(1.4f, -1.2f, -2.3f, 1.0f, 1.2f, 1.0f);
-			k.g("l2", -1.6f, -1.2f, 1.6f).c(PD).box(-2.4f, -1.2f, 1.1f, 1.0f, 1.2f, 1.0f);
-			k.g("l3", 1.6f, -1.2f, 1.6f).c(PD).box(1.4f, -1.2f, 1.1f, 1.0f, 1.2f, 1.0f);
-			k.g("b", 0, 0, 0).c(P).blob(0, -2.2f, 0.4f, 2.0f, 1.2f, 3.4f, 4);
-			k.g("t0", 0, -2.2f, 3.6f).c(P).rel(-0.4f, -1.4f, 0, 0.8f, 2.6f, 4.0f);
-			k.c(PD).rel(-0.25f, -1.9f, 0.6f, 0.5f, 0.6f, 3.2f);
-			k.g("h", 0, -2.4f, -2.6f).c(P).box(-2.6f, -4.2f, -6.0f, 5.2f, 3.2f, 3.6f);
-			// Kiemen-Fächer
-			for (int s = -1; s <= 1; s += 2) {
-				k.glow(G).box(s > 0 ? 2.6f : -3.4f, -5.2f, -4.4f, 0.8f, 0.8f, 0.6f);
-				k.glow(G).box(s > 0 ? 2.6f : -3.6f, -4.2f, -4.6f, 1.0f, 0.6f, 0.6f);
-				k.glow(G).box(s > 0 ? 2.6f : -3.4f, -3.2f, -4.4f, 0.8f, 0.6f, 0.6f);
-			}
-			k.c(K).pair(1.1f, -3.4f, -6.1f, 0.7f, 0.7f, 0.2f);
-			k.c(PD).box(-1.0f, -1.9f, -6.1f, 2.0f, 0.3f, 0.2f);
-		}, WALK);
-
-		// ============================================================ Natur: Biene
-		pet("pet_bee", "Hummel", "Levora", 550, b -> {
-			Kit k = new Kit(b, GX - 2f, FY - 3f, GZ);
-			int Y = 0xFFC928, K = 0x1E1A16, W = 0xE8F6FF;
-			k.g("b", 0, 0, 0).c(Y).blob(0, -2.0f, 0.4f, 2.4f, 2.0f, 3.0f, 5);
-			k.c(K).box(-2.45f, -3.2f, -0.2f, 4.9f, 2.6f, 0.8f).box(-2.2f, -3.0f, 1.6f, 4.4f, 2.2f, 0.7f);
-			k.c(K).box(-0.3f, -2.3f, 3.3f, 0.6f, 0.6f, 0.9f);
-			k.g("w0", -1.0f, -4.0f, 0.4f).glow(W).rel(-3.0f, -0.2f, -1.2f, 3.0f, 0.3f, 2.4f);
-			k.g("w1", 1.0f, -4.0f, 0.4f).glow(W).rel(0, -0.2f, -1.2f, 3.0f, 0.3f, 2.4f);
-			k.g("h", 0, -2.0f, -2.4f).c(K).blob(0, -2.2f, -3.4f, 1.8f, 1.6f, 1.4f, 4);
-			k.c(0xFFFFFF).pair(0.5f, -3.0f, -4.75f, 0.7f, 0.8f, 0.2f);
-			k.c(0x111111).pair(0.7f, -2.8f, -4.85f, 0.35f, 0.45f, 0.1f);
-			k.c(K).pair(0.6f, -5.4f, -3.6f, 0.3f, 1.8f, 0.3f);
-			k.c(Y).pair(0.5f, -5.8f, -3.7f, 0.5f, 0.5f, 0.5f);
-			k.c(0xFF8AA8).pair(1.0f, -1.9f, -4.7f, 0.6f, 0.35f, 0.1f);
-		}, FLY);
-
-		// ============================================================ Natur: Eule
-		pet("pet_owl", "Schneeeule", "Winter", 900, b -> {
-			Kit k = new Kit(b, GX - 1f, FY - 2f, GZ);
-			int W = 0xF4F4F0, G = 0xC8C8C4, K = 0x22201C, Y = 0xFFC928, O = 0xE89A2A;
-			k.g("b", 0, 0, 0).c(W).blob(0, -3.4f, 0, 2.8f, 3.4f, 2.4f, 6);
-			k.c(G);
-			for (int i = 0; i < 4; i++) k.box(-1.6f + (i % 2) * 1.6f, -3.6f + i * 1.0f, -2.45f, 0.6f, 0.3f, 0.2f);
-			k.g("w0", -2.6f, -5.0f, 0).c(W).rel(-0.8f, 0, -1.6f, 0.8f, 4.4f, 3.2f).c(G).rel(-0.85f, 3.0f, -1.6f, 0.9f, 0.4f, 3.2f);
-			k.g("w1", 2.6f, -5.0f, 0).c(W).rel(0, 0, -1.6f, 0.8f, 4.4f, 3.2f).c(G).rel(-0.05f, 3.0f, -1.6f, 0.9f, 0.4f, 3.2f);
-			k.g("b", 0, 0, 0).c(O).box(-1.4f, -0.2f, -1.4f, 1.0f, 0.6f, 1.2f).box(0.4f, -0.2f, -1.4f, 1.0f, 0.6f, 1.2f);
-			k.g("h", 0, -6.4f, 0).c(W).blob(0, -8.6f, 0, 2.6f, 2.2f, 2.3f, 5);
-			k.c(W).pair(1.4f, -11.4f, -0.6f, 1.0f, 1.2f, 1.0f);
-			k.glow(Y).pair(0.4f, -9.6f, -2.35f, 1.6f, 1.6f, 0.3f);
-			k.c(K).pair(0.85f, -9.15f, -2.5f, 0.7f, 0.7f, 0.2f);
-			k.c(0xFFFFFF).pair(1.05f, -9.05f, -2.55f, 0.25f, 0.25f, 0.1f);
-			k.c(K).box(-0.35f, -8.0f, -2.6f, 0.7f, 0.9f, 0.4f);
-		}, FLY);
-
-		// ============================================================ Memes: Winkekatze
-		pet("pet_luckycat", "Winkekatze", "Memes", 800, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int W = 0xFBF8F2, R = 0xD32F2F, G = 0xFFC93C, K = 0x1A1A22, P = 0xFF9AB8;
-			k.g("b", 0, 0, 0).c(W).blob(0, -3.0f, 0, 3.0f, 3.0f, 2.6f, 6);
-			k.c(G).box(-1.6f, -2.8f, -2.75f, 3.2f, 2.2f, 0.3f);
-			k.c(K).box(-1.0f, -2.2f, -2.85f, 2.0f, 1.0f, 0.1f);
-			k.c(R).box(-2.6f, -5.4f, -2.2f, 5.2f, 0.7f, 4.4f);
-			k.glow(G).cube(0, -4.8f, -2.4f, 1.0f);
-			k.c(W).box(-2.8f, -1.0f, -2.6f, 1.4f, 1.0f, 1.6f);
-			// winkende Pfote
-			k.g("w0", 2.6f, -4.6f, -0.4f).c(W).rel(-0.6f, -4.0f, -0.8f, 1.6f, 4.4f, 1.6f);
-			k.c(P).rel(-0.4f, -3.9f, -0.85f, 1.2f, 1.0f, 0.1f);
-			k.g("h", 0, -6.0f, 0).c(W).blob(0, -8.6f, -0.2f, 3.2f, 2.6f, 2.6f, 5);
-			k.c(W).pair(1.4f, -12.2f, -0.8f, 1.6f, 1.6f, 1.0f);
-			k.c(P).pair(1.7f, -11.8f, -0.9f, 1.0f, 1.0f, 0.2f);
-			k.c(K).pair(0.6f, -9.0f, -2.85f, 1.4f, 0.4f, 0.2f);
-			k.c(P).box(-0.4f, -8.0f, -2.9f, 0.8f, 0.5f, 0.2f);
-			k.c(K).pair(1.8f, -8.0f, -2.75f, 1.6f, 0.2f, 0.2f).pair(1.8f, -7.4f, -2.75f, 1.6f, 0.2f, 0.2f);
-			k.c(R).pair(2.2f, -10.4f, -2.5f, 0.6f, 0.6f, 0.2f);
-		}, WALK);
-
-		// ============================================================ Weltraum: Mini-UFO
-		pet("pet_ufo", "Mini-UFO", "Weltraum", 1000, b -> {
-			Kit k = new Kit(b, GX - 2f, FY - 4f, GZ);
-			int S = 0xB9C2CF, SD = 0x7E8796, G = 0x8CFFB0, L = 0x6AE3FF, A = 0x6FD86A;
-			k.g("r", 0, 0, 0).c(S);
-			for (int i = 0; i < 6; i++) {
-				float zz = -4.0f + i * 1.35f + 0.6f;
-				float half = (float) Math.sqrt(Math.max(0f, 16.8f - zz * zz));
-				k.box(-half, -0.6f, -4.1f + i * 1.37f, 2f * half, 1.0f, 1.37f);
-			}
-			k.c(SD).blob(0, 0.9f, 0, 2.6f, 0.7f, 2.6f, 2);
-			k.glow(L);
-			for (int i = 0; i < 6; i++) {
-				float a = i * 2f * PI / 6f;
-				k.cube((float) Math.sin(a) * 3.6f, -0.1f, (float) Math.cos(a) * 3.6f, 0.7f);
-			}
-			k.g("h", 0, 0, 0).glow(G).blob(0, -2.0f, 0, 2.0f, 1.6f, 2.0f, 4);
-			// kleiner Alien in der Kuppel
-			k.c(A).blob(0, -2.2f, -0.2f, 0.9f, 0.8f, 0.8f, 3);
-			k.c(0x111118).pair(0.15f, -2.4f, -1.0f, 0.4f, 0.5f, 0.1f);
-			k.g("b", 0, 0, 0).glow(0xC8FFD8).box(-1.4f, 1.6f, -1.4f, 2.8f, 0.3f, 2.8f);
-		}, FLY);
-
-		// ============================================================ Anime: Panda
-		pet("pet_panda", "Kung-Fu-Panda", "Anime", 950, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int W = 0xF6F6F2, K = 0x1C1C20, R = 0xD32F2F;
-			k.g("l0", -1.6f, -2.6f, -2.2f).c(K).box(-2.6f, -2.6f, -3.0f, 2.0f, 2.6f, 2.0f);
-			k.g("l1", 1.6f, -2.6f, -2.2f).c(K).box(0.6f, -2.6f, -3.0f, 2.0f, 2.6f, 2.0f);
-			k.g("l2", -1.6f, -2.6f, 2.2f).c(K).box(-2.6f, -2.6f, 1.4f, 2.0f, 2.6f, 2.0f);
-			k.g("l3", 1.6f, -2.6f, 2.2f).c(K).box(0.6f, -2.6f, 1.4f, 2.0f, 2.6f, 2.0f);
-			k.g("b", 0, 0, 0).c(W).blob(0, -5.0f, 0, 3.2f, 2.8f, 4.2f, 6);
-			k.c(K).box(-3.3f, -6.4f, -2.6f, 6.6f, 2.6f, 2.2f);
-			k.c(R).box(-3.35f, -5.0f, -0.4f, 6.7f, 0.7f, 2.0f);
-			k.g("t0", 0, -6.0f, 3.8f).c(K).rel(-0.6f, -0.6f, 0, 1.2f, 1.2f, 1.0f);
-			k.g("h", 0, -6.4f, -3.4f).c(W).blob(0, -9.2f, -5.0f, 3.2f, 2.8f, 2.6f, 5);
-			k.c(K).pair(1.8f, -13.0f, -5.2f, 1.6f, 1.6f, 1.0f);
-			k.c(K).pair(0.6f, -10.2f, -7.65f, 1.6f, 1.8f, 0.3f);
-			k.c(0xFFFFFF).pair(1.0f, -9.8f, -7.8f, 0.6f, 0.6f, 0.2f);
-			k.c(0x111111).pair(1.15f, -9.6f, -7.9f, 0.3f, 0.35f, 0.1f);
-			k.c(W).box(-1.4f, -8.4f, -7.9f, 2.8f, 1.6f, 0.6f);
-			k.c(K).box(-0.5f, -8.3f, -8.55f, 1.0f, 0.6f, 0.2f);
-			k.c(R).box(-3.3f, -11.0f, -7.0f, 6.6f, 0.6f, 4.0f);
-			k.g("t1", 2.6f, -10.7f, -3.2f).c(R).rel(0, -0.3f, 0, 0.4f, 0.6f, 2.8f);
-		}, WALK);
-
-		// ============================================================ Natur: Frosch
-		pet("pet_frog", "Frosch", "Memes", 400, b -> {
-			Kit k = new Kit(b, GX, GY, GZ);
-			int G = 0x5BBE4A, GD = 0x3F8F33, Y = 0xF4F0B0, K = 0x14141A;
-			k.g("l0", -2.0f, -1.0f, 1.0f).c(GD).box(-3.6f, -1.0f, -0.6f, 2.0f, 1.0f, 3.2f);
-			k.g("l1", 2.0f, -1.0f, 1.0f).c(GD).box(1.6f, -1.0f, -0.6f, 2.0f, 1.0f, 3.2f);
-			k.g("b", 0, 0, 0).c(G).blob(0, -2.6f, 0.4f, 3.0f, 2.2f, 3.0f, 5);
-			k.c(Y).box(-2.0f, -2.4f, -2.4f, 4.0f, 2.2f, 0.4f);
-			k.c(GD).box(-2.2f, -1.0f, -2.6f, 1.0f, 1.0f, 1.0f).box(1.2f, -1.0f, -2.6f, 1.0f, 1.0f, 1.0f);
-			k.g("h", 0, -3.6f, -1.6f).c(G);
-			for (int s = -1; s <= 1; s += 2) {
-				k.c(G).blob(s * 1.8f, -5.6f, -1.4f, 1.3f, 1.2f, 1.2f, 3);
-				k.c(0xFFFFFF).box(s * 1.8f - 0.8f, -6.4f, -2.65f, 1.6f, 1.4f, 0.2f);
-				k.c(K).box(s * 1.8f - 0.4f, -5.9f, -2.75f, 0.8f, 0.5f, 0.2f);
-			}
-			k.c(K).box(-1.8f, -3.9f, -2.75f, 3.6f, 0.3f, 0.2f);
-			k.c(0xFF8AA8).box(-2.8f, -4.2f, -2.5f, 0.8f, 0.4f, 0.2f).box(2.0f, -4.2f, -2.5f, 0.8f, 0.4f, 0.2f);
-		}, WALK);
-
-		// ============================================================ Anime: Mini-Drache (Eis)
-		pet("pet_icedragon", "Eisdrache", "Winter", 1400, b -> {
-			Kit k = new Kit(b, GX - 2f, FY - 2f, GZ);
-			int I = 0x9EE6FF, ID = 0x4FB6F0, W = 0xEFFCFF, K = 0x0E2A44;
-			k.g("b", 0, 0, 0).c(I).blob(0, -2.2f, 0.4f, 2.0f, 1.8f, 3.0f, 5);
-			k.c(W).box(-1.2f, -1.6f, -2.0f, 2.4f, 1.4f, 3.0f);
-			k.g("w0", -1.6f, -3.6f, 0.4f).c(ID).rel(-4.4f, -0.2f, -1.4f, 4.4f, 0.3f, 2.8f).glow(W).rel(-4.6f, -0.1f, -1.6f, 1.4f, 0.3f, 0.6f);
-			k.g("w1", 1.6f, -3.6f, 0.4f).c(ID).rel(0, -0.2f, -1.4f, 4.4f, 0.3f, 2.8f).glow(W).rel(3.2f, -0.1f, -1.6f, 1.4f, 0.3f, 0.6f);
-			k.g("t0", 0, -2.0f, 3.2f).c(I).rel(-0.6f, -0.6f, 0, 1.2f, 1.2f, 2.4f);
-			k.g("t1", 0, -2.0f, 5.4f).c(I).rel(-0.45f, -0.45f, 0, 0.9f, 0.9f, 2.0f).glow(W).rel(-0.7f, -0.7f, 1.8f, 1.4f, 1.4f, 0.6f);
-			k.g("h", 0, -3.0f, -2.2f).c(I).blob(0, -4.6f, -3.6f, 1.9f, 1.6f, 1.8f, 4);
-			k.c(I).box(-1.1f, -4.2f, -6.2f, 2.2f, 1.2f, 1.6f);
-			k.c(K).box(-0.8f, -3.8f, -6.3f, 0.4f, 0.3f, 0.2f).box(0.4f, -3.8f, -6.3f, 0.4f, 0.3f, 0.2f);
-			k.glow(0x6AF0FF).pair(0.6f, -5.4f, -5.25f, 0.8f, 0.6f, 0.2f);
-			k.glow(W).pair(0.9f, -7.2f, -3.0f, 0.5f, 1.6f, 0.5f);
-		}, FLY);
+		pet("pet_klm", "KLM-Katze", "KLM", 0, false, GX, GY, GZ, Pets::klmCat, Pets::klmLocal);
+		pet("pet_reindeer", "Rentier-Doktor", "One Piece", 1000, false, GX, GY, GZ, Pets::reindeer, Pets::reindeerLocal);
+		pet("pet_fox", "Neunschwänziger Fuchs", "Naruto", 1500, false, GX, GY, GZ + 1f, Pets::fox, Pets::foxLocal);
+		pet("pet_shenlong", "Mini-Shenlong", "Dragon Ball", 1600, true, GX, FY - 3f, GZ + 2f, Pets::shenlong, Pets::shenlongLocal);
+		pet("pet_crow", "Kasugai-Krähe", "Demon Slayer", 900, true, GX - 2f, FY - 4f, GZ, Pets::crow, Pets::crowLocal);
 	}
 
 	private Pets() {

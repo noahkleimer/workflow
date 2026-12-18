@@ -21,5 +21,10 @@ public interface LocalRenderState {
 
 	boolean levora$posed();
 
+	/** Physik/Bewegung dieses Spielers im aktuellen Frame (oder null). */
+	de.levoraweb.cosmetics.cosmetic.Motion levora$motion();
+
+	void levora$setMotion(de.levoraweb.cosmetics.cosmetic.Motion motion);
+
 	void levora$setPosed(boolean posed);
 }

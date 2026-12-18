@@ -25,10 +25,26 @@ public abstract class AvatarRendererMixin {
 					&& !entity.isInvisible());
 			local.levora$setUuid(entity != null && !entity.isInvisible() ? entity.getUUID() : null);
 			local.levora$setPosed(false);
+			levora$physics(entity, state, local, partialTick);
 		}
 		levora$nameIcon(entity, state, partialTick);
 		if (de.levoraweb.cosmetics.Preview.active && entity == Minecraft.getInstance().player) {
 			state.bodyRot += de.levoraweb.cosmetics.Preview.yaw;
+		}
+	}
+
+	/** Physik (Cape, Pendel, Pets, Flügel) pro Spieler weiterrechnen, nur für Spieler mit Cosmetics. */
+	private static void levora$physics(Avatar entity, AvatarRenderState state, LocalRenderState local, float partialTick) {
+		local.levora$setMotion(null);
+		if (entity == null || entity.isInvisible()) return;
+		if (!local.levora$isLocal() && de.levoraweb.cosmetics.Sync.get(entity.getUUID()) == null) return;
+		try {
+			net.minecraft.world.phys.Vec3 p = entity.getPosition(partialTick);
+			float limb = Math.min(1f, state.walkAnimationSpeed * 1.4f);
+			local.levora$setMotion(de.levoraweb.cosmetics.cosmetic.Physics.update(entity.getUUID(), p.x, p.y, p.z,
+					state.bodyRot, entity.onGround(), state.isCrouching, limb, System.nanoTime()));
+		} catch (Throwable e) {
+			de.levoraweb.cosmetics.cosmetic.CosmeticSubmitter.fail(e);
 		}
 	}
 

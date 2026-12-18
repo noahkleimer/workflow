@@ -32,7 +32,7 @@ public final class CosmeticGeometry {
 	private static final Vector3f NRM = new Vector3f();
 
 	public static void draw(Cosmetic c, PoseStack.Pose pose, VertexConsumer vc, int light,
-							float t, float limb, boolean sneaking, float[][] parts) {
+							Motion motion, float[][] parts) {
 		if (parts == null) return;
 
 		Matrix4f root = new Matrix4f(pose.pose());
@@ -44,7 +44,7 @@ public final class CosmeticGeometry {
 		for (Cosmetic.Piece p : c.pieces) {
 			p.reset();
 			if (c.anim != null) {
-				c.anim.apply(p, t, limb, sneaking);
+				c.anim.apply(p, motion);
 			}
 			if (p.hidden) continue;
 			Attach at = p.attach != null ? p.attach : c.attach;
@@ -61,12 +61,13 @@ public final class CosmeticGeometry {
 				bases[at.ordinal()] = base;
 			}
 			m.set(base).translate(p.px / 16f, p.py / 16f, p.pz / 16f);
+			if (p.preYaw != 0f) m.rotateY(p.preYaw);
 			if (p.rx != 0f || p.ry != 0f || p.rz != 0f) {
 				m.rotateZYX(p.rz, p.ry, p.rx);
 			}
 			m.normal(n);
 
-			int rgb = p.rainbow ? Colors.hsv(((t * 0.25f) + index * 0.06f) % 1f, 0.75f, 1f) : p.rgb;
+			int rgb = p.rainbow ? Colors.hsv(((motion.t * 0.25f) + index * 0.06f) % 1f, 0.75f, 1f) : p.rgb;
 			int argb = 0xFF000000 | (rgb & 0xFFFFFF);
 			box(vc, m, n, p, argb, p.glow ? FULL_BRIGHT : light);
 			index++;

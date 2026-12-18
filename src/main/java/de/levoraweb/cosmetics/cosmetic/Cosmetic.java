@@ -9,10 +9,10 @@ import java.util.function.Consumer;
  */
 public final class Cosmetic {
 
-	/** Animation pro Piece und Frame. t = Sekunden, limb = Laufintensität 0..1. */
+	/** Animation pro Piece und Frame; m enthält Zeit, Laufen und die Physik des Spielers. */
 	@FunctionalInterface
 	public interface Anim {
-		void apply(Piece piece, float t, float limb, boolean sneaking);
+		void apply(Piece piece, Motion m);
 	}
 
 	public static final class Piece {
@@ -29,6 +29,8 @@ public final class Cosmetic {
 		/** Körperteil dieses Quaders (null = Anker des Cosmetics). */
 		public final Attach attach;
 		public float px, py, pz, rx, ry, rz;
+		/** Zusätzliche Drehung um die Hochachse VOR rx/ry/rz (z. B. ganzes Pet dreht sich). */
+		public float preYaw;
 		/** Von Animationen pro Frame setzbar: Quader wird nicht gezeichnet. */
 		public boolean hidden;
 
@@ -68,6 +70,7 @@ public final class Cosmetic {
 			rx = baseRx;
 			ry = baseRy;
 			rz = baseRz;
+			preYaw = 0f;
 			hidden = false;
 		}
 	}

@@ -18,6 +18,18 @@ public class AvatarRenderStateMixin implements LocalRenderState {
 	private float[][] levora$pose;
 	@Unique
 	private boolean levora$posed;
+	@Unique
+	private de.levoraweb.cosmetics.cosmetic.Motion levora$motion;
+
+	@Override
+	public de.levoraweb.cosmetics.cosmetic.Motion levora$motion() {
+		return levora$motion;
+	}
+
+	@Override
+	public void levora$setMotion(de.levoraweb.cosmetics.cosmetic.Motion motion) {
+		this.levora$motion = motion;
+	}
 
 	@Override
 	public boolean levora$isLocal() {

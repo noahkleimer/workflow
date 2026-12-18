@@ -23,6 +23,8 @@ public final class Config {
 	public List<String> recentSkins = new ArrayList<>();
 	/** Store: Punktestand (werden beim Spielen verdient) und gekaufte Cosmetics. */
 	public int points = 250;
+	/** Erstattung pro gekauftem Teil, das es nicht mehr gibt. */
+	private static final int REFUND = 600;
 	public List<String> owned = new ArrayList<>();
 
 	// ---- Einstellungen (Mod-Menü)
@@ -81,6 +83,16 @@ public final class Config {
 				// Alte Cosmetics (vor 1.2) gibt es nicht mehr: unbekannte IDs entfernen
 				c.equipped.values().removeIf(id -> de.levoraweb.cosmetics.cosmetic.Cosmetics.get(id) == null);
 				c.equipped.keySet().removeIf(k -> { try { de.levoraweb.cosmetics.cosmetic.Slot.valueOf(k); return false; } catch (IllegalArgumentException e) { return true; } });
+				// Seit 1.6 gibt es nur noch 5 Teile pro Kategorie: gekaufte, entfernte Teile werden erstattet
+				int removed = 0;
+				for (java.util.Iterator<String> it = c.owned.iterator(); it.hasNext(); ) {
+					String id = it.next();
+					if (de.levoraweb.cosmetics.cosmetic.Cosmetics.get(id) == null) {
+						it.remove();
+						removed++;
+					}
+				}
+				c.points += removed * REFUND;
 				for (String id : c.equipped.values()) c.own(id); // bereits getragene Cosmetics gehören dir
 				instance = c;
 			}

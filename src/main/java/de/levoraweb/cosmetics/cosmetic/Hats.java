@@ -4,817 +4,458 @@ import java.util.function.Consumer;
 
 import static de.levoraweb.cosmetics.cosmetic.Shapes.*;
 
-/** Hüte, Haare und Kopfschmuck (am Kopf befestigt; Kopf = x -4..4, y -8..0, z -4..4). */
+/**
+ * Hüte und Kopfschmuck (am Kopf befestigt; Kopf = x -4..4, y -8..0, z -4..4, -z = Gesicht).
+ * Bänder wehen im Fahrtwind ({@link Rig#ribbon}), Quasten und Schnüre pendeln ({@link Rig#pendulum}).
+ */
 final class Hats {
 
-	private static void hat(String id, String name, String theme, int price, Consumer<PieceBuilder> d) {
-		Cosmetics.add(new Cosmetic(id, name, Slot.HAT, Attach.HEAD, d, Hats::anim), price, theme);
+	private static void hat(String id, String name, String theme, int price, Consumer<PieceBuilder> d, Cosmetic.Anim a) {
+		Cosmetics.add(new Cosmetic(id, name, Slot.HAT, Attach.HEAD, d, a), price, theme);
 	}
 
-	static void anim(Cosmetic.Piece p, float t, float limb, boolean sneak) {
-		switch (p.tag.charAt(0)) {
-			case 'o' -> { // Heiligenschein: schwebt und dreht sich langsam
-				p.py += (float) Math.sin(t * 2.2f) * 0.35f;
-				p.ry += t * 0.9f;
-			}
-			case 's' -> { // Energie-Haare flimmern
-				float k = (float) Math.sin(t * 14f + p.baseX * 2.1f + p.baseZ * 1.3f);
-				p.py += k * 0.12f;
-				p.rx += k * 0.03f;
-			}
-			case 't' -> { // Stirnband-Enden flattern
-				int i = p.tag.length() > 1 ? p.tag.charAt(1) - '0' : 0;
-				p.rx += 0.35f + limb * 0.7f + (float) Math.sin(t * (4f + limb * 6f) + i) * (0.12f + 0.2f * limb);
-				p.rz += (i == 0 ? -1f : 1f) * (0.25f + (float) Math.sin(t * 3f + i * 1.3f) * 0.08f);
-			}
-			case 'e' -> { // Katzenohren zucken ab und zu
-				float tw = (float) Math.sin(t * 0.9f + (p.tag.charAt(1) - '0') * 2.5f);
-				if (tw > 0.93f) p.rz += (tw - 0.93f) * 6f * (p.tag.charAt(1) == '0' ? -1f : 1f);
-			}
-			case 'g' -> { // Edelsteine funkeln
-				p.ry += t * 1.5f;
-			}
-			case 'q' -> { // Sonnenbrille fällt alle 8 Sekunden von oben auf die Augen ("Deal with it")
-				float c = t % 8f;
-				if (c < 0.7f) {
-					float k = 1f - c / 0.7f;
-					p.py -= k * k * 9f;
+	// ================================================================== Hilfen
+
+	/** Pixelbild aus Zeichen ('X' = Pixel) als Quader in der XY-Ebene; eine Zeile = Läufe gleicher Pixel. */
+	static void bitmap(PieceBuilder b, String tag, String[] rows, float x0, float y0, float z, float px, float d) {
+		for (int r = 0; r < rows.length; r++) {
+			String row = rows[r];
+			int start = -1;
+			for (int c = 0; c <= row.length(); c++) {
+				boolean on = c < row.length() && row.charAt(c) == 'X';
+				if (on && start < 0) start = c;
+				if (!on && start >= 0) {
+					b.box(tag, x0 + start * px, y0 + r * px, z, (c - start) * px, px, d);
+					start = -1;
 				}
 			}
-			case 'z' -> { // Kettensäge vibriert
-				p.py += (float) Math.sin(t * 60f) * 0.06f;
-				p.px += (float) Math.cos(t * 47f) * 0.04f;
+		}
+	}
+
+	/** Stachel aus 4 Schichten mit Farbverlauf von der Basis zur Spitze. */
+	static void spike4(PieceBuilder b, String tag, float px, float py, float pz, float rx, float rz,
+					   float len, float w, int base, int tip) {
+		int n = 4;
+		for (int i = 0; i < n; i++) {
+			float k = 1f - i / (float) n * 0.85f;
+			float ww = w * k;
+			b.color(mix(base, tip, i / (float) (n - 1)));
+			b.boxRot(tag, px, py, pz, rx, 0, rz, -ww / 2f, -len * (i + 1) / n, -ww / 2f, ww, len / n + 0.06f, ww);
+		}
+	}
+
+	static int mix(int a, int b, float t) {
+		t = Math.max(0f, Math.min(1f, t));
+		int r = (int) (((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * t));
+		int g = (int) (((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * t));
+		int bl = (int) ((a & 255) + (((b & 255) - (a & 255)) * t));
+		return (r << 16) | (g << 8) | bl;
+	}
+
+	/** Lokaler Punkt nach Drehung Rz·Ry (für Teile an gedrehten Baugruppen). */
+	static float[] rot(float ry, float rz, float x, float y, float z) {
+		float cy = (float) Math.cos(ry), sy = (float) Math.sin(ry);
+		float x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+		float cz = (float) Math.cos(rz), sz = (float) Math.sin(rz);
+		return new float[]{x1 * cz - y * sz, x1 * sz + y * cz, z1};
+	}
+
+	// ================================================================== KLM
+
+	/** Rotes Bandana als Stirnband: Paisley-Muster, Knoten hinten, zwei wehende Enden. */
+	static void klmBandana(PieceBuilder b) {
+		int R = 0xD3162B, RL = 0xEE3346, RD = 0x8E0E1C, K = 0x121214, W = 0xF4F4F4;
+		b.color(R);
+		b.box("h", -4.5f, -8.05f, -4.5f, 9.0f, 2.5f, 9.0f);
+		// Falten (helle Oberkante, dunkle Unterkante, Querfalte)
+		b.color(RL);
+		b.box("h", -4.56f, -8.1f, -4.56f, 9.12f, 0.32f, 9.12f);
+		b.color(RD);
+		b.box("h", -4.56f, -5.86f, -4.56f, 9.12f, 0.3f, 9.12f);
+		b.box("h", -4.58f, -7.0f, -4.58f, 9.16f, 0.14f, 9.16f);
+		// Bandana-Muster: schwarze Zierlinien, dazwischen Punkte (weiß/schwarz im Wechsel)
+		for (int side = 0; side < 4; side++) {
+			b.color(K);
+			face(b, side, -4.3f, -7.72f, 8.6f, 0.14f);
+			face(b, side, -4.3f, -6.28f, 8.6f, 0.14f);
+			for (int i = 0; i < 8; i++) {
+				float u = -3.85f + i * 1.05f;
+				if (side == 3 && Math.abs(u + 0.15f) < 1.3f) continue; // hinten sitzt der Knoten
+				boolean up = i % 2 == 0;
+				b.color(up ? W : K);
+				face(b, side, u, up ? -7.3f : -6.95f, 0.32f, 0.32f);
+				b.color(up ? K : W);
+				face(b, side, u + 0.42f, up ? -6.85f : -7.35f, 0.2f, 0.2f);
 			}
-			case 'w' -> { // Zauberhut-Spitze wippt
-				int i = p.tag.length() > 1 ? p.tag.charAt(1) - '0' : 0;
-				p.rz += (float) Math.sin(t * 2.2f - i * 0.5f) * 0.04f * i;
-				p.rx += limb * 0.05f * i;
+		}
+		// Knoten hinten mit zwei Schlaufen
+		b.color(RD);
+		b.box("h", -0.95f, -7.65f, 4.35f, 1.9f, 1.8f, 1.0f);
+		b.color(R);
+		b.boxRot("h", -0.6f, -7.2f, 4.9f, 0, 0, 0.6f, -1.6f, -0.45f, -0.3f, 1.6f, 0.9f, 0.6f);
+		b.boxRot("h", 0.6f, -7.2f, 4.9f, 0, 0, -0.6f, 0, -0.45f, -0.3f, 1.6f, 0.9f, 0.6f);
+		b.color(K);
+		b.box("h", -0.25f, -7.05f, 5.33f, 0.5f, 0.5f, 0.1f);
+		// Enden: je 3 Segmente
+		for (int r = 0; r < 2; r++) {
+			float x = r == 0 ? -0.55f : 0.55f;
+			for (int s = 0; s < 3; s++) {
+				float w = s == 2 ? 0.8f : 1.25f;
+				b.color(s == 1 ? RL : R);
+				b.boxRot("r" + r + s, x, -6.7f, 5.1f, 0, 0, r == 0 ? 0.22f : -0.22f, -w / 2f, 0, -0.14f, w, 1.36f, 0.28f);
+				if (s == 1) {
+					b.color(K);
+					b.boxRot("r" + r + s, x, -6.7f, 5.1f, 0, 0, r == 0 ? 0.22f : -0.22f, -0.25f, 0.4f, 0.15f, 0.5f, 0.5f, 0.06f);
+				}
 			}
-			default -> {
+		}
+	}
+
+	/** Quader auf einer Seite des Stirnbands (0 vorne, 1 rechts, 2 links, 3 hinten). */
+	private static void face(PieceBuilder b, int side, float u, float v, float w, float h) {
+		switch (side) {
+			case 0 -> b.box("h", u, v, -4.64f, w, h, 0.1f);
+			case 1 -> b.box("h", -4.64f, v, u, 0.1f, h, w);
+			case 2 -> b.box("h", 4.54f, v, -u - w, 0.1f, h, w);
+			default -> b.box("h", -u - w, v, 4.54f, w, h, 0.1f);
+		}
+	}
+
+	/** Pixel-Sonnenbrille: gestufter Rahmen, Glanz- und rote Pixel, Bügel. */
+	static void klmPixel(PieceBuilder b) {
+		int K = 0x0B0B0E, K2 = 0x23232A, R = 0xFF2A3A, W = 0xFFFFFF;
+		float z = -4.72f, P = 0.5f;
+		b.color(K);
+		bitmap(b, "h", new String[]{
+				"XXXXXXXXXXXXXXXX",
+				".XXXXXX..XXXXXX.",
+				"..XXXX....XXXX..",
+		}, -4.0f, -5.35f, z, P, 0.36f);
+		b.color(K2);
+		bitmap(b, "h", new String[]{"..XXXX....XXXX.."}, -4.0f, -5.35f + P, z - 0.03f, P, 0.05f);
+		b.color(W).glow(true);
+		b.box("h", -3.35f, -4.78f, z - 0.07f, 0.3f, 0.3f, 0.05f);
+		b.box("h", 0.65f, -4.78f, z - 0.07f, 0.3f, 0.3f, 0.05f);
+		b.color(R);
+		b.box("h", -2.0f, -4.3f, z - 0.07f, 0.3f, 0.3f, 0.05f);
+		b.box("h", 2.0f, -4.3f, z - 0.07f, 0.3f, 0.3f, 0.05f);
+		b.glow(false).color(K);
+		// Bügel
+		b.box("h", -4.36f, -5.32f, -4.45f, 0.3f, 0.4f, 5.4f);
+		b.box("h", 4.06f, -5.32f, -4.45f, 0.3f, 0.4f, 5.4f);
+	}
+
+	private static void klmAnim(Cosmetic.Piece p, Motion m) {
+		if (p.tag.charAt(0) == 'r') {
+			int r = Rig.digit(p.tag, 1), s = Rig.digit(p.tag, 2);
+			Rig.ribbon(p, m, s, 1.3f, r * 1.7f, r == 0 ? 0.28f : 0.42f, 1.5f);
+		}
+	}
+
+	// ================================================================== One Piece
+
+	private static void strawHat(PieceBuilder b) {
+		int S = 0xE9C46A, SL = 0xF7DE95, SD = 0xC99A3E, SDD = 0xA07428, R = 0xD62828, RD = 0x8F1515;
+		// Unterseite der Krempe (dunkler)
+		b.color(SDD);
+		disc(b, "h", 0, -7.72f, 0, 7.55f, 0.24f, 0.6f);
+		// Krempe: geflochtene Ringe, abwechselnd hell/dunkel
+		float[] rs = {4.85f, 5.45f, 6.05f, 6.65f, 7.25f};
+		for (int i = 0; i < rs.length; i++) {
+			b.color(i % 2 == 0 ? S : SL);
+			ring(b, "h", 0, -7.95f, 0, rs[i], 0.66f, 0.46f, Math.round(2f * PI * rs[i] / 0.95f));
+		}
+		b.color(SD);
+		ring(b, "h", 0, -7.98f, 0, 7.55f, 0.18f, 0.5f, 52);
+		// Ausgefranste Strohhalme an der Kante
+		b.color(SL);
+		for (int i = 0; i < 30; i++) {
+			float a = i * 2f * PI / 30f + Rig.hash(i, 3) * 0.15f;
+			float len = 0.5f + Rig.hash(i, 7) * 0.8f;
+			b.color(i % 3 == 0 ? SD : SL);
+			b.boxRot("h", 0, -7.95f, 0, (Rig.hash(i, 9) - 0.5f) * 0.4f, a, 0, -0.11f, -0.1f, 7.5f, 0.22f, 0.2f, len);
+		}
+		// Krone: geflochtene Reihen
+		for (int i = 0; i < 7; i++) {
+			float y = -8.4f - i * 0.52f;
+			float r = 4.5f - Math.max(0, i - 4) * 0.25f;
+			b.color(i % 2 == 0 ? S : SL);
+			disc(b, "h", 0, y, 0, r, 0.54f, 0.6f);
+		}
+		b.color(S);
+		disc(b, "h", 0, -12.05f, 0, 4.0f, 0.4f, 0.6f);
+		b.color(SL);
+		disc(b, "h", 0, -12.3f, 0, 3.2f, 0.3f, 0.6f);
+		// Rotes Band mit dunklen Kanten
+		b.color(R);
+		ring(b, "h", 0, -9.15f, 0, 4.62f, 0.42f, 1.35f, 34);
+		b.color(RD);
+		ring(b, "h", 0, -9.8f, 0, 4.66f, 0.42f, 0.16f, 34);
+		ring(b, "h", 0, -8.5f, 0, 4.66f, 0.42f, 0.16f, 34);
+		// Kinnschnur (pendelt)
+		for (int s = 0; s < 2; s++) {
+			float x = s == 0 ? -4.42f : 4.42f;
+			String t = "p" + s;
+			b.color(0xB8893A);
+			b.boxRot(t, x, -7.7f, 0.4f, 0, 0, s == 0 ? 0.08f : -0.08f, -0.11f, 0, -0.11f, 0.22f, 7.4f, 0.22f);
+			b.color(SD);
+			b.boxRot(t, x, -7.7f, 0.4f, 0, 0, s == 0 ? 0.08f : -0.08f, -0.25f, 7.2f, -0.25f, 0.5f, 0.6f, 0.5f);
+		}
+	}
+
+	private static void strawAnim(Cosmetic.Piece p, Motion m) {
+		if (p.tag.charAt(0) == 'p') {
+			int s = Rig.digit(p.tag, 1);
+			p.rx = p.baseRx + Math.max(-0.5f, m.swingX * 0.7f) + Rig.wind(m) * 0.5f;
+			p.rz = p.baseRz + m.swingZ * 0.5f + (float) Math.sin(m.t * 2.1f + s * 2f) * 0.03f;
+		}
+	}
+
+	// ================================================================== Naruto
+
+	private static void leafBand(PieceBuilder b) {
+		int Y = 0xFFD23F, YL = 0xFFEC94, YD = 0xDD9F18, BL = 0x1F2A55, BLD = 0x141B38,
+				M = 0xC8D0DC, MH = 0xEFF3F8, MD = 0x6A7383, MK = 0x454D5C;
+		hairCap(b, Y, YD);
+		// Stacheln oben und hinten (wiegen sich im Wind)
+		for (int i = 0; i < 11; i++) {
+			float a = (i / 10f - 0.5f) * 2.4f;
+			float x = (float) Math.sin(a) * 3.2f, z = (float) Math.cos(a) * 1.6f + 0.6f;
+			spike4(b, "s" + (i % 10), x, -8.2f, z, -0.35f - (float) Math.cos(a) * 0.25f, a * 0.55f,
+					3.4f + (i % 3) * 0.7f, 2.8f, Y, YL);
+		}
+		for (int i = 0; i < 6; i++) {
+			float x = -3.75f + i * 1.5f;
+			spike4(b, "s" + i, x, -7.4f, 3.7f, -1.3f, (x / 4f) * 0.45f, 3.0f, 2.3f, YD, Y);
+		}
+		// Seitliche Strähnen vor den Ohren
+		b.color(Y);
+		b.boxRot("h", -4.2f, -6.0f, -2.2f, 0, 0, 0.15f, -0.3f, 0, -0.5f, 0.6f, 3.0f, 1.2f);
+		b.boxRot("h", 4.2f, -6.0f, -2.2f, 0, 0, -0.15f, -0.3f, 0, -0.5f, 0.6f, 3.0f, 1.2f);
+		// Stirnband (Stoff)
+		b.color(BL);
+		b.box("h", -4.48f, -7.05f, -4.48f, 8.96f, 1.8f, 8.96f);
+		b.color(BLD);
+		b.box("h", -4.52f, -5.4f, -4.52f, 9.04f, 0.18f, 9.04f);
+		// Metallplatte mit Kanten, Glanz, Nieten und eingraviertem Blatt
+		b.color(M);
+		b.box("h", -2.9f, -7.3f, -4.86f, 5.8f, 2.35f, 0.42f);
+		b.color(MH);
+		b.box("h", -2.9f, -7.3f, -4.9f, 5.8f, 0.22f, 0.1f);
+		b.box("h", -2.9f, -7.3f, -4.9f, 0.22f, 2.35f, 0.1f);
+		b.color(MD);
+		b.box("h", -2.9f, -5.17f, -4.9f, 5.8f, 0.22f, 0.1f);
+		b.box("h", 2.68f, -7.3f, -4.9f, 0.22f, 2.35f, 0.1f);
+		b.color(MK);
+		for (float[] r : new float[][]{{-2.55f, -7.0f}, {2.25f, -7.0f}, {-2.55f, -5.7f}, {2.25f, -5.7f}}) {
+			b.box("h", r[0], r[1], -4.94f, 0.32f, 0.32f, 0.1f);
+		}
+		b.color(MK);
+		bitmap(b, "h", new String[]{
+				"...XXXX...",
+				"..X....X..",
+				".X..XX..X.",
+				".X.X..X.X.",
+				".X.X.X..X.",
+				".X..X..X..",
+				"XX.....X..",
+				"X.XXXXX...",
+		}, -1.2f, -7.05f, -4.95f, 0.24f, 0.08f);
+		// Kratzer
+		b.color(MD);
+		b.boxRot("h", 1.4f, -6.5f, -4.95f, 0, 0, 0.5f, 0, 0, 0, 1.0f, 0.12f, 0.06f);
+		// Knoten hinten
+		b.color(BLD);
+		b.box("h", -0.85f, -6.95f, 4.4f, 1.7f, 1.6f, 0.9f);
+		// Bandenden: je 3 Segmente
+		for (int r = 0; r < 2; r++) {
+			float x = r == 0 ? -0.5f : 0.5f;
+			for (int s = 0; s < 3; s++) {
+				b.color(s == 2 ? BLD : BL);
+				float w = s == 2 ? 0.85f : 1.05f;
+				b.boxRot("r" + r + s, x, -6.3f, 5.0f, 0, 0, r == 0 ? 0.18f : -0.18f, -w / 2f, 0, -0.15f, w, 1.66f, 0.3f);
 			}
+		}
+	}
+
+	private static void leafAnim(Cosmetic.Piece p, Motion m) {
+		char c = p.tag.charAt(0);
+		if (c == 'r') {
+			int r = Rig.digit(p.tag, 1), s = Rig.digit(p.tag, 2);
+			Rig.ribbon(p, m, s, 1.6f, r * 2.3f, r == 0 ? 0.32f : 0.45f, 1.7f);
+		} else if (c == 's') {
+			int i = Rig.digit(p.tag, 1);
+			p.rx = p.baseRx - Rig.wind(m) * 0.12f + (float) Math.sin(m.t * 2.4f + i) * 0.015f;
+		}
+	}
+
+	// ================================================================== Dragon Ball
+
+	private static void saiyanHair(PieceBuilder b) {
+		int G = 0xFFD63A, GL = 0xFFF7B8, GD = 0xF0A800, T = 0x19B7A8, TL = 0x9BFFF3;
+		b.glow(true);
+		hairCap(b, G, GD);
+		float[][] sp = { // x, z, rx, rz, len
+				{0, -1.5f, -0.25f, 0, 7.8f}, {-2.2f, -1.0f, -0.3f, -0.45f, 7.0f}, {2.2f, -1.0f, -0.3f, 0.45f, 7.0f},
+				{-3.5f, 0.6f, -0.45f, -0.85f, 6.2f}, {3.5f, 0.6f, -0.45f, 0.85f, 6.2f},
+				{-1.2f, 1.6f, -0.75f, -0.25f, 7.4f}, {1.2f, 1.6f, -0.75f, 0.25f, 7.4f},
+				{-2.8f, 3.0f, -1.05f, -0.55f, 6.2f}, {2.8f, 3.0f, -1.05f, 0.55f, 6.2f}, {0, 3.4f, -1.25f, 0, 6.6f},
+				{-3.9f, -2.6f, 0.05f, -1.15f, 4.8f}, {3.9f, -2.6f, 0.05f, 1.15f, 4.8f},
+				{-1.1f, -2.8f, 0.1f, -0.2f, 4.0f}, {1.1f, -2.8f, 0.1f, 0.2f, 4.0f},
+		};
+		for (int i = 0; i < sp.length; i++) {
+			float[] s = sp[i];
+			spike4(b, "s" + (i % 10), s[0], -8.0f, s[1], s[2], s[3], s[4], 2.7f, G, GL);
+		}
+		// Strähne über der Stirn
+		b.color(G);
+		b.boxRot("s0", 0.6f, -7.6f, -4.5f, 0.25f, 0, 0.35f, -0.5f, 0, -0.4f, 1.0f, 3.8f, 0.8f);
+		b.color(GL);
+		b.boxRot("s0", 0.6f, -7.6f, -4.5f, 0.25f, 0, 0.35f, -0.3f, 2.4f, -0.45f, 0.6f, 1.6f, 0.8f);
+		// Augenbrauen (golden) und türkise Augen
+		b.color(GD);
+		b.boxRot("h", -2.0f, -5.3f, -4.14f, 0, 0, 0.22f, -0.95f, -0.2f, -0.1f, 1.9f, 0.4f, 0.2f);
+		b.boxRot("h", 2.0f, -5.3f, -4.14f, 0, 0, -0.22f, -0.95f, -0.2f, -0.1f, 1.9f, 0.4f, 0.2f);
+		b.color(T);
+		b.box("h", -2.9f, -4.7f, -4.16f, 1.5f, 0.75f, 0.2f);
+		b.box("h", 1.4f, -4.7f, -4.16f, 1.5f, 0.75f, 0.2f);
+		b.color(TL);
+		b.box("h", -2.3f, -4.6f, -4.2f, 0.5f, 0.45f, 0.1f);
+		b.box("h", 2.0f, -4.6f, -4.2f, 0.5f, 0.45f, 0.1f);
+		// Aufsteigende Ki-Funken
+		for (int k = 0; k < 10; k++) {
+			b.color(k % 3 == 0 ? 0xFFFFFF : GL);
+			float sz = 0.35f + (k % 3) * 0.12f;
+			b.boxAt("e" + k, 0, 0, 0, -sz / 2f, -sz / 2f, -sz / 2f, sz, sz, sz);
+		}
+		// Blitze (Super Saiyajin 2) – zucken kurz auf
+		for (int k = 0; k < 3; k++) {
+			b.color(k == 1 ? 0xFFFFFF : 0x8FE3FF);
+			float bx = k == 0 ? -5.4f : k == 1 ? 4.9f : -1.0f, by = k == 2 ? -14.2f : -10.5f, bz = k == 2 ? 1.5f : 0.5f;
+			b.boxRot("z" + k, bx, by, bz, 0, 0, 0.5f, -0.15f, 0, -0.15f, 0.3f, 1.6f, 0.3f);
+			b.boxRot("z" + k, bx, by, bz, 0, 0, -0.6f, -0.15f, 1.4f, -0.15f, 0.3f, 0.3f, 0.3f);
+			b.boxRot("z" + k, bx + 0.9f, by + 1.6f, bz, 0, 0, 0.5f, -0.15f, 0, -0.15f, 0.3f, 1.6f, 0.3f);
+			b.boxRot("z" + k, bx - 0.4f, by + 1.0f, bz, 0, 0, -1.1f, -0.15f, 0, -0.15f, 0.3f, 1.5f, 0.3f);
+		}
+		b.glow(false);
+	}
+
+	private static void saiyanAnim(Cosmetic.Piece p, Motion m) {
+		char c = p.tag.charAt(0);
+		if (c == 's') {
+			int i = Rig.digit(p.tag, 1);
+			float k = (float) Math.sin(m.t * 15f + i * 1.9f);
+			p.py += k * 0.1f;
+			p.rx = p.baseRx + k * 0.025f - Rig.wind(m) * 0.1f;
+		} else if (c == 'e') {
+			int k = Rig.digit(p.tag, 1);
+			float f = (m.t * 0.85f + k * 0.37f) % 1f;
+			float a = k * 2.39996f + m.t * 0.7f;
+			float r = 6.2f + (k % 3) * 0.7f - f * 0.8f;
+			p.px = (float) Math.cos(a) * r;
+			p.pz = (float) Math.sin(a) * r;
+			p.py = -1.0f - f * 10.5f;
+			p.ry = m.t * 3f + k;
+			p.hidden = f > 0.88f;
+		} else if (c == 'z') {
+			int k = Rig.digit(p.tag, 1);
+			float slot = (float) Math.floor(m.t * 9f);
+			p.hidden = Rig.hash(slot, k * 13.7f) < 0.8f;
+		}
+	}
+
+	// ================================================================== Demon Slayer
+
+	private static final float FOX_PX = -4.55f, FOX_PY = -6.9f, FOX_PZ = -0.4f, FOX_RY = PI / 2f, FOX_RZ = -0.38f;
+
+	private static void foxMask(PieceBuilder b) {
+		int W = 0xF8F5EE, WS = 0xE2DCCD, R = 0xD7263D, RL = 0xF0566A, K = 0x1E1A1A, G = 0x4FB286, CORD = 0xC3203A;
+		// Schnur um den Kopf
+		b.color(CORD);
+		b.box("h", -4.42f, -7.6f, -4.42f, 8.84f, 0.36f, 8.84f);
+		b.box("h", -4.46f, -7.62f, 3.3f, 8.92f, 0.4f, 0.5f);
+		float px = FOX_PX, py = FOX_PY, pz = FOX_PZ, ry = FOX_RY, rz = FOX_RZ;
+		// Gesichtsplatte mit abgerundeten Ecken (Gesicht zeigt nach lokal -z)
+		b.color(W);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -2.3f, -2.5f, -1.4f, 4.6f, 4.6f, 1.4f);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -2.75f, -1.9f, -1.3f, 5.5f, 3.4f, 1.3f);
+		b.color(WS);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -2.3f, 1.8f, -1.2f, 4.6f, 0.5f, 1.2f);
+		// Schnauze
+		b.color(W);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -1.25f, 0.0f, -2.6f, 2.5f, 2.0f, 1.3f);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -0.95f, 0.2f, -3.1f, 1.9f, 1.5f, 0.6f);
+		b.color(K);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -0.45f, 0.25f, -3.2f, 0.9f, 0.6f, 0.15f);
+		b.color(R);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -0.9f, 1.55f, -3.15f, 1.8f, 0.18f, 0.1f);
+		// Ohren (gestuft) mit roter Innenseite
+		for (int s = -1; s <= 1; s += 2) {
+			float ox = s < 0 ? -2.6f : 1.0f;
+			b.color(W);
+			b.boxRot("m", px, py, pz, 0, ry, rz, ox, -3.1f, -1.1f, 1.6f, 0.7f, 1.1f);
+			b.boxRot("m", px, py, pz, 0, ry, rz, ox + (s < 0 ? 0.2f : 0.4f), -3.7f, -1.0f, 1.0f, 0.65f, 1.0f);
+			b.boxRot("m", px, py, pz, 0, ry, rz, ox + (s < 0 ? 0.35f : 0.75f), -4.2f, -0.9f, 0.5f, 0.55f, 0.9f);
+			b.color(R);
+			b.boxRot("m", px, py, pz, 0, ry, rz, ox + (s < 0 ? 0.4f : 0.5f), -3.3f, -1.18f, 0.7f, 0.9f, 0.1f);
+		}
+		// Augenschlitze (schräg) mit roter Umrandung oben
+		b.color(K);
+		b.boxRot("m", px - 0f, py, pz, 0, ry, rz, -1.95f, -0.85f, -1.5f, 1.3f, 0.42f, 0.12f);
+		b.boxRot("m", px, py, pz, 0, ry, rz, 0.65f, -0.85f, -1.5f, 1.3f, 0.42f, 0.12f);
+		b.color(R);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -2.2f, -1.6f, -1.5f, 1.6f, 0.32f, 0.12f);
+		b.boxRot("m", px, py, pz, 0, ry, rz, 0.6f, -1.6f, -1.5f, 1.6f, 0.32f, 0.12f);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -2.3f, -1.3f, -1.5f, 0.35f, 0.5f, 0.12f);
+		b.boxRot("m", px, py, pz, 0, ry, rz, 1.95f, -1.3f, -1.5f, 0.35f, 0.5f, 0.12f);
+		// Flammen-Zeichen auf der Stirn
+		b.color(R);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -0.25f, -2.4f, -1.5f, 0.5f, 1.1f, 0.12f);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -0.6f, -1.9f, -1.5f, 0.35f, 0.6f, 0.12f);
+		b.boxRot("m", px, py, pz, 0, ry, rz, 0.25f, -1.9f, -1.5f, 0.35f, 0.6f, 0.12f);
+		b.color(RL);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -0.12f, -2.1f, -1.55f, 0.24f, 0.5f, 0.1f);
+		// Wangen-Wellen (grün)
+		b.color(G);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -2.6f, 0.3f, -1.4f, 1.0f, 0.22f, 0.1f);
+		b.boxRot("m", px, py, pz, 0, ry, rz, -2.4f, 0.7f, -1.4f, 0.8f, 0.22f, 0.1f);
+		b.boxRot("m", px, py, pz, 0, ry, rz, 1.6f, 0.3f, -1.4f, 1.0f, 0.22f, 0.1f);
+		b.boxRot("m", px, py, pz, 0, ry, rz, 1.6f, 0.7f, -1.4f, 0.8f, 0.22f, 0.1f);
+		// Quasten unten an der Maske (pendeln)
+		for (int s = 0; s < 2; s++) {
+			float[] q = rot(ry, rz, s == 0 ? -1.7f : 1.7f, 2.2f, -0.6f);
+			float qx = px + q[0], qy = py + q[1], qz = pz + q[2];
+			String t = "p" + s;
+			b.color(CORD);
+			b.boxAt(t, qx, qy, qz, -0.1f, 0, -0.1f, 0.2f, 1.6f, 0.2f);
+			b.color(R);
+			b.boxAt(t, qx, qy, qz, -0.35f, 1.5f, -0.35f, 0.7f, 0.7f, 0.7f);
+			b.color(0xF2C14E);
+			b.boxAt(t, qx, qy, qz, -0.38f, 1.62f, -0.38f, 0.76f, 0.16f, 0.76f);
+			b.color(RL);
+			b.boxAt(t, qx, qy, qz, -0.3f, 2.2f, -0.3f, 0.6f, 1.4f, 0.6f);
+			b.color(R);
+			b.boxAt(t, qx, qy, qz, -0.2f, 3.5f, -0.2f, 0.4f, 0.3f, 0.4f);
+		}
+	}
+
+	private static void foxAnim(Cosmetic.Piece p, Motion m) {
+		if (p.tag.charAt(0) == 'p') {
+			int s = Rig.digit(p.tag, 1);
+			p.rx = p.baseRx + Math.max(-0.7f, m.swingX) * 0.9f + Rig.wind(m) * 0.8f;
+			p.rz = p.baseRz + m.swingZ * 0.9f + (float) Math.sin(m.t * 2.3f + s * 1.6f) * 0.05f;
 		}
 	}
 
 	static void register() {
-		// ------------------------------------------------------------ One Piece
-		hat("hat_straw", "Strohhut", "One Piece", 600, b -> {
-			int S = 0xE9C46A, SD = 0xC99A3E, SL = 0xF6DC92, R = 0xD62828;
-			b.color(SD);
-			disc(b, "h", 0, -8.0f, 0, 7.6f, 0.5f, 0.5f);
-			b.color(S);
-			disc(b, "h", 0, -8.25f, 0, 7.0f, 0.5f, 0.5f);
-			b.color(SL);
-			ring(b, "h", 0, -8.0f, 0, 5.6f, 0.35f, 0.55f, 28);
-			b.color(SD);
-			ring(b, "h", 0, -8.0f, 0, 6.6f, 0.3f, 0.55f, 32);
-			// Krone (gestufte Kuppel)
-			b.color(S);
-			disc(b, "h", 0, -11.2f, 0, 4.5f, 3.0f, 0.5f);
-			disc(b, "h", 0, -12.0f, 0, 3.9f, 0.8f, 0.5f);
-			b.color(SL);
-			disc(b, "h", 0, -12.5f, 0, 3.0f, 0.5f, 0.5f);
-			// rotes Band
-			b.color(R);
-			ring(b, "h", 0, -9.0f, 0, 4.6f, 0.4f, 1.1f, 28);
-		});
-		hat("hat_marine", "Marine-Mütze", "One Piece", 350, b -> {
-			int W = 0xF4F6FA, B = 0x1E4FA8;
-			b.color(W);
-			b.box("h", -4.5f, -10.4f, -4.5f, 9f, 2.4f, 9f);
-			b.box("h", -4.0f, -11.0f, -4.0f, 8f, 0.6f, 8f);
-			b.color(B);
-			b.box("h", -4.6f, -8.6f, -4.6f, 9.2f, 0.9f, 9.2f);
-			b.color(0x1A1A22);
-			b.box("h", -4.2f, -8.0f, -7.2f, 8.4f, 0.4f, 3.0f);
-			b.color(B).glow(true);
-			b.box("h", -1.6f, -10.0f, -4.65f, 3.2f, 0.5f, 0.2f);
-			b.box("h", -0.25f, -10.4f, -4.66f, 0.5f, 1.4f, 0.2f);
-		});
-
-		// ------------------------------------------------------------ Naruto
-		hat("hat_leafband", "Ninja-Stirnband", "Naruto", 550, b -> {
-			int Y = 0xFFD23F, YD = 0xE8A317, BL = 0x1F2A55, M = 0xC8D0DC, MD = 0x6A7383;
-			hairCap(b, Y, YD);
-			for (int i = 0; i < 11; i++) {
-				float a = (i / 10f - 0.5f) * 2.4f;
-				float x = (float) Math.sin(a) * 3.2f, z = (float) Math.cos(a) * 1.6f + 0.6f;
-				spike(b, "h", x, -8.2f, z, -0.35f - (float) Math.cos(a) * 0.25f, a * 0.55f, 3.6f + (i % 3) * 0.8f, 2.2f, Y, YD);
-			}
-			for (int i = 0; i < 5; i++) {
-				float x = -3.6f + i * 1.8f;
-				spike(b, "h", x, -7.6f, 3.6f, -1.25f, (x / 4f) * 0.4f, 3.0f, 2.0f, Y, YD);
-			}
-			b.color(BL);
-			b.box("h", -4.45f, -6.9f, -4.45f, 8.9f, 1.7f, 8.9f);
-			b.color(M);
-			b.box("h", -2.8f, -7.2f, -4.8f, 5.6f, 2.3f, 0.45f);
-			b.color(MD);
-			b.box("h", -2.8f, -7.2f, -4.85f, 5.6f, 0.25f, 0.2f);
-			b.box("h", -2.8f, -5.15f, -4.85f, 5.6f, 0.25f, 0.2f);
-			b.cube("h", -2.3f, -6.05f, -4.85f, 0.35f, 0);
-			b.cube("h", 2.3f, -6.05f, -4.85f, 0.35f, 0);
-			// Blatt-Spirale
-			b.box("h", -0.9f, -6.7f, -4.9f, 1.8f, 0.25f, 0.15f);
-			b.box("h", 0.65f, -6.7f, -4.9f, 0.25f, 1.3f, 0.15f);
-			b.box("h", -0.5f, -5.65f, -4.9f, 1.4f, 0.25f, 0.15f);
-			b.box("h", -0.5f, -6.25f, -4.9f, 0.25f, 0.85f, 0.15f);
-			b.box("h", -0.3f, -6.25f, -4.9f, 0.6f, 0.25f, 0.15f);
-			b.box("h", -1.15f, -6.0f, -4.9f, 0.25f, 0.9f, 0.15f);
-			// Bandenden hinten
-			b.color(BL);
-			b.boxAt("t0", -0.6f, -6.1f, 4.5f, -0.5f, 0, 0, 1.0f, 4.2f, 0.3f);
-			b.boxAt("t1", 0.6f, -6.1f, 4.5f, -0.5f, 0, 0, 1.0f, 3.6f, 0.3f);
-		});
-
-		// ------------------------------------------------------------ Dragon Ball
-		hat("hat_saiyan", "Super-Saiyajin-Haare", "Dragon Ball", 800, b -> {
-			int G = 0xFFE04A, GL = 0xFFF6B0, GD = 0xF2B705;
-			b.glow(true);
-			hairCap(b, G, GD);
-			b.glow(true);
-			float[][] sp = { // x, z, rx, rz, len
-					{0, -1.5f, -0.25f, 0, 7.5f}, {-2.2f, -1.0f, -0.3f, -0.45f, 6.8f}, {2.2f, -1.0f, -0.3f, 0.45f, 6.8f},
-					{-3.5f, 0.6f, -0.45f, -0.85f, 6.0f}, {3.5f, 0.6f, -0.45f, 0.85f, 6.0f},
-					{-1.2f, 1.6f, -0.75f, -0.25f, 7.2f}, {1.2f, 1.6f, -0.75f, 0.25f, 7.2f},
-					{-2.8f, 3.0f, -1.05f, -0.55f, 6.0f}, {2.8f, 3.0f, -1.05f, 0.55f, 6.0f}, {0, 3.4f, -1.25f, 0, 6.4f},
-					{-3.9f, -2.6f, 0.05f, -1.15f, 4.6f}, {3.9f, -2.6f, 0.05f, 1.15f, 4.6f},
-			};
-			for (float[] s : sp) spike(b, "s", s[0], -8.0f, s[1], s[2], s[3], s[4], 2.6f, G, GL);
-			// Strähne über der Stirn
-			b.color(G);
-			b.boxRot("s", 0.6f, -7.6f, -4.5f, 0.25f, 0, 0.35f, -0.5f, 0, -0.4f, 1.0f, 3.6f, 0.8f);
-			b.glow(false).color(0x2A9DF4);
-			b.box("h", -2.7f, -4.7f, -4.15f, 1.3f, 0.6f, 0.2f);
-			b.box("h", 1.4f, -4.7f, -4.15f, 1.3f, 0.6f, 0.2f);
-		});
-
-		// ------------------------------------------------------------ Jujutsu Kaisen
-		hat("hat_blindfold", "Augenbinde", "Jujutsu Kaisen", 700, b -> {
-			int W = 0xF2F5FA, WD = 0xC9D3E3, K = 0x16161C;
-			hairCap(b, W, WD);
-			for (int i = 0; i < 13; i++) {
-				float a = i * 2.4f;
-				float r = 1.2f + (i % 4) * 0.8f;
-				float x = (float) Math.cos(a) * r, z = (float) Math.sin(a) * r;
-				spike(b, "h", x, -8.2f, z, -z * 0.12f - 0.1f, x * 0.16f, 3.8f + (i % 3), 2.3f, W, WD);
-			}
-			b.color(K);
-			b.box("h", -4.6f, -6.2f, -4.6f, 9.2f, 2.4f, 9.2f);
-			b.color(0x2A2A34);
-			b.box("h", -4.65f, -5.2f, -4.65f, 9.3f, 0.25f, 0.2f);
-		});
-
-		// ------------------------------------------------------------ Demon Slayer
-		hat("hat_foxmask", "Fuchsmaske", "Demon Slayer", 600, b -> {
-			int W = 0xF6F3EC, R = 0xD7263D, K = 0x1E1A1A;
-			// Schnur ums Kinn/Kopf
-			b.color(R);
-			b.box("h", -4.4f, -7.6f, -4.4f, 8.8f, 0.4f, 8.8f);
-			// Maske seitlich am Kopf (rechte Seite), gekippt
-			float px = -4.6f, py = -6.8f, pz = -0.6f, ry = PI / 2f, rz = -0.35f;
-			b.color(W);
-			b.boxRot("m", px, py, pz, 0, ry, rz, -2.8f, -2.6f, -1.6f, 5.6f, 5.2f, 1.6f);
-			b.boxRot("m", px, py, pz, 0, ry, rz, -1.4f, 0.2f, -2.8f, 2.8f, 2.0f, 1.4f);
-			b.boxRot("m", px, py, pz, 0, ry, rz, -2.8f, -4.4f, -1.2f, 1.6f, 1.8f, 1.0f);
-			b.boxRot("m", px, py, pz, 0, ry, rz, 1.2f, -4.4f, -1.2f, 1.6f, 1.8f, 1.0f);
-			b.color(R);
-			b.boxRot("m", px, py, pz, 0, ry, rz, -2.4f, -4.0f, -1.3f, 0.8f, 1.2f, 0.2f);
-			b.boxRot("m", px, py, pz, 0, ry, rz, 1.6f, -4.0f, -1.3f, 0.8f, 1.2f, 0.2f);
-			b.boxRot("m", px, py, pz, 0, ry, rz, -2.2f, -1.6f, -1.7f, 1.3f, 0.35f, 0.2f);
-			b.boxRot("m", px, py, pz, 0, ry, rz, 0.9f, -1.6f, -1.7f, 1.3f, 0.35f, 0.2f);
-			b.boxRot("m", px, py, pz, 0, ry, rz, -0.25f, -2.6f, -1.7f, 0.5f, 1.4f, 0.2f);
-			b.color(K);
-			b.boxRot("m", px, py, pz, 0, ry, rz, -1.9f, -0.9f, -1.7f, 1.2f, 0.5f, 0.2f);
-			b.boxRot("m", px, py, pz, 0, ry, rz, 0.7f, -0.9f, -1.7f, 1.2f, 0.5f, 0.2f);
-			b.boxRot("m", px, py, pz, 0, ry, rz, -0.4f, 0.4f, -2.9f, 0.8f, 0.5f, 0.2f);
-			b.color(0x4FB286);
-			b.boxRot("m", px, py, pz, 0, ry, rz, -2.6f, 1.4f, -1.7f, 5.2f, 0.3f, 0.2f);
-		});
-
-		// ------------------------------------------------------------ Hunter x Hunter
-		hat("hat_hunter", "Stachelhaar", "Hunter x Hunter", 500, b -> {
-			int K = 0x1E2420, G = 0x2F6B3C;
-			hairCap(b, K, G);
-			for (int i = 0; i < 16; i++) {
-				float a = i * 2.39996f;
-				float r = (float) Math.sqrt((i + 0.5f) / 16f) * 3.8f;
-				float x = (float) Math.cos(a) * r, z = (float) Math.sin(a) * r - 0.4f;
-				spike(b, "h", x, -8.2f, z, -z * 0.09f - 0.05f, x * 0.09f, 5.5f + (i % 4) * 0.9f, 2.4f, K, G);
-			}
-		});
-
-		// ------------------------------------------------------------ Himmlisch / Levora
-		hat("hat_halo", "Heiligenschein", "Levora", 0, b -> {
-			b.color(0xFFE27A).glow(true);
-			ring(b, "o", 0, -11.6f, 0, 3.7f, 0.7f, 0.55f, 24);
-			b.color(0xFFF6CF);
-			ring(b, "o", 0, -11.6f, 0, 3.7f, 0.3f, 0.75f, 24);
-		});
-		hat("hat_crown", "Königskrone", "Levora", 900, b -> {
-			int G = 0xF5C542, GD = 0xC8931E;
-			b.color(G);
-			b.box("h", -4.6f, -10.0f, -4.6f, 9.2f, 2.0f, 0.5f);
-			b.box("h", -4.6f, -10.0f, 4.1f, 9.2f, 2.0f, 0.5f);
-			b.box("h", -4.6f, -10.0f, -4.1f, 0.5f, 2.0f, 8.2f);
-			b.box("h", 4.1f, -10.0f, -4.1f, 0.5f, 2.0f, 8.2f);
-			b.color(GD);
-			b.box("h", -4.7f, -8.3f, -4.7f, 9.4f, 0.5f, 9.4f);
-			b.color(G);
-			for (int i = 0; i < 4; i++) {
-				float x = -4.1f + i * 2.73f;
-				for (int side = 0; side < 4; side++) {
-					float w = 1.4f;
-					float[] p = switch (side) {
-						case 0 -> new float[]{x, -4.6f, w, 0.5f};
-						case 1 -> new float[]{x, 4.1f, w, 0.5f};
-						case 2 -> new float[]{-4.6f, x, 0.5f, w};
-						default -> new float[]{4.1f, x, 0.5f, w};
-					};
-					b.box("h", p[0], -11.2f, p[1], p[2], 1.2f, p[3]);
-					b.box("h", p[0] + p[2] * 0.25f, -11.9f, p[1] + p[3] * 0.25f, p[2] * 0.5f, 0.7f, p[3] * 0.5f);
-				}
-			}
-			int[] gems = {0xE53950, 0x3D7BFF, 0x34C77B};
-			for (int i = 0; i < 3; i++) {
-				b.color(gems[i]).glow(true);
-				b.cube("g", -2.6f + i * 2.6f, -9.0f, -4.8f, 0.9f, PI / 4f);
-				b.cube("g", -2.6f + i * 2.6f, -9.0f, 4.8f, 0.9f, PI / 4f);
-			}
-			b.color(0xFFFFFF).glow(true);
-			b.cube("g", 0, -12.3f, -4.6f, 0.6f, PI / 4f);
-		});
-		hat("hat_horns", "Dämonenhörner", "Levora", 700, b -> {
-			for (int s = -1; s <= 1; s += 2) {
-				float x = s * 2.6f, y = -8.0f, z = -1.0f, ang = s * 0.9f;
-				for (int i = 0; i < 7; i++) {
-					float w = 1.9f - i * 0.22f;
-					b.color(i >= 5 ? 0xFF5A2A : i >= 3 ? 0x5A1418 : 0x2A0A0E).glow(i >= 5);
-					b.boxRot("h", x, y, z, -0.15f * i, 0, ang, -w / 2f, -1.2f, -w / 2f, w, 1.3f, w);
-					x += (float) Math.sin(ang) * 1.1f;
-					y -= (float) Math.cos(ang) * 1.1f;
-					z += 0.15f * i;
-					ang -= s * 0.28f;
-				}
-			}
-		});
-		hat("hat_catears", "Katzenohren", "Levora", 250, b -> {
-			int K = 0x2B2B33, P = 0xF7A8C6;
-			b.color(K);
-			b.box("h", -4.4f, -8.5f, -1.0f, 8.8f, 0.6f, 1.2f);
-			for (int s = 0; s < 2; s++) {
-				float x = s == 0 ? -2.6f : 2.6f;
-				String tag = "e" + s;
-				float rz = s == 0 ? -0.25f : 0.25f;
-				b.color(K);
-				b.boxRot(tag, x, -8.4f, -0.4f, 0, 0, rz, -1.6f, -1.2f, -0.5f, 3.2f, 1.2f, 1.0f);
-				b.boxRot(tag, x, -8.4f, -0.4f, 0, 0, rz, -1.2f, -2.3f, -0.5f, 2.4f, 1.2f, 1.0f);
-				b.boxRot(tag, x, -8.4f, -0.4f, 0, 0, rz, -0.7f, -3.3f, -0.5f, 1.4f, 1.1f, 1.0f);
-				b.boxRot(tag, x, -8.4f, -0.4f, 0, 0, rz, -0.3f, -4.0f, -0.5f, 0.6f, 0.8f, 1.0f);
-				b.color(P);
-				b.boxRot(tag, x, -8.4f, -0.4f, 0, 0, rz, -0.9f, -2.2f, -0.6f, 1.8f, 1.4f, 0.2f);
-				b.boxRot(tag, x, -8.4f, -0.4f, 0, 0, rz, -0.4f, -3.1f, -0.6f, 0.8f, 0.9f, 0.2f);
-			}
-		});
-
-		// ------------------------------------------------------------ Attack on Titan
-		hat("hat_scouthood", "Aufklärer-Kapuze", "Attack on Titan", 500, b -> {
-			int G = 0x2F5A33, GD = 0x21421F, GL = 0x3E7042;
-			b.color(G);
-			b.box("h", -4.75f, -8.9f, -3.6f, 9.5f, 1.0f, 8.4f);
-			b.box("h", -4.75f, -8.2f, -3.6f, 0.6f, 8.6f, 8.4f);
-			b.box("h", 4.15f, -8.2f, -3.6f, 0.6f, 8.6f, 8.4f);
-			b.box("h", -4.75f, -8.6f, 4.15f, 9.5f, 9.4f, 0.7f);
-			// Kapuzenspitze hinten oben
-			b.color(GD);
-			b.box("h", -3.6f, -9.4f, 1.0f, 7.2f, 0.8f, 3.9f);
-			b.box("h", -2.2f, -9.8f, 2.6f, 4.4f, 0.6f, 2.0f);
-			// heller Rand ums Gesicht
-			b.color(GL);
-			b.box("h", -4.8f, -9.0f, -4.15f, 9.6f, 0.9f, 0.6f);
-			b.box("h", -4.8f, -8.2f, -4.15f, 0.65f, 8.4f, 0.6f);
-			b.box("h", 4.15f, -8.2f, -4.15f, 0.65f, 8.4f, 0.6f);
-			// Stoff fällt auf die Schultern
-			b.color(G);
-			b.box("h", -4.9f, 0.0f, -2.6f, 9.8f, 1.4f, 7.4f);
-			// kleines Wappen hinten
-			b.color(0xF2F4F8);
-			b.box("h", -1.6f, -5.6f, 4.9f, 1.5f, 2.4f, 0.15f);
-			b.color(0x2F5FB3);
-			b.box("h", 0.1f, -5.6f, 4.9f, 1.5f, 2.4f, 0.15f);
-		});
-
-		// ------------------------------------------------------------ Bleach
-		hat("hat_hollowmask", "Hollow-Maske", "Bleach", 750, b -> {
-			int W = 0xF4F2EA, WD = 0xD6D2C4, K = 0x101014, R = 0xC8102E;
-			b.color(W);
-			b.box("h", -4.3f, -8.3f, -4.75f, 8.6f, 8.0f, 0.5f);
-			b.box("h", -4.4f, -8.4f, -4.3f, 0.5f, 6.0f, 2.2f);
-			b.box("h", 3.9f, -8.4f, -4.3f, 0.5f, 6.0f, 2.2f);
-			b.color(WD);
-			b.box("h", -1.0f, -6.2f, -5.15f, 2.0f, 2.4f, 0.4f); // Nase
-			// Augenlöcher
-			b.color(K);
-			b.box("h", -3.3f, -5.4f, -4.8f, 2.3f, 1.3f, 0.1f);
-			b.box("h", 1.0f, -5.4f, -4.8f, 2.3f, 1.3f, 0.1f);
-			b.color(0xFFD23F).glow(true);
-			b.box("h", -2.5f, -5.1f, -4.85f, 0.6f, 0.6f, 0.1f);
-			b.box("h", 1.9f, -5.1f, -4.85f, 0.6f, 0.6f, 0.1f);
-			b.glow(false);
-			// rote Streifen über die linke Gesichtshälfte
-			b.color(R);
-			b.box("h", 1.3f, -8.3f, -4.8f, 0.7f, 2.8f, 0.1f);
-			b.box("h", 2.5f, -8.3f, -4.8f, 0.7f, 2.6f, 0.1f);
-			b.box("h", 1.3f, -4.0f, -4.8f, 0.7f, 3.3f, 0.1f);
-			b.box("h", 2.5f, -4.0f, -4.8f, 0.7f, 2.4f, 0.1f);
-			// Zähne
-			b.color(K);
-			b.box("h", -3.0f, -2.0f, -4.8f, 6.0f, 1.2f, 0.1f);
-			b.color(W);
-			for (int i = 0; i < 7; i++) b.box("h", -2.85f + i * 0.85f, -2.0f + (i % 2) * 0.3f, -4.85f, 0.55f, 0.9f, 0.1f);
-			// kleine Hörner an der Stirn
-			b.color(W);
-			b.boxRot("h", -3.2f, -8.0f, -3.8f, -0.3f, 0, -0.4f, -0.5f, -2.4f, -0.5f, 1.0f, 2.4f, 1.0f);
-			b.boxRot("h", 3.2f, -8.0f, -3.8f, -0.3f, 0, 0.4f, -0.5f, -2.4f, -0.5f, 1.0f, 2.4f, 1.0f);
-		});
-
-		// ------------------------------------------------------------ Chainsaw Man
-		hat("hat_chainsaw", "Kettensägen-Kopf", "Chainsaw Man", 900, b -> {
-			int O = 0xF27A1A, OD = 0xB8520C, M = 0xB8BEC8, MD = 0x7A808C, MT = 0xE8ECF4;
-			b.color(O);
-			b.box("h", -4.5f, -8.7f, -4.5f, 9.0f, 3.2f, 9.0f);
-			b.box("h", -4.55f, -5.5f, 0.5f, 9.1f, 3.0f, 4.05f);
-			b.color(OD);
-			b.box("h", -4.6f, -5.7f, -4.6f, 9.2f, 0.5f, 9.2f);
-			// Griffbügel seitlich
-			b.color(0x2A2A30);
-			for (int s2 = -1; s2 <= 1; s2 += 2) {
-				b.box("h", s2 * 4.6f - 0.35f, -8.0f, -1.5f, 0.7f, 0.6f, 3.0f);
-				b.box("h", s2 * 4.6f - 0.35f, -8.0f, -1.5f, 0.7f, 2.4f, 0.6f);
-			}
-			// Klinge aus der Stirn, leicht nach oben gekippt
-			float px = 0, py = -7.0f, pz = -4.4f, rx = 0.35f;
-			b.color(MD);
-			b.boxRot("z", px, py, pz, rx, 0, 0, -1.1f, -1.6f, -1.2f, 2.2f, 3.2f, 1.4f);
-			b.color(M);
-			b.boxRot("z", px, py, pz, rx, 0, 0, -0.5f, -1.3f, -9.2f, 1.0f, 2.6f, 8.2f);
-			b.boxRot("z", px, py, pz, rx, 0, 0, -0.5f, -1.0f, -10.0f, 1.0f, 2.0f, 0.9f);
-			b.color(MT);
-			for (int i = 0; i < 8; i++) {
-				float z = -9.4f + i * 1.05f;
-				b.boxRot("z", px, py, pz, rx, 0, 0, -0.35f, -1.8f, z, 0.7f, 0.55f, 0.55f);
-				b.boxRot("z", px, py, pz, rx, 0, 0, -0.35f, 1.25f, z + 0.5f, 0.7f, 0.55f, 0.55f);
-			}
-		});
-
-		// ------------------------------------------------------------ Memes
-		hat("hat_dealwithit", "Deal-With-It-Brille", "Memes", 400, b -> {
-			int K = 0x0A0A0C;
-			b.color(K);
-			b.box("q", -4.3f, -5.6f, -4.65f, 8.6f, 0.7f, 0.4f);
-			b.box("q", -3.6f, -4.9f, -4.65f, 3.2f, 0.7f, 0.4f);
-			b.box("q", -3.0f, -4.2f, -4.65f, 2.0f, 0.7f, 0.4f);
-			b.box("q", 0.4f, -4.9f, -4.65f, 3.2f, 0.7f, 0.4f);
-			b.box("q", 1.0f, -4.2f, -4.65f, 2.0f, 0.7f, 0.4f);
-			b.box("q", -4.35f, -5.6f, -4.3f, 0.4f, 0.5f, 5.0f);
-			b.box("q", 3.95f, -5.6f, -4.3f, 0.4f, 0.5f, 5.0f);
-			b.color(0xFFFFFF).glow(true);
-			b.box("q", -3.3f, -4.9f, -4.7f, 0.6f, 0.6f, 0.1f);
-			b.box("q", -2.7f, -4.3f, -4.7f, 0.6f, 0.6f, 0.1f);
-			b.box("q", 0.7f, -4.9f, -4.7f, 0.6f, 0.6f, 0.1f);
-			b.box("q", 1.3f, -4.3f, -4.7f, 0.6f, 0.6f, 0.1f);
-			b.glow(false);
-		});
-		hat("hat_cone", "Pylonen-Hut", "Memes", 300, b -> {
-			b.color(0x1E1E22);
-			b.box("h", -5.0f, -8.7f, -5.0f, 10.0f, 0.8f, 10.0f);
-			int O = 0xFF6A1A, Wt = 0xF4F4F4;
-			cone(b, "h", 0, -8.7f, 0, 4.2f, 10f, 10, new int[]{O, O, Wt, Wt, O, O, Wt, O, O, O});
-		});
-		hat("hat_tophat", "Gentleman-Zylinder", "Memes", 450, b -> {
-			int K = 0x17171C, KL = 0x26262E;
-			b.color(K);
-			disc(b, "h", 0, -8.6f, 0, 6.2f, 0.5f, 0.5f);
-			b.color(K);
-			b.box("h", -3.6f, -15.2f, -3.6f, 7.2f, 6.6f, 7.2f);
-			b.color(KL);
-			b.box("h", -3.5f, -15.4f, -3.5f, 7.0f, 0.3f, 7.0f);
-			b.color(0xB3141A);
-			b.box("h", -3.7f, -10.4f, -3.7f, 7.4f, 1.2f, 7.4f);
-			// Monokel am rechten Auge
-			b.color(0xF5C542).glow(true);
-			ringXY(b, "h", -2.2f, -4.6f, -4.55f, 1.15f, 0.3f, 0.2f, 12);
-			b.glow(false).color(0xF5C542);
-			b.box("h", -1.2f, -3.6f, -4.5f, 0.2f, 3.6f, 0.2f);
-		});
-
-		// ------------------------------------------------------------ Levora: Fantasy
-		hat("hat_wizard", "Zaubererhut", "Levora", 700, b -> {
-			int P = 0x3B1F7A, PD = 0x2A1458, G = 0xF5C542;
-			b.color(PD);
-			disc(b, "h", 0, -8.4f, 0, 7.4f, 0.6f, 0.5f);
-			// Kegel in Segmenten, die zur Spitze nach hinten knicken
-			float y = -8.4f, z = 0;
-			for (int i = 0; i < 7; i++) {
-				float r = 4.4f - i * 0.58f;
-				float h = 1.7f;
-				b.color(i % 2 == 0 ? P : PD);
-				b.boxRot("w" + i, 0, y, z, 0, 0, 0, -r, -h, -r * 0.72f, 2 * r, h + 0.05f, 2 * r * 0.72f);
-				b.boxRot("w" + i, 0, y, z, 0, 0, 0, -r * 0.72f, -h, -r, 2 * r * 0.72f, h + 0.05f, 2 * r);
-				y -= h;
-				z += i >= 3 ? 0.55f * (i - 2) : 0;
-			}
-			b.color(G);
-			ring(b, "h", 0, -9.4f, 0, 4.45f, 0.4f, 1.0f, 26);
-			b.color(G).glow(true);
-			b.cube("g", -2.0f, -11.5f, -3.4f, 0.8f, PI / 4f);
-			b.cube("g", 1.6f, -13.6f, -2.6f, 0.6f, PI / 4f);
-			b.cube("g", 0.4f, -10.6f, -3.9f, 0.5f, PI / 4f);
-			b.color(0xFFF6CF);
-			b.cube("w6", 0, y - 0.6f, z, 0.9f, PI / 4f);
-			b.glow(false);
-		});
-		hat("hat_viking", "Wikingerhelm", "Levora", 650, b -> {
-			int S = 0x9AA2AE, SD = 0x6A7280, BR = 0x8A5A32, H = 0xF2E6D0, HD = 0xC9B89A;
-			b.color(S);
-			blob(b, "h", 0, -8.0f, 0, 4.7f, 2.6f, 4.7f, 5);
-			b.color(SD);
-			b.box("h", -4.75f, -8.0f, -4.75f, 9.5f, 1.2f, 9.5f);
-			b.color(0xC9CED8);
-			for (int i = 0; i < 8; i++) {
-				float a = i * PI / 4f;
-				b.cube("h", (float) Math.sin(a) * 4.8f, -7.4f, (float) Math.cos(a) * 4.8f, 0.5f, 0);
-			}
-			b.color(SD);
-			b.box("h", -0.45f, -7.0f, -4.95f, 0.9f, 3.6f, 0.4f);
-			b.box("h", -0.5f, -10.8f, -0.5f, 1.0f, 2.6f, 1.0f);
-			b.color(BR);
-			b.box("h", -0.6f, -11.0f, -0.6f, 1.2f, 0.5f, 1.2f);
-			for (int s2 = -1; s2 <= 1; s2 += 2) {
-				float x = s2 * 4.2f, yy = -8.6f, ang = s2 * 1.35f;
-				for (int i = 0; i < 6; i++) {
-					float w = 1.8f - i * 0.24f;
-					b.color(i >= 4 ? HD : H);
-					b.boxRot("h", x, yy, -0.6f, 0, 0, ang, -w / 2f, -1.25f, -w / 2f, w, 1.35f, w);
-					x += (float) Math.sin(ang) * 1.15f;
-					yy -= (float) Math.cos(ang) * 1.15f;
-					ang -= s2 * 0.32f;
-				}
-			}
-		});
-		hat("hat_samurai", "Samurai-Kabuto", "Levora", 950, b -> {
-			int R = 0x8E1B20, RD = 0x5E1014, K = 0x1A1416, G = 0xF5C542;
-			b.color(R);
-			blob(b, "h", 0, -8.2f, 0.2f, 4.8f, 2.4f, 4.9f, 4);
-			b.color(K);
-			b.box("h", -4.9f, -8.2f, -4.9f, 9.8f, 0.9f, 9.8f);
-			b.color(RD);
-			b.box("h", -5.0f, -8.0f, -5.6f, 10.0f, 0.5f, 1.2f);
-			// Nackenschutz (gestufte Lamellen)
-			for (int i = 0; i < 4; i++) {
-				float o = 4.9f + i * 0.45f;
-				b.color(i % 2 == 0 ? R : K);
-				b.box("h", -o, -7.3f + i * 1.15f, -2.4f, 0.5f, 1.2f, o + 2.4f);
-				b.box("h", o - 0.5f, -7.3f + i * 1.15f, -2.4f, 0.5f, 1.2f, o + 2.4f);
-				b.box("h", -o, -7.3f + i * 1.15f, o - 0.5f, 2 * o, 1.2f, 0.5f);
-			}
-			b.color(G);
-			b.box("h", -4.95f, -6.2f, -2.4f, 0.1f, 4.6f, 0.2f);
-			b.box("h", 4.85f, -6.2f, -2.4f, 0.1f, 4.6f, 0.2f);
-			// goldene Hörner (Kuwagata) vorne
-			b.color(G).glow(true);
-			b.box("h", -0.9f, -9.4f, -5.4f, 1.8f, 1.4f, 0.5f);
-			for (int s2 = -1; s2 <= 1; s2 += 2) {
-				float x = s2 * 0.6f, yy = -9.2f, ang = s2 * 0.35f;
-				for (int i = 0; i < 6; i++) {
-					b.boxRot("h", x, yy, -5.3f, 0, 0, ang, -0.35f, -1.3f, -0.2f, 0.7f, 1.4f, 0.4f);
-					x += (float) Math.sin(ang) * 1.25f;
-					yy -= (float) Math.cos(ang) * 1.25f;
-					ang += s2 * 0.13f;
-				}
-			}
-			b.glow(false);
-		});
-
-		// ------------------------------------------------------------ KLM (gratis)
 		hat("hat_klm", "KLM Bandana + Pixel-Brille", "KLM", 0, b -> {
 			klmBandana(b);
 			klmPixel(b);
-		});
-		hat("hat_klm_bandana", "KLM Bandana", "KLM", 0, Hats::klmBandana);
-		hat("hat_klm_pixel", "KLM Pixel-Brille", "KLM", 0, Hats::klmPixel);
-
-
-		// ============================================================ Winter
-		hat("hat_santa", "Weihnachtsmütze", "Winter", 300, b -> {
-			int R = 0xD32F2F, RD = 0xA31F1F, W = 0xF7F7F7;
-			b.color(W);
-			b.box("h", -4.6f, -8.6f, -4.6f, 9.2f, 1.8f, 9.2f);
-			b.color(R);
-			b.box("h", -4.2f, -10.6f, -4.2f, 8.4f, 2.1f, 8.4f);
-			float[][] seg = {{3.4f, 2.0f, 0.4f}, {2.7f, 1.8f, 1.2f}, {2.0f, 1.6f, 2.2f}, {1.4f, 1.4f, 3.4f}, {0.9f, 1.2f, 4.6f}};
-			float y = -10.6f;
-			for (int i = 0; i < seg.length; i++) {
-				float r = seg[i][0], h = seg[i][1], dz = seg[i][2];
-				y -= h * 0.75f;
-				b.color(i % 2 == 0 ? R : RD);
-				b.boxRot("w" + (i + 1), 0, y + h, dz * 0.6f, 0.35f + i * 0.12f, 0, 0, -r, -h, -r, 2 * r, h, 2 * r);
-			}
-			b.color(W);
-			b.boxRot("w5", 0, y + 1.0f, 4.6f * 0.6f, 0.95f, 0, 0, -1.3f, -2.6f, -1.3f, 2.6f, 2.6f, 2.6f);
-		});
-		hat("hat_antlers", "Rentiergeweih", "Winter", 350, b -> {
-			int BR = 0x7A5230, LT = 0x9C6E44, R = 0xE53935;
-			b.color(0x5A3A20);
-			b.box("h", -4.4f, -8.5f, -0.6f, 8.8f, 0.6f, 1.2f);
-			for (int s = -1; s <= 1; s += 2) {
-				float x = s * 2.6f;
-				b.color(BR);
-				b.boxRot("h", x, -8.4f, 0, 0, 0, s * 0.25f, -0.5f, -4.6f, -0.5f, 1.0f, 4.6f, 1.0f);
-				b.color(LT);
-				b.boxRot("h", x + s * 0.6f, -10.6f, 0, 0, 0, s * 1.0f, -0.4f, -2.4f, -0.4f, 0.8f, 2.4f, 0.8f);
-				b.boxRot("h", x + s * 1.0f, -12.2f, 0, 0, 0, s * 0.55f, -0.4f, -2.0f, -0.4f, 0.8f, 2.0f, 0.8f);
-				b.boxRot("h", x - s * 0.1f, -11.6f, 0, 0, 0, -s * 0.5f, -0.35f, -1.8f, -0.35f, 0.7f, 1.8f, 0.7f);
-			}
-			b.color(R).glow(true);
-			b.box("h", -0.8f, -3.9f, -5.1f, 1.6f, 1.4f, 1.0f);
-			b.glow(false);
-		});
-		hat("hat_icecrown", "Eiskrone", "Winter", 1100, b -> {
-			int I1 = 0xE4FAFF, I2 = 0x9EE6FF, I3 = 0x4FB6F0;
-			b.color(I3).glow(true);
-			ring(b, "h", 0, -8.3f, 0, 4.6f, 0.7f, 1.0f, 16);
-			for (int i = 0; i < 10; i++) {
-				float a = i * 2f * PI / 10f;
-				float len = i % 2 == 0 ? 4.2f : 2.6f;
-				float x = (float) Math.sin(a) * 4.3f, z = -(float) Math.cos(a) * 4.3f;
-				spike(b, "g", x, -8.6f, z, -(float) Math.cos(a) * 0.18f, -(float) Math.sin(a) * 0.18f, len, 1.3f,
-						i % 2 == 0 ? I2 : I1, 0xFFFFFF);
-			}
-			b.color(I1).glow(true);
-			b.cube("h", 0, -9.6f, -4.7f, 1.4f, PI / 4f);
-			b.glow(false);
-		});
-
-		// ============================================================ Gamer
-		hat("hat_headset", "Gaming-Headset", "Gamer", 600, b -> {
-			int K = 0x18181E, G = 0x2A2A33, N = 0x39FF88;
-			b.color(K);
-			b.box("h", -4.3f, -9.0f, -0.8f, 8.6f, 0.9f, 1.6f);
-			b.box("h", -4.9f, -8.6f, -0.8f, 0.8f, 3.0f, 1.6f);
-			b.box("h", 4.1f, -8.6f, -0.8f, 0.8f, 3.0f, 1.6f);
-			for (int s = -1; s <= 1; s += 2) {
-				float x = s > 0 ? 4.2f : -5.9f;
-				b.color(G);
-				b.box("h", x, -5.9f, -2.0f, 1.7f, 4.0f, 4.0f);
-				b.color(K);
-				b.box("h", x + (s > 0 ? 1.4f : -0.1f), -5.4f, -1.5f, 0.4f, 3.0f, 3.0f);
-				b.color(N).glow(true);
-				b.box("h", x + (s > 0 ? 1.6f : -0.2f), -4.4f, -0.5f, 0.2f, 1.0f, 1.0f);
-				b.box("h", x + (s > 0 ? 1.5f : -0.1f), -5.95f, -2.05f, 0.3f, 0.3f, 4.1f);
-				b.glow(false);
-			}
-			b.color(K);
-			b.boxRot("h", -5.4f, -3.0f, -1.0f, 0, -0.55f, 0, -0.3f, -0.3f, -4.0f, 0.6f, 0.6f, 4.0f);
-			b.color(G);
-			b.box("h", -3.9f, -2.2f, -5.0f, 1.2f, 0.9f, 1.0f);
-		});
-		hat("hat_snapback", "Snapback (rückwärts)", "Gamer", 350, b -> {
-			int C = 0x1F1F27, A = 0xFF2E63, W = 0xFFFFFF;
-			b.color(C);
-			b.box("h", -4.4f, -8.9f, -4.4f, 8.8f, 2.2f, 8.8f);
-			b.box("h", -3.8f, -9.6f, -3.8f, 7.6f, 0.8f, 7.6f);
-			b.color(A);
-			b.box("h", -3.6f, -7.3f, 4.2f, 7.2f, 0.8f, 4.2f);
-			b.box("h", -3.0f, -7.05f, 8.2f, 6.0f, 0.55f, 0.8f);
-			b.color(W);
-			b.box("h", -1.6f, -8.6f, -4.5f, 3.2f, 1.6f, 0.2f);
-			b.color(A);
-			b.box("h", -1.0f, -8.2f, -4.6f, 2.0f, 0.8f, 0.2f);
-			b.color(C);
-			b.box("h", -0.5f, -9.9f, -0.5f, 1.0f, 0.4f, 1.0f);
-		});
-		hat("hat_cyber", "Cyber-Visor", "Gamer", 900, b -> {
-			int K = 0x111118, C = 0x00E5FF, M = 0xFF2BD6;
-			b.color(K);
-			b.box("h", -4.5f, -5.6f, -4.6f, 9.0f, 2.2f, 0.5f);
-			b.box("h", -4.6f, -5.6f, -4.4f, 0.5f, 2.0f, 6.0f);
-			b.box("h", 4.1f, -5.6f, -4.4f, 0.5f, 2.0f, 6.0f);
-			b.color(C).glow(true);
-			b.box("h", -4.0f, -5.1f, -4.75f, 8.0f, 1.2f, 0.2f);
-			b.color(M);
-			for (int i = 0; i < 4; i++) b.box("s", -3.6f + i * 2.0f, -4.8f, -4.85f, 1.0f, 0.4f, 0.1f);
-			b.color(C);
-			b.box("h", -4.75f, -5.2f, -2.8f, 0.2f, 0.4f, 3.6f);
-			b.box("h", 4.55f, -5.2f, -2.8f, 0.2f, 0.4f, 3.6f);
-			b.glow(false);
-		});
-
-		// ============================================================ Weltraum
-		hat("hat_astronaut", "Astronautenhelm", "Weltraum", 1200, b -> {
-			int W = 0xF2F4F8, G = 0xB8BEC8, V = 0x1A2A4A, O = 0xFF8A1F;
-			b.color(W);
-			blob(b, "h", 0, -4.2f, 0.1f, 5.6f, 5.4f, 5.6f, 8);
-			b.color(V);
-			b.box("h", -3.9f, -6.9f, -5.7f, 7.8f, 4.6f, 1.2f);
-			b.color(0x3A5A8A);
-			b.box("h", -3.4f, -6.6f, -5.85f, 2.0f, 1.0f, 0.2f);
-			b.color(G);
-			b.box("h", -5.0f, 0.2f, -5.0f, 10.0f, 1.2f, 10.0f);
-			b.color(O).glow(true);
-			b.box("h", 5.0f, -5.2f, -1.0f, 0.8f, 1.4f, 2.0f);
-			b.glow(false);
-			b.color(G);
-			b.box("h", -0.3f, -12.4f, -0.3f, 0.6f, 2.8f, 0.6f);
-			b.color(0xFF3B3B).glow(true);
-			b.cube("o", 0, -12.8f, 0, 0.9f, 0);
-			b.glow(false);
-		});
-		hat("hat_ufo", "Mini-UFO", "Weltraum", 900, b -> {
-			int S = 0xB9C2CF, SD = 0x7E8796, G = 0x8CFFB0, L = 0x6AE3FF;
-			b.color(S);
-			disc(b, "o", 0, -12.6f, 0, 5.2f, 0.9f, 0.8f);
-			b.color(SD);
-			disc(b, "o", 0, -11.7f, 0, 3.6f, 0.8f, 0.8f);
-			b.color(G).glow(true);
-			blob(b, "o", 0, -14.2f, 0, 2.4f, 1.8f, 2.4f, 4);
-			b.color(L);
-			for (int i = 0; i < 8; i++) {
-				float a = i * 2f * PI / 8f;
-				b.box("o", (float) Math.sin(a) * 4.5f - 0.35f, -12.4f, (float) Math.cos(a) * 4.5f - 0.35f, 0.7f, 0.5f, 0.7f);
-			}
-			b.glow(false);
-		});
-
-		// ============================================================ Memes & Spaß
-		hat("hat_frog", "Froschmütze", "Memes", 400, b -> {
-			int G = 0x5BBE4A, GD = 0x3F8F33, W = 0xFFFFFF, K = 0x14141A, P = 0xF27BA0;
-			b.color(G);
-			b.box("h", -4.5f, -9.2f, -4.5f, 9.0f, 3.4f, 9.0f);
-			b.box("h", -4.55f, -6.0f, -1.5f, 9.1f, 3.0f, 6.0f);
-			b.color(GD);
-			b.box("h", -4.6f, -6.2f, -4.6f, 9.2f, 0.5f, 9.2f);
-			for (int s = -1; s <= 1; s += 2) {
-				float x = s * 2.4f;
-				b.color(G);
-				blob(b, "h", x, -10.4f, -2.4f, 1.8f, 1.6f, 1.6f, 4);
-				b.color(W);
-				b.box("h", x - 1.1f, -11.4f, -4.05f, 2.2f, 2.0f, 0.3f);
-				b.color(K);
-				b.box("h", x - 0.5f, -10.9f, -4.15f, 1.0f, 1.2f, 0.2f);
-			}
-			b.color(P);
-			b.box("h", -3.9f, -7.3f, -4.6f, 1.0f, 0.6f, 0.15f);
-			b.box("h", 2.9f, -7.3f, -4.6f, 1.0f, 0.6f, 0.15f);
-		});
-		hat("hat_party", "Partyhut", "Memes", 200, b -> {
-			int[] cols = {0xFF4FA3, 0xFFD84A, 0x4FC3FF, 0x7CF07A};
-			cone(b, "h", 1.2f, -8.0f, -0.8f, 3.1f, 8.0f, 8, cols);
-			b.color(0xFFFFFF);
-			b.cube("o", 1.2f, -16.4f, -0.8f, 1.4f, 0);
-			b.color(0xFFC0E0);
-			b.box("h", -1.7f, -8.5f, -3.8f, 5.8f, 0.6f, 6.0f);
-		});
-		hat("hat_chef", "Kochmütze", "Memes", 300, b -> {
-			int W = 0xFBFBF8, S = 0xE6E6E0;
-			b.color(W);
-			b.box("h", -4.3f, -10.2f, -4.3f, 8.6f, 2.6f, 8.6f);
-			b.color(S);
-			b.box("h", -4.35f, -8.4f, -4.35f, 8.7f, 0.6f, 8.7f);
-			b.color(W);
-			blob(b, "h", -1.8f, -12.0f, -1.2f, 3.0f, 2.2f, 3.0f, 4);
-			blob(b, "h", 1.9f, -12.2f, 0.6f, 3.0f, 2.4f, 3.0f, 4);
-			blob(b, "h", 0, -13.0f, -0.2f, 3.2f, 2.0f, 3.2f, 4);
-		});
-		hat("hat_cowboy", "Cowboyhut", "Levora", 550, b -> {
-			int B = 0x8B5A2B, BD = 0x5E3A18, BL = 0x2A1A10;
-			b.color(B);
-			for (int i = 0; i < 9; i++) {
-				float x = -7.0f + i * 1.75f;
-				float up = Math.abs(x) > 4.5f ? (Math.abs(x) - 4.5f) * 0.7f : 0f;
-				b.box("h", x, -8.6f - up, -6.0f, 1.8f, 0.7f, 12.0f);
-			}
-			b.box("h", -4.3f, -12.6f, -4.3f, 8.6f, 4.2f, 8.6f);
-			b.color(BD);
-			b.box("h", -1.0f, -12.9f, -4.4f, 2.0f, 0.6f, 8.8f);
-			b.color(BL);
-			b.box("h", -4.4f, -9.6f, -4.4f, 8.8f, 1.0f, 8.8f);
-			b.color(0xE8C46A);
-			b.box("h", -0.7f, -9.7f, -4.6f, 1.4f, 1.2f, 0.3f);
-		});
-		hat("hat_mushroom", "Pilzhut", "Levora", 450, b -> {
-			int R = 0xE53935, W = 0xFFFFFF, ST = 0xF2E6CF;
-			b.color(R);
-			blob(b, "h", 0, -10.2f, 0, 6.4f, 3.2f, 6.4f, 6);
-			b.color(ST);
-			b.box("h", -4.2f, -8.4f, -4.2f, 8.4f, 0.6f, 8.4f);
-			b.color(W);
-			for (int i = 0; i < 7; i++) {
-				float a = i * 2f * PI / 7f + 0.4f;
-				float r = 5.9f;
-				b.boxRot("h", (float) Math.sin(a) * r, -11.0f, -(float) Math.cos(a) * r, 0, -a, 0, -1.0f, -0.8f, -0.8f, 2.0f, 1.6f, 1.6f);
-			}
-			b.box("h", -1.2f, -13.55f, -1.2f, 2.4f, 0.4f, 2.4f);
-		});
-
-		// ============================================================ Anime-Extras
-		hat("hat_onimask", "Oni-Maske", "Anime", 800, b -> {
-			int R = 0xC62828, RD = 0x8E1B1B, W = 0xF4F1E6, G = 0xFFC93C, K = 0x14141A;
-			b.color(R);
-			b.box("h", -4.3f, -8.2f, -4.9f, 8.6f, 8.0f, 0.8f);
-			b.color(RD);
-			b.box("h", -3.6f, -6.6f, -5.15f, 2.6f, 0.6f, 0.3f);
-			b.box("h", 1.0f, -6.6f, -5.15f, 2.6f, 0.6f, 0.3f);
-			b.color(G).glow(true);
-			b.box("h", -3.2f, -5.6f, -5.2f, 1.8f, 1.0f, 0.3f);
-			b.box("h", 1.4f, -5.6f, -5.2f, 1.8f, 1.0f, 0.3f);
-			b.glow(false);
-			b.color(K);
-			b.box("h", -2.8f, -2.4f, -5.2f, 5.6f, 1.4f, 0.3f);
-			b.color(W);
-			for (int i = 0; i < 5; i++) b.box("h", -2.6f + i * 1.1f, -2.4f, -5.3f, 0.8f, 0.7f, 0.2f);
-			b.box("h", -2.6f, -1.6f, -5.35f, 0.7f, 1.4f, 0.3f);
-			b.box("h", 1.9f, -1.6f, -5.35f, 0.7f, 1.4f, 0.3f);
-			spike(b, "h", -2.6f, -8.0f, -4.4f, -0.2f, -0.35f, 3.4f, 1.4f, W, 0xD8D2C0);
-			spike(b, "h", 2.6f, -8.0f, -4.4f, -0.2f, 0.35f, 3.4f, 1.4f, W, 0xD8D2C0);
-		});
-		hat("hat_ninjamask", "Schatten-Maske", "Anime", 450, b -> {
-			int N = 0x26324A, ND = 0x1A2234, M = 0x6B7486;
-			b.color(N);
-			b.box("h", -4.45f, -3.6f, -4.5f, 8.9f, 3.7f, 9.0f);
-			b.color(ND);
-			b.box("h", -4.5f, -3.7f, -4.55f, 9.0f, 0.4f, 9.1f);
-			b.color(M);
-			b.box("h", -4.2f, -9.0f, -4.6f, 8.4f, 1.8f, 0.3f);
-			b.color(0xB8C0CC);
-			b.box("h", -1.8f, -8.7f, -4.75f, 3.6f, 1.2f, 0.2f);
-			b.color(0x2A2A33);
-			b.box("h", -1.2f, -8.4f, -4.85f, 2.4f, 0.5f, 0.1f);
-			b.color(N);
-			b.box("h", -4.5f, -9.0f, -4.4f, 9.0f, 1.8f, 8.9f);
-			b.boxAt("t0", -0.6f, -8.0f, 4.5f, -0.6f, 0, 0, 1.2f, 4.0f, 0.3f);
-			b.boxAt("t1", 0.6f, -8.0f, 4.5f, -0.6f, 0, 0, 1.2f, 3.4f, 0.3f);
-		});
-		hat("hat_bunny", "Hasenohren", "Levora", 300, b -> {
-			int W = 0xFAFAFA, P = 0xFFB3C8;
-			for (int s = -1; s <= 1; s += 2) {
-				String tag = s < 0 ? "e0" : "e1";
-				b.color(W);
-				b.boxRot(tag, s * 2.0f, -8.0f, 0.5f, -0.15f, 0, s * 0.18f, -1.1f, -7.0f, -0.6f, 2.2f, 7.0f, 1.2f);
-				b.color(P);
-				b.boxRot(tag, s * 2.0f, -8.0f, 0.5f, -0.15f, 0, s * 0.18f, -0.6f, -6.2f, -0.7f, 1.2f, 5.6f, 0.2f);
-			}
-			b.color(W);
-			b.box("h", -4.3f, -8.6f, -1.0f, 8.6f, 0.7f, 2.2f);
-		});
-	}
-
-	/** Rotes Bandana um die Stirn: schwarzes Pixelmuster, Knoten hinten, zwei flatternde Enden. */
-	static void klmBandana(PieceBuilder b) {
-		int R = 0xD3162B, RD = 0x8E0E1C, K = 0x111114, W = 0xF2F2F2;
-		b.color(R);
-		b.box("h", -4.5f, -8.0f, -4.5f, 9.0f, 2.4f, 9.0f);
-		b.color(RD);
-		b.box("h", -4.55f, -8.05f, -4.55f, 9.1f, 0.35f, 9.1f);
-		b.box("h", -4.55f, -5.95f, -4.55f, 9.1f, 0.35f, 9.1f);
-		// Muster vorne und an den Seiten (Pixel-Paisley)
-		b.color(K);
-		float[][] dots = {{-3.6f, -7.3f}, {-2.2f, -6.6f}, {-0.6f, -7.4f}, {0.9f, -6.7f}, {2.4f, -7.3f}, {3.4f, -6.5f}};
-		for (float[] d : dots) {
-			b.box("h", d[0], d[1], -4.62f, 0.6f, 0.6f, 0.1f);
-			b.box("h", -4.62f, d[1], d[0], 0.1f, 0.6f, 0.6f);
-			b.box("h", 4.52f, d[1], d[0], 0.1f, 0.6f, 0.6f);
-		}
-		b.color(W);
-		b.box("h", -2.9f, -7.0f, -4.63f, 0.35f, 0.35f, 0.1f);
-		b.box("h", 1.6f, -7.0f, -4.63f, 0.35f, 0.35f, 0.1f);
-		// Knoten hinten + Enden
-		b.color(RD);
-		b.box("h", -1.0f, -7.6f, 4.4f, 2.0f, 1.8f, 0.9f);
-		b.color(R);
-		b.boxAt("t0", -0.6f, -6.6f, 5.0f, -0.6f, 0, 0, 1.2f, 3.6f, 0.3f);
-		b.boxAt("t1", 0.6f, -6.6f, 5.0f, -0.6f, 0, 0, 1.2f, 3.0f, 0.3f);
-		b.color(K);
-		b.boxAt("t0", -0.6f, -6.6f, 5.0f, -0.4f, 1.6f, 0.05f, 0.5f, 0.5f, 0.3f);
-		b.boxAt("t1", 0.6f, -6.6f, 5.0f, -0.2f, 1.2f, 0.05f, 0.5f, 0.5f, 0.3f);
-	}
-
-	/** Pixel-Sonnenbrille: schwarzer Pixelrahmen, rote Glanz-Pixel. */
-	static void klmPixel(PieceBuilder b) {
-		int K = 0x0A0A0C, R = 0xFF2A3A;
-		b.color(K);
-		b.box("h", -4.3f, -5.4f, -4.75f, 8.6f, 0.7f, 0.4f);
-		b.box("h", -3.7f, -4.7f, -4.75f, 3.3f, 0.7f, 0.4f);
-		b.box("h", -3.1f, -4.0f, -4.75f, 2.1f, 0.7f, 0.4f);
-		b.box("h", 0.4f, -4.7f, -4.75f, 3.3f, 0.7f, 0.4f);
-		b.box("h", 1.0f, -4.0f, -4.75f, 2.1f, 0.7f, 0.4f);
-		b.box("h", -4.45f, -5.4f, -4.4f, 0.4f, 0.5f, 5.2f);
-		b.box("h", 4.05f, -5.4f, -4.4f, 0.4f, 0.5f, 5.2f);
-		b.color(R).glow(true);
-		b.box("h", -3.4f, -4.7f, -4.8f, 0.6f, 0.6f, 0.1f);
-		b.box("h", -2.8f, -4.1f, -4.8f, 0.6f, 0.6f, 0.1f);
-		b.box("h", 0.7f, -4.7f, -4.8f, 0.6f, 0.6f, 0.1f);
-		b.box("h", 1.3f, -4.1f, -4.8f, 0.6f, 0.6f, 0.1f);
-		b.glow(false);
+		}, Hats::klmAnim);
+		hat("hat_straw", "Strohhut", "One Piece", 600, Hats::strawHat, Hats::strawAnim);
+		hat("hat_leafband", "Ninja-Stirnband", "Naruto", 550, Hats::leafBand, Hats::leafAnim);
+		hat("hat_saiyan", "Super-Saiyajin-Haare", "Dragon Ball", 800, Hats::saiyanHair, Hats::saiyanAnim);
+		hat("hat_foxmask", "Fuchsmaske", "Demon Slayer", 600, Hats::foxMask, Hats::foxAnim);
 	}
 
 	private Hats() {

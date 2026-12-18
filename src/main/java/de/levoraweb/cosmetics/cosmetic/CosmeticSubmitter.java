@@ -26,27 +26,32 @@ public final class CosmeticSubmitter {
 		float[][] parts = new float[src.length][];
 		for (int i = 0; i < src.length; i++) parts[i] = src[i].clone();
 
-		final float limb = Math.min(1f, state.walkAnimationSpeed * 1.4f);
-		final boolean sneaking = state.isCrouching;
-		final float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
+		Motion mo = s.levora$motion();
+		if (mo == null) {
+			mo = Motion.rest((System.currentTimeMillis() % 3_600_000L) / 1000f);
+			mo.limb = Math.min(1f, state.walkAnimationSpeed * 1.4f);
+			mo.sneak = state.isCrouching;
+		}
+		final Motion motion = mo;
 
 		if (s.levora$isLocal()) {
 			if (Config.get().hideCosmetics && !Preview.active) return;
 			for (Slot slot : Slot.WEARABLE) {
 				Cosmetic cosmetic = Cosmetics.equipped(slot);
-				if (cosmetic != null) submitOne(cosmetic, poseStack, collector, light, t, limb, sneaking, parts);
+				if (cosmetic != null) submitOne(cosmetic, poseStack, collector, light, motion, parts);
 			}
 		} else {
 			Sync.Remote remote = Sync.get(s.levora$uuid());
 			if (remote == null) return;
 			for (Cosmetic cosmetic : remote.equipped().values()) {
-				submitOne(cosmetic, poseStack, collector, light, t, limb, sneaking, parts);
+				submitOne(cosmetic, poseStack, collector, light, motion, parts);
 			}
 		}
 	}
 
 	private static void submitOne(Cosmetic cosmetic, PoseStack poseStack, SubmitNodeCollector collector, int light,
-								  float t, float limb, boolean sneaking, float[][] parts) {
+								  Motion motion, float[][] parts) {
+		float t = motion.t;
 		String name = cosmetic.texture;
 		if (name != null && name.endsWith("_#")) // animierte Textur: Frames _0 bis _5, ~10 Bilder/s
 			name = name.substring(0, name.length() - 1) + Math.floorMod((int) (t * 10f), FRAMES);
@@ -55,7 +60,7 @@ public final class CosmeticSubmitter {
 		collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(tex),
 				(pose, consumer) -> {
 					try {
-						CosmeticGeometry.draw(cosmetic, pose, consumer, light, t, limb, sneaking, parts);
+						CosmeticGeometry.draw(cosmetic, pose, consumer, light, motion, parts);
 					} catch (Throwable e) {
 						fail(e);
 					}

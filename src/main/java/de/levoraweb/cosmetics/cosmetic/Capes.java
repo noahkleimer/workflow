@@ -1,94 +1,86 @@
 package de.levoraweb.cosmetics.cosmetic;
 
 /**
- * Capes: 4 Stoff-Segmente mit Wellen-Physik, Kragen über den Schultern. Das Motiv kommt aus einer
- * animierten Textur (80x128, 6 Frames: textures/NAME_0..5.png), generiert von tools/cosmetic-gen.
+ * Capes: 8 Stoff-Segmente, jedes mit eigener Feder (siehe {@link Physics}): Fahrtwind hebt das Cape,
+ * Bremsen schleudert es nach vorne, außen schwingt es lockerer nach als oben. Außenseite und Futter
+ * kommen aus einer animierten Textur (160x128, 6 Frames: links das Motiv, rechts das Futter),
+ * generiert von tools/cosmetic-gen.
  */
 final class Capes {
-	static final int SEGS = 4;
-	static final float LEN = 4.05f, W = 10.4f;
+	static final int SEGS = Motion.CAPE_SEGS;
+	static final float LEN = 16.4f / SEGS, W = 10.6f;
+	private static final float TOP_Y = 0.2f, TOP_Z = 2.15f;
+	/** Dicke: Außenstoff und Futter. */
+	private static final float OUTER = 0.34f, LINING = 0.14f;
 
-	private static void cape(String id, String name, String theme, int price, boolean glow) {
-		Cosmetics.add(new Cosmetic(id, name, Slot.BACK, Attach.BODY, b -> model(b, id + "_#", glow), Capes::anim),
-				price, theme);
+	private static void cape(String id, String name, String theme, int price, int clasp, int claspDark) {
+		Cosmetics.add(new Cosmetic(id, name, Slot.BACK, Attach.BODY, b -> model(b, id + "_#", clasp, claspDark),
+				Capes::anim), price, theme);
 	}
 
-	static void model(PieceBuilder b, String tex, boolean glow) {
-		b.texture(tex).color(0xFFFFFF).glow(glow);
+	static void model(PieceBuilder b, String tex, int clasp, int claspDark) {
+		b.texture(tex).color(0xFFFFFF);
 		for (int j = 0; j < SEGS; j++) {
-			b.uv(0, j / (float) SEGS, 1, (j + 1) / (float) SEGS);
-			b.boxAt("c" + j, 0, 0.3f + j * LEN, 2.1f, -W / 2f, 0, 0, W, LEN + 0.05f, 0.55f);
+			float v0 = j / (float) SEGS, v1 = (j + 1) / (float) SEGS;
+			// Außenstoff (Motiv) – leicht überlappend, damit beim Knicken keine Spalten entstehen
+			b.uv(0f, v0, 0.5f, v1);
+			b.boxAt("c" + j, 0, TOP_Y, TOP_Z, -W / 2f, 0, 0, W, LEN + 0.08f, OUTER);
+			// Futter zum Körper hin
+			b.uv(0.5f, v0, 1f, v1);
+			b.boxAt("c" + j, 0, TOP_Y, TOP_Z, -W / 2f + 0.05f, 0, -LINING, W - 0.1f, LEN + 0.08f, LINING);
 		}
-		// Kragen: oberster Texturstreifen, liegt über den Schultern
-		b.glow(false);
-		b.uv(0.05f, 0f, 0.95f, 0.03f);
-		b.box("cl", -5.4f, -0.45f, 1.6f, 10.8f, 0.9f, 1.3f);
-		b.uv(0.0f, 0f, 0.15f, 0.03f);
-		b.box("cl", -5.4f, -0.4f, -2.4f, 2.6f, 0.6f, 4.2f);
-		b.uv(0.85f, 0f, 1.0f, 0.03f);
-		b.box("cl", 2.8f, -0.4f, -2.4f, 2.6f, 0.6f, 4.2f);
-		// Schließe vorne
-		b.noUv().color(0xD4AF37).glow(true);
-		b.box("cl", -3.6f, -0.2f, -2.55f, 1.0f, 1.0f, 0.3f);
-		b.box("cl", 2.6f, -0.2f, -2.55f, 1.0f, 1.0f, 0.3f);
+		// Kragen: Stehkragen hinten, Stoff über den Schultern (oberste Texturzeile)
+		b.uv(0.04f, 0f, 0.46f, 0.02f);
+		b.box("k", -5.3f, -1.5f, 1.85f, 10.6f, 1.9f, 0.6f);
+		b.uv(0.54f, 0f, 0.96f, 0.02f);
+		b.box("k", -5.1f, -1.4f, 1.6f, 10.2f, 1.6f, 0.26f);
+		b.uv(0.0f, 0f, 0.12f, 0.02f);
+		b.box("k", -5.45f, -0.55f, -2.35f, 2.7f, 0.75f, 4.5f);
+		b.uv(0.38f, 0f, 0.5f, 0.02f);
+		b.box("k", 2.75f, -0.55f, -2.35f, 2.7f, 0.75f, 4.5f);
+		// Schließen vorne mit Kette dazwischen
+		b.noUv().color(clasp).glow(false);
+		b.box("k", -3.75f, -0.45f, -2.6f, 1.3f, 1.3f, 0.35f);
+		b.box("k", 2.45f, -0.45f, -2.6f, 1.3f, 1.3f, 0.35f);
+		b.color(claspDark);
+		b.box("k", -3.45f, -0.15f, -2.7f, 0.7f, 0.7f, 0.15f);
+		b.box("k", 2.75f, -0.15f, -2.7f, 0.7f, 0.7f, 0.15f);
+		for (int i = 0; i < 6; i++) {
+			float x = -2.3f + i * 0.8f;
+			float y = 0.25f + (float) Math.sin(i / 5f * Math.PI) * 0.55f;
+			b.color(i % 2 == 0 ? clasp : claspDark);
+			b.box("k", x, y, -2.65f, 0.7f, 0.32f, 0.2f);
+		}
 	}
 
-	/** Stoff-Physik light: Segmentwinkel aus Laufen, Schleichen und einer nach unten laufenden Welle. */
-	static void anim(Cosmetic.Piece p, float t, float limb, boolean sneak) {
-		if (p.tag.length() != 2 || p.tag.charAt(0) != 'c' || !Character.isDigit(p.tag.charAt(1))) return;
-		int idx = p.tag.charAt(1) - '0';
-		float y = 0.3f, z = 2.1f;
-		float base = (float) Math.toRadians(5f + limb * 62f + (sneak ? 22f : 0f));
-		float speed = 2.0f + limb * 7f;
-		for (int j = 0; j <= idx; j++) {
-			float lag = (float) Math.toRadians(j * (3f + limb * 4f));
-			float wave = (float) Math.sin(t * speed - j * 1.1f) * (0.035f + 0.03f * j) * (0.6f + limb);
-			float th = base + lag + wave;
-			if (j == idx) {
-				p.py = y;
-				p.pz = z;
-				p.rx = th;
-				p.rz = (float) Math.sin(t * 1.3f - j * 0.7f) * 0.025f * j;
-				return;
-			}
-			y += LEN * (float) Math.cos(th);
+	/** Segmente als Kette: jedes Segment beginnt am Ende des vorigen, Winkel aus der Physik. */
+	static void anim(Cosmetic.Piece p, Motion m) {
+		String tag = p.tag;
+		if (tag.length() != 2 || tag.charAt(0) != 'c') return;
+		int idx = tag.charAt(1) - '0';
+		if (idx < 0 || idx >= SEGS) return;
+		float x = 0f, y = TOP_Y, z = TOP_Z;
+		for (int j = 0; j < idx; j++) {
+			float th = m.cape[j];
+			float sd = m.capeSide * (j + 1) / SEGS;
+			float c = (float) Math.cos(th);
+			y += LEN * c * (float) Math.cos(sd);
 			z += LEN * (float) Math.sin(th);
+			x -= LEN * c * (float) Math.sin(sd);
 		}
+		p.px = x;
+		p.py = y;
+		p.pz = z;
+		p.rx = m.cape[idx];
+		p.rz = m.capeSide * (idx + 1) / SEGS;
 	}
 
 	static void register() {
-		cape("cape_levora", "Levora Classic", "Levora", 0, false);
-		cape("cape_pirate", "Strohhut-Flagge", "One Piece", 900, false);
-		cape("cape_ninja", "Rote Wolken", "Naruto", 900, false);
-		cape("cape_saiyan", "Ki-Explosion", "Dragon Ball", 1000, true);
-		cape("cape_domain", "Unendliche Leere", "Jujutsu Kaisen", 1100, true);
-		cape("cape_haori", "Wasser-Haori", "Demon Slayer", 900, false);
-		cape("cape_godspeed", "Godspeed", "Hunter x Hunter", 1000, true);
-		cape("cape_heaven", "Himmelsmantel", "Levora", 700, false);
-		cape("cape_phoenix", "Phönixfeuer", "One Piece", 1200, true);
-		cape("cape_galaxy", "Galaxie", "Levora", 800, true);
-		cape("cape_sakura", "Kirschblüten", "Levora", 600, false);
-		cape("cape_dragon", "Goldener Drache", "Levora", 1000, false);
-		cape("cape_scout", "Aufklärungstrupp", "Attack on Titan", 900, false);
-		cape("cape_shinigami", "Kapitäns-Haori", "Bleach", 1000, false);
-		cape("cape_devil", "Teufelsjäger", "Chainsaw Man", 1000, false);
-		cape("cape_stonks", "Stonks", "Memes", 700, true);
-		cape("cape_aurora", "Polarlicht", "Levora", 900, true);
-		cape("cape_neon", "Neon-Sonnenuntergang", "Levora", 900, true);
-		cape("cape_ocean", "Ozeanwellen", "Levora", 700, false);
-		cape("cape_klm", "KLM Cape", "KLM", 0, true);
-
-		// ------------------------------------------------------------ Update: Winter, Gamer, Weltraum, Anime
-		cape("cape_winter", "Winternacht", "Winter", 500, false);
-		cape("cape_matrix", "Code-Regen", "Gamer", 800, true);
-		cape("cape_rgb", "RGB-Gaming", "Gamer", 900, true);
-		cape("cape_lava", "Lavastrom", "Levora", 900, true);
-		cape("cape_space", "Weltraum-Mission", "Weltraum", 800, false);
-		cape("cape_moon", "Mondnacht", "Weltraum", 650, false);
-		cape("cape_checker", "Zielflagge", "Memes", 400, false);
-		cape("cape_thunder", "Gewittersturm", "Levora", 900, true);
-		cape("cape_camo", "Tarnmuster", "Memes", 350, false);
-		cape("cape_ink", "Tusche-Drache", "Anime", 1000, false);
+		cape("cape_klm", "KLM Cape", "KLM", 0, 0xE8182E, 0x7A0A16);
+		cape("cape_pirate", "Strohhut-Flagge", "One Piece", 900, 0xE9C46A, 0x9A7A2A);
+		cape("cape_ninja", "Rote Wolken", "Naruto", 900, 0xC9CED8, 0x6A7080);
+		cape("cape_saiyan", "Kampfanzug-Cape", "Dragon Ball", 1000, 0xF5C542, 0xB07A10);
+		cape("cape_haori", "Haori des Dämonenjägers", "Demon Slayer", 900, 0xE8E2D0, 0x8A8270);
 	}
 
 	private Capes() {

@@ -152,7 +152,6 @@ public final class ModelRaster {
 
 	/** Passende Vorschau-Ebenen für ein Cosmetic. */
 	public static List<Cosmetic> layersFor(Cosmetic c) {
-		if (c.id.equals("chain_judgment")) return List.of(MANNEQUIN, c);
 		return switch (c.slot) {
 			case HAT -> List.of(MANNEQUIN_HEAD, c);
 			case CHAIN -> List.of(MANNEQUIN_BUST, c);
@@ -164,8 +163,6 @@ public final class ModelRaster {
 	/** Blickwinkel (Yaw) für ein Cosmetic: Rückenteile von hinten, sonst schräg von vorne. */
 	public static float yawFor(Cosmetic c) {
 		if (c.id.equals("hat_foxmask")) return -1.0f;
-		if (c.id.equals("chain_judgment")) return -0.7f;
-		if (c.id.equals("pet_hellbutterfly")) return 0.15f;
 		if (c.slot == Slot.BACK) return (float) Math.PI * 0.9f;
 		if (c.slot == Slot.WINGS) return (float) Math.PI * 0.94f;
 		if (c.slot == Slot.PET) return 0.65f;
@@ -223,6 +220,12 @@ public final class ModelRaster {
 	 */
 	public static BufferedImage render(List<Cosmetic> layers, float[][] pose, float yaw, float pitch,
 									   int w, int h, float t, Function<String, BufferedImage> textures) {
+		return render(layers, pose, yaw, pitch, w, h, Motion.rest(t), textures);
+	}
+
+	public static BufferedImage render(List<Cosmetic> layers, float[][] pose, float yaw, float pitch,
+									   int w, int h, Motion motion, Function<String, BufferedImage> textures) {
+		float t = motion.t;
 		if (pose == null) pose = Attach.restPose();
 		java.util.ArrayList<Tri> tris = new java.util.ArrayList<>();
 		M view = new M().rotX(pitch).rotY(yaw);
@@ -239,7 +242,7 @@ public final class ModelRaster {
 			int index = 0;
 			for (Cosmetic.Piece orig : c.pieces) {
 				Cosmetic.Piece p = orig.copy();
-				if (c.anim != null) c.anim.apply(p, t, 0f, false);
+				if (c.anim != null) c.anim.apply(p, motion);
 				if (p.hidden) continue;
 				Attach at = p.attach != null ? p.attach : c.attach;
 				M m = new M().set(view);
@@ -248,7 +251,9 @@ public final class ModelRaster {
 					m.translate(a[0], a[1], a[2]).rotZYX(a[5], a[4], a[3]);
 					if (p.tag.startsWith("mq") && a[6] != 1f) m.scale(1f, a[6], 1f);
 				}
-				m.translate(p.px, p.py, p.pz).rotZYX(p.rz, p.ry, p.rx);
+				m.translate(p.px, p.py, p.pz);
+				if (p.preYaw != 0f) m.rotY(p.preYaw);
+				m.rotZYX(p.rz, p.ry, p.rx);
 				for (int k = 0; k < 8; k++) {
 					m.apply((k & 4) != 0 ? p.x + p.w : p.x, (k & 2) != 0 ? p.y + p.h : p.y,
 							(k & 1) != 0 ? p.z + p.d : p.z, cx, k * 3);

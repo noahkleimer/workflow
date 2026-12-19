@@ -223,6 +223,86 @@ final class Wings {
 		};
 	}
 
+	/** Neon-Wireframe: dunkle Fläche, leuchtende Kontur und Gitterlinien (Tron-Look). */
+	static Style neon(int line, int line2, int fill) {
+		return (u, y, col) -> {
+			float top = featherTop(u);
+			float bot = featherBottom(u, col, 0);
+			if (y < top || y > bot) return -1;
+			float v = (y - top) / (bot - top);
+			if (y - top < 0.9f || bot - y < 0.9f) return line | GLOW;
+			if (col % 6 == 5) return mix(line, line2, v) | GLOW;
+			for (int k = 1; k < 4; k++) {
+				if (Math.abs(y - (top + (bot - top) * k / 4f)) < 0.45f) return mix(line, line2, v) | GLOW;
+			}
+			float rows = v * 4f;
+			float alt = ((col / 6 + (int) rows) % 2 == 0) ? 1f : 0.78f;
+			return scale(fill, alt * (1.15f - v * 0.4f));
+		};
+	}
+
+	/** Drip: schwarze Federn, goldene Kante, flüssiges Gold tropft von den Spitzen. */
+	static Style drip(int base, int gold, int goldDark) {
+		return (u, y, col) -> {
+			float top = featherTop(u);
+			float bot = featherBottom(u, col, 0);
+			float drop = 1.2f + 2.8f * hash(col, 7) * (hash(col, 3) > 0.45f ? 1f : 0.2f);
+			if (y < top || y > bot + drop) return -1;
+			if (y > bot) { // Tropfen: schmaler Faden, unten rund
+				float k = (y - bot) / drop;
+				return (k > 0.75f ? gold : mix(gold, goldDark, 0.3f)) | GLOW;
+			}
+			float v = (y - top) / (bot - top);
+			if (v < 0.07f) return scale(gold, 1.12f) | GLOW;
+			if (v < 0.12f) return goldDark;
+			// Gold läuft von unten die Federn hoch, gewellte Grenze
+			float edge = 0.78f - 0.1f * (float) Math.sin(col * 1.7f) - 0.06f * hash(col, 1);
+			if (v > edge) return (v - edge < 0.04f ? scale(gold, 1.2f) : mix(gold, goldDark, (v - edge) * 2f)) | GLOW;
+			float alt = (col % 2 == 0) ? 1f : 0.82f;
+			float rf = (y - top) / 1.7f;
+			if (v < 0.36f && rf - Math.floor(rf) > 0.72f) return scale(base, 1.6f);
+			return scale(base, alt);
+		};
+	}
+
+	/** 8-Bit: grob gestufter Umriss (2x2-Pixel), Regenbogen-Bänder wie ein Retro-Sprite. */
+	static Style pixel8() {
+		int[] bands = {0xFF3B3B, 0xFF9A1F, 0xFFE22E, 0x3BE05A, 0x2EA8FF, 0x8F4BFF};
+		return (u, y, col) -> {
+			int cc = col / 2 * 2;
+			float uq = (cc + 1f) / COLS;
+			float top = (float) Math.floor(featherTop(uq) / 1.7f) * 1.7f;
+			float bot = (float) Math.floor(featherBottom(uq, 0, 0) / 1.7f) * 1.7f + ((col / 2) % 2) * 1.7f;
+			if (y < top || y > bot) return -1;
+			if (y - top < 1.7f || bot - y < 1.7f) return 0x101018;
+			float v = (y - top - 1.7f) / Math.max(1f, bot - top - 3.4f);
+			int band = Math.min(bands.length - 1, (int) Math.floor(v * bands.length));
+			int c = bands[band];
+			if (cc == 2 && (int) Math.floor((y - top) / 1.7f) == 2) return 0xFFFFFF | GLOW; // Glanzpixel
+			return scale(c, (col % 2 == 0) ? 1f : 0.9f) | GLOW;
+		};
+	}
+
+	/** Hologramm: halbleuchtendes Cyan mit Sechseck-Gitter, Scanlinien und Glitch. */
+	static Style holo(int base, int line, int hi) {
+		return (u, y, col) -> {
+			float top = featherTop(u);
+			float bot = featherBottom(u, col, 0.4f * Math.abs((float) Math.sin(col * 2.1f)));
+			if (y < top || y > bot) return -1;
+			float v = (y - top) / (bot - top);
+			if (v < 0.06f) return hi | GLOW;
+			// Sechseck-Gitter: versetzte Zellen
+			float hy = y / 3.4f + ((col / 4) % 2) * 0.5f;
+			float fh = (float) (hy - Math.floor(hy));
+			boolean hexEdge = fh < 0.13f || (col % 4 == 0 && fh < 0.55f);
+			int row = (int) Math.floor(y / CELL);
+			float h = hash(row, col / 5);
+			if (h > 0.97f) return hi | GLOW | GLITCH;
+			if (hexEdge) return line | GLOW;
+			return scale(base, (row % 3 == 0 ? 1.12f : 1f) - v * 0.35f) | GLOW;
+		};
+	}
+
 	static int scale(int c, float k) {
 		int r = Math.min(255, (int) (((c >> 16) & 255) * k));
 		int g = Math.min(255, (int) (((c >> 8) & 255) * k));
@@ -240,14 +320,14 @@ final class Wings {
 
 	static void register() {
 		wings("wings_klm", "KLM Glitch-Flügel", "KLM", 0, klm(false), klm(true));
-		Style phoenix = feathers(0xFFE66B, 0x5CD0FF, 0x1E8BF0, 0xB8F0FF, true, 1.6f, true);
-		wings("wings_phoenix", "Phönixflügel", "One Piece", 1800, phoenix, phoenix);
-		Style chakra = feathers(0xFFF3B0, 0xFFB13B, 0xFF7A1A, 0xC2360A, true, 1.4f, true);
-		wings("wings_chakra", "Chakra-Flügel", "Naruto", 1600, chakra, chakra);
-		Style ki = lightning(0xF2B000, 0xFFF07A, 0xFFFFFF, 0xFFF7C8);
-		wings("wings_ki", "Ki-Flügel", "Dragon Ball", 1600, ki, ki);
-		Style flame = feathers(0xFFE7A0, 0xFF9E2C, 0xE8401C, 0x8C140C, true, 2.6f, true);
-		wings("wings_flame", "Flammenatmung", "Demon Slayer", 1600, flame, flame);
+		Style neon = neon(0x2AF5FF, 0xFF2BD6, 0x0B0F1C);
+		wings("wings_neon", "Neon-Wireframe", "Neon Gamer", 1500, neon, neon);
+		Style drip = drip(0x141416, 0xFFC531, 0xA8740E);
+		wings("wings_drip", "Drip-Flügel", "Street King", 1500, drip, drip);
+		Style px = pixel8();
+		wings("wings_pixel", "8-Bit-Flügel", "Pixel Arcade", 1400, px, px);
+		Style holo = holo(0x1A9FD6, 0x7CF3FF, 0xE6FDFF);
+		wings("wings_holo", "Hologramm-Flügel", "Esports Pro", 1700, holo, holo);
 	}
 
 	private Wings() {

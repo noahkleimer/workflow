@@ -151,139 +151,185 @@ final class Chains {
 		b.glow(false);
 	}
 
-	private static void pirate(PieceBuilder b) {
-		int G = 0xF5C542, GL = 0xFFE58A, GD = 0xB8860B, GDD = 0x8A6208, W = 0xF4F1E6, K = 0x1A1A1A,
-				S = 0xE9C46A, R = 0xD62828;
-		vChain(b, G, GD, 0.7f, 10);
-		bail(b, "p", G, GD);
-		float cy = 2.45f;
-		// Münze: Rand, Fläche, Glanz
-		b.color(GDD);
-		coin(b, "p", cy, 1.95f, -0.25f, 0.55f, 0.3f);
-		b.color(GD);
-		coin(b, "p", cy, 1.85f, -0.35f, 0.2f, 0.3f);
-		b.color(G);
-		coin(b, "p", cy, 1.5f, -0.45f, 0.2f, 0.3f);
-		b.color(GL);
-		p(b, "p", -1.2f, cy - 1.3f, -0.5f, 0.8f, 0.25f, 0.1f);
-		p(b, "p", -1.45f, cy - 1.0f, -0.5f, 0.3f, 0.6f, 0.1f);
-		// Totenkopf mit Strohhut und gekreuzten Knochen
-		b.color(W);
-		p(b, "p", -0.85f, cy - 0.45f, -0.6f, 1.7f, 1.2f, 0.15f);
-		p(b, "p", -0.55f, cy + 0.75f, -0.6f, 1.1f, 0.4f, 0.15f);
-		b.boxRot("p", PX, PY + cy + 0.9f, PZ - 0.6f, 0, 0, 0.6f, -1.3f, -0.12f, -0.02f, 2.6f, 0.25f, 0.12f);
-		b.boxRot("p", PX, PY + cy + 0.9f, PZ - 0.6f, 0, 0, -0.6f, -1.3f, -0.12f, -0.02f, 2.6f, 0.25f, 0.12f);
+	// ------------------------------------------------------------------ Neon Gamer: Gamepad
+	private static void controller(PieceBuilder b) {
+		int K = 0x1C1E26, K2 = 0x2C2F3A, KH = 0x434858, C = 0x2AF5FF, M = 0xFF2BD6;
+		vChain(b, 0x2A2D38, C, 0.5f, 12);
+		bail(b, "p", 0xB8BCC6, 0x6A7080);
+		float cy = 1.0f;
+		// Gehäuse mit Griffen
 		b.color(K);
-		p(b, "p", -0.6f, cy - 0.05f, -0.66f, 0.45f, 0.45f, 0.1f);
-		p(b, "p", 0.15f, cy - 0.05f, -0.66f, 0.45f, 0.45f, 0.1f);
-		p(b, "p", -0.1f, cy + 0.5f, -0.66f, 0.2f, 0.2f, 0.1f);
-		b.color(S);
-		p(b, "p", -1.25f, cy - 0.75f, -0.66f, 2.5f, 0.32f, 0.14f);
-		p(b, "p", -0.75f, cy - 1.25f, -0.66f, 1.5f, 0.52f, 0.14f);
-		b.color(R);
-		p(b, "p", -0.76f, cy - 0.88f, -0.7f, 1.52f, 0.16f, 0.1f);
-	}
-
-	private static void crystal(PieceBuilder b) {
-		int C = 0x2B2B33, M = 0x9AA0AA, MD = 0x5E646E, G1 = 0xB5FFD9, G2 = 0x4BE39A, G3 = 0x1E9E62, G4 = 0x0E6B40;
-		vChain(b, C, 0x3A3A44, 0.45f, 12);
-		// Metallkappe
-		b.color(M);
-		p(b, "g", -0.45f, -0.1f, -0.45f, 0.9f, 0.5f, 0.9f);
-		b.color(MD);
-		p(b, "g", -0.55f, 0.35f, -0.55f, 1.1f, 0.3f, 1.1f);
-		// Facettierter Kristall (Achteck-Querschnitt, nach unten spitz)
-		float[] w = {0.9f, 1.35f, 1.6f, 1.6f, 1.45f, 1.15f, 0.8f, 0.45f, 0.2f};
+		p(b, "p", -2.3f, cy, -0.45f, 4.6f, 1.9f, 0.6f);
+		p(b, "p", -2.6f, cy + 0.4f, -0.45f, 5.2f, 1.2f, 0.6f);
+		p(b, "p", -2.6f, cy + 1.6f, -0.45f, 1.5f, 1.0f, 0.6f);
+		p(b, "p", 1.1f, cy + 1.6f, -0.45f, 1.5f, 1.0f, 0.6f);
+		b.color(KH);
+		p(b, "p", -2.2f, cy - 0.1f, -0.4f, 4.4f, 0.15f, 0.5f);
+		// Schultertasten
+		b.color(K2);
+		p(b, "p", -2.2f, cy - 0.35f, -0.3f, 1.3f, 0.3f, 0.4f);
+		p(b, "p", 0.9f, cy - 0.35f, -0.3f, 1.3f, 0.3f, 0.4f);
+		// Steuerkreuz (Spieler sieht von vorne: links im Bild = +x)
+		b.color(0x0E0F14);
+		p(b, "p", 1.05f, cy + 0.55f, -0.55f, 1.1f, 0.36f, 0.12f);
+		p(b, "p", 1.42f, cy + 0.2f, -0.55f, 0.36f, 1.06f, 0.12f);
+		// Aktionstasten (bunt)
+		int[] btn = {0x3BE05A, 0xFF3B3B, 0x2EA8FF, 0xFFD34D};
+		float[][] pos = {{-1.6f, 1.05f}, {-1.15f, 0.6f}, {-2.05f, 0.6f}, {-1.6f, 0.15f}};
 		b.glow(true);
-		for (int i = 0; i < w.length; i++) {
-			float y = 0.65f + i * 0.5f;
-			b.color(i < 2 ? G1 : i < 4 ? G2 : i < 7 ? G3 : G4);
-			p(b, "g", -w[i] / 2f, y, -w[i] * 0.36f, w[i], 0.51f, w[i] * 0.72f);
-			b.color(i < 3 ? G1 : i < 6 ? G2 : G3);
-			p(b, "g", -w[i] * 0.36f, y, -w[i] / 2f, w[i] * 0.72f, 0.51f, w[i]);
+		for (int q = 0; q < 4; q++) {
+			b.color(btn[q]);
+			p(b, "p", pos[q][0], cy + pos[q][1], -0.56f, 0.32f, 0.32f, 0.12f);
 		}
-		b.color(0xFFFFFF);
-		p(b, "g", -0.45f, 1.25f, -0.82f, 0.25f, 1.0f, 0.1f);
+		b.glow(false);
+		// Analogsticks
+		b.color(K2);
+		p(b, "p", 0.15f, cy + 1.15f, -0.65f, 0.6f, 0.6f, 0.25f);
+		p(b, "p", -0.95f, cy + 1.15f, -0.65f, 0.6f, 0.6f, 0.25f);
+		b.color(KH);
+		p(b, "p", 0.25f, cy + 1.25f, -0.72f, 0.4f, 0.4f, 0.1f);
+		p(b, "p", -0.85f, cy + 1.25f, -0.72f, 0.4f, 0.4f, 0.1f);
+		// Leuchtstreifen
+		b.color(M).glow(true);
+		p(b, "p", -0.4f, cy + 0.25f, -0.56f, 0.8f, 0.18f, 0.1f);
+		b.color(C);
+		p(b, "p", -2.6f, cy + 1.0f, -0.5f, 0.1f, 0.5f, 0.5f);
+		p(b, "p", 2.5f, cy + 1.0f, -0.5f, 0.1f, 0.5f, 0.5f);
 		b.glow(false);
 	}
 
-	private static void dragonBall(PieceBuilder b) {
-		int G = 0xF5C542, GD = 0xC8931E, O = 0xFF9A1F, OL = 0xFFC46A, OD = 0xE2700C, R = 0xE5261F;
-		vChain(b, G, GD, 0.6f, 10);
-		bail(b, "p", G, GD);
-		float cy = 2.5f, r = 1.75f;
-		// Kugel aus Schichten (Kugel-Querschnitt), oben heller
-		b.glow(true);
-		int n = 7;
-		for (int i = 0; i < n; i++) {
-			float y = -r + (i + 0.5f) * 2f * r / n;
-			float half = (float) Math.sqrt(Math.max(0f, r * r - y * y));
-			b.color(i < 2 ? OL : i < 5 ? O : OD);
-			p(b, "p", -half, cy + y - r / n, -half * 0.75f - 0.3f, 2f * half, 2f * r / n + 0.01f, 1.5f * half);
-			p(b, "p", -half * 0.75f, cy + y - r / n, -half - 0.3f, 1.5f * half, 2f * r / n + 0.01f, 2f * half);
-		}
-		b.color(0xFFF2D6);
-		p(b, "p", -1.0f, cy - 1.1f, -2.08f, 0.55f, 0.45f, 0.1f);
-		p(b, "p", -1.15f, cy - 0.65f, -2.05f, 0.3f, 0.3f, 0.1f);
-		// Vier Sterne
-		b.color(R);
-		float[][] st = {{-0.55f, -0.35f}, {0.45f, -0.35f}, {-0.55f, 0.55f}, {0.45f, 0.55f}};
-		for (float[] s : st) {
-			p(b, "p", s[0] - 0.25f, cy + s[1] - 0.1f, -2.08f, 0.5f, 0.2f, 0.1f);
-			p(b, "p", s[0] - 0.1f, cy + s[1] - 0.25f, -2.08f, 0.2f, 0.5f, 0.1f);
-		}
-		b.glow(false);
-		// Goldene Fassung (Krallen)
-		b.color(GD);
-		p(b, "p", -0.6f, cy - r - 0.2f, -0.9f, 1.2f, 0.4f, 1.2f);
-		b.color(G);
+	// ------------------------------------------------------------------ Street King: Cuban Link + Krone
+	private static void cuban(PieceBuilder b) {
+		int G = 0xF5C542, GL = 0xFFE58A, GD = 0xC99A2E, GDD = 0x8A6208, D = 0xE8F6FF, R = 0xE53935;
+		// Dicke, flache Panzerglieder
 		for (int s = -1; s <= 1; s += 2) {
-			b.boxRot("p", PX + s * 0.5f, PY + cy - r, PZ - 0.3f, 0, 0, s * -0.55f, -0.15f, 0, -0.15f, 0.3f, 1.3f, 0.3f);
+			int links = 9;
+			for (int i = 0; i < links; i++) {
+				float u = (i + 0.5f) / links;
+				float x = s * 3.6f * (1f - u);
+				float y = 0.15f + (PY - 0.7f) * (float) Math.pow(u, 0.9f);
+				float rz = s * (0.9f - u * 0.6f);
+				b.color(i % 2 == 0 ? G : GD);
+				b.boxRot("k", x, y, -2.35f - u * 0.2f, 0, 0, rz, -0.55f, -0.4f, -0.2f, 1.1f, 0.8f, 0.42f);
+				b.color(GL);
+				b.boxRot("k", x, y, -2.35f - u * 0.2f, 0, 0, rz, -0.45f, -0.4f, -0.26f, 0.9f, 0.15f, 0.08f);
+			}
 		}
-		p(b, "p", -0.15f, cy - r - 0.1f, -2.05f, 0.3f, 1.1f, 0.3f);
+		b.color(G);
+		b.box("k", -4.0f, -0.4f, -2.45f, 0.8f, 0.6f, 4.9f);
+		b.box("k", 3.2f, -0.4f, -2.45f, 0.8f, 0.6f, 4.9f);
+		b.box("k", -4.0f, -0.4f, 2.0f, 8.0f, 0.6f, 0.7f);
+		b.color(GD);
+		for (int i = 0; i < 5; i++) {
+			b.box("k", -4.05f, -0.45f, -1.9f + i * 0.9f, 0.9f, 0.2f, 0.4f);
+			b.box("k", 3.15f, -0.45f, -1.9f + i * 0.9f, 0.9f, 0.2f, 0.4f);
+		}
+		bail(b, "p", G, GD);
+		// Krone
+		float cy = 1.0f;
+		b.color(GDD);
+		p(b, "p", -2.0f, cy + 1.75f, -0.4f, 4.0f, 0.6f, 0.55f);
+		b.color(G);
+		p(b, "p", -1.9f, cy + 0.65f, -0.45f, 3.8f, 1.15f, 0.55f);
+		p(b, "p", -1.9f, cy - 0.35f, -0.45f, 0.75f, 1.0f, 0.55f);
+		p(b, "p", -0.38f, cy - 0.65f, -0.45f, 0.76f, 1.3f, 0.55f);
+		p(b, "p", 1.15f, cy - 0.35f, -0.45f, 0.75f, 1.0f, 0.55f);
+		b.color(GL);
+		p(b, "p", -1.9f, cy + 0.65f, -0.5f, 3.8f, 0.18f, 0.1f);
+		// Edelsteine
+		b.color(D).glow(true);
+		p(b, "p", -1.75f, cy - 0.6f, -0.52f, 0.45f, 0.45f, 0.12f);
+		p(b, "p", -0.22f, cy - 0.95f, -0.52f, 0.45f, 0.45f, 0.12f);
+		p(b, "p", 1.3f, cy - 0.6f, -0.52f, 0.45f, 0.45f, 0.12f);
+		for (int q = 0; q < 5; q++) p(b, "p", -1.6f + q * 0.75f, cy + 1.92f, -0.46f, 0.3f, 0.3f, 0.1f);
+		b.color(R);
+		b.boxRot("g", PX, PY + cy + 1.2f, PZ - 0.55f, 0, 0, PI / 4f, -0.35f, -0.35f, -0.12f, 0.7f, 0.7f, 0.2f);
+		b.glow(false);
 	}
 
-	private static void hanafuda(PieceBuilder b) {
-		int W = 0xF6F0E2, WD = 0xD9CFB6, R = 0xD7263D, RL = 0xF04A5E, K = 0x1A1A1A, GN = 0x4FB286, WO = 0x8A5A2E;
-		vChain(b, 0xC0272D, 0x8E1B20, 0.45f, 12);
-		bail(b, "p", 0xC9A45A, 0x8A6A2A);
-		// Karte mit Holzrand
-		b.color(WO);
-		p(b, "p", -1.35f, 0.65f, -0.3f, 2.7f, 4.1f, 0.35f);
-		b.color(W);
-		p(b, "p", -1.2f, 0.8f, -0.4f, 2.4f, 3.8f, 0.2f);
-		b.color(WD);
-		p(b, "p", -1.2f, 4.45f, -0.42f, 2.4f, 0.15f, 0.1f);
-		// Rote aufgehende Sonne
-		b.color(R);
-		for (int i = 0; i < 6; i++) {
-			float y = -0.9f + i * 0.3f + 0.15f;
-			float half = (float) Math.sqrt(Math.max(0, 0.95f - y * y));
-			p(b, "p", -half, 2.0f + y - 0.15f, -0.5f, 2f * half, 0.31f, 0.12f);
+	// ------------------------------------------------------------------ Pixel Arcade: Arcade-Münze
+	private static void token(PieceBuilder b) {
+		int P = 0x8F4BFF, PD = 0x5A23B8, Y = 0xFFD34D, YD = 0xC99A1F, R = 0xFF3B5C;
+		vChain(b, 0x5A23B8, Y, 0.5f, 12);
+		bail(b, "p", Y, YD);
+		float cy = 2.4f;
+		// Gerillter Rand (abwechselnd hell/dunkel)
+		b.color(YD);
+		coin(b, "p", cy, 1.95f, -0.25f, 0.55f, 0.25f);
+		for (int q = 0; q < 16; q++) {
+			float a = q * PI / 8f;
+			b.color(q % 2 == 0 ? Y : YD);
+			b.boxRot("p", PX, PY + cy, PZ, 0, 0, a, -0.14f, -2.0f, -0.32f, 0.28f, 0.3f, 0.6f);
 		}
-		b.color(RL);
-		p(b, "p", -0.55f, 1.3f, -0.55f, 0.4f, 0.3f, 0.08f);
-		// Strahlenlinien und Horizont
+		b.color(P);
+		coin(b, "p", cy, 1.55f, -0.36f, 0.2f, 0.25f);
+		b.color(PD);
+		coin(b, "p", cy, 1.2f, -0.42f, 0.1f, 0.25f);
+		// Pixel-Herz
+		b.color(R).glow(true);
+		pix(b, "p", cy - 0.75f, -0.5f, 0.25f, 0.1f,
+				".XX.XX.",
+				"XXXXXXX",
+				"XXXXXXX",
+				".XXXXX.",
+				"..XXX..",
+				"...X...");
+		b.color(0xFFFFFF);
+		p(b, "p", -0.62f, cy - 0.5f, -0.56f, 0.25f, 0.25f, 0.06f);
+		b.glow(false);
+	}
+
+	// ------------------------------------------------------------------ Esports Pro: Mini-Pokal
+	private static void trophy(PieceBuilder b) {
+		int G = 0xF5C542, GL = 0xFFF0A8, GD = 0xC99A2E, GDD = 0x8A6208, K = 0x1C1E26, C = 0x2AD8FF;
+		vChain(b, 0x2B3240, C, 0.5f, 12);
+		bail(b, "p", G, GD);
+		float cy = 0.8f;
+		// Becher (verjüngt)
+		b.color(G);
+		p(b, "p", -1.4f, cy, -0.75f, 2.8f, 0.5f, 1.0f);
+		p(b, "p", -1.25f, cy + 0.5f, -0.7f, 2.5f, 0.6f, 0.9f);
+		p(b, "p", -1.0f, cy + 1.1f, -0.65f, 2.0f, 0.5f, 0.8f);
+		p(b, "p", -0.65f, cy + 1.6f, -0.55f, 1.3f, 0.35f, 0.6f);
+		b.color(GL);
+		p(b, "p", -1.1f, cy + 0.15f, -0.8f, 0.3f, 1.2f, 0.08f);
+		b.color(GDD);
+		p(b, "p", -1.4f, cy - 0.1f, -0.75f, 2.8f, 0.12f, 1.0f);
+		// Henkel
+		b.color(GD);
+		p(b, "p", -2.0f, cy + 0.15f, -0.4f, 0.35f, 1.1f, 0.3f);
+		p(b, "p", -1.75f, cy + 0.15f, -0.4f, 0.4f, 0.25f, 0.3f);
+		p(b, "p", -1.75f, cy + 1.0f, -0.4f, 0.6f, 0.25f, 0.3f);
+		p(b, "p", 1.65f, cy + 0.15f, -0.4f, 0.35f, 1.1f, 0.3f);
+		p(b, "p", 1.35f, cy + 0.15f, -0.4f, 0.4f, 0.25f, 0.3f);
+		p(b, "p", 1.15f, cy + 1.0f, -0.4f, 0.6f, 0.25f, 0.3f);
+		// Stiel und Sockel
+		b.color(GD);
+		p(b, "p", -0.25f, cy + 1.95f, -0.4f, 0.5f, 0.6f, 0.4f);
+		b.color(G);
+		p(b, "p", -0.7f, cy + 2.5f, -0.5f, 1.4f, 0.3f, 0.6f);
 		b.color(K);
-		p(b, "p", -1.2f, 3.1f, -0.52f, 2.4f, 0.22f, 0.1f);
-		p(b, "p", -1.2f, 3.6f, -0.52f, 2.4f, 0.22f, 0.1f);
-		p(b, "p", -1.2f, 4.1f, -0.52f, 2.4f, 0.22f, 0.1f);
-		b.color(GN);
-		p(b, "p", -1.2f, 0.8f, -0.52f, 2.4f, 0.25f, 0.1f);
-		p(b, "p", -1.2f, 0.8f, -0.52f, 0.22f, 2.0f, 0.1f);
-		p(b, "p", 0.98f, 0.8f, -0.52f, 0.22f, 2.0f, 0.1f);
-		// Kleine Quaste unten
-		b.color(R);
-		p(b, "p", -0.12f, 4.75f, -0.25f, 0.24f, 0.6f, 0.24f);
-		p(b, "p", -0.3f, 5.3f, -0.4f, 0.6f, 0.9f, 0.5f);
+		p(b, "p", -1.1f, cy + 2.8f, -0.6f, 2.2f, 0.9f, 0.8f);
+		// Plakette mit "1"
+		b.color(G);
+		p(b, "p", -0.6f, cy + 2.95f, -0.66f, 1.2f, 0.6f, 0.08f);
+		b.color(K);
+		p(b, "p", -0.07f, cy + 3.0f, -0.7f, 0.14f, 0.5f, 0.06f);
+		p(b, "p", -0.21f, cy + 3.0f, -0.7f, 0.14f, 0.14f, 0.06f);
+		// Leuchtring am Sockel und Stern über dem Becher
+		b.color(C).glow(true);
+		p(b, "p", -1.15f, cy + 3.6f, -0.64f, 2.3f, 0.12f, 0.86f);
+		b.color(GL);
+		b.boxRot("g", PX, PY + cy + 0.6f, PZ - 0.85f, 0, 0, PI / 4f, -0.3f, -0.3f, -0.05f, 0.6f, 0.6f, 0.1f);
+		b.glow(false);
 	}
 
 	static void register() {
 		chain("chain_klm", "KLM Kette", "KLM", 0, Chains::klm);
-		chain("chain_pirate", "Piraten-Dublone", "One Piece", 450, Chains::pirate);
-		chain("chain_crystal", "Kristall-Kette", "Naruto", 450, Chains::crystal);
-		chain("chain_dragonball", "Dragonball-Kette", "Dragon Ball", 500, Chains::dragonBall);
-		chain("chain_hanafuda", "Hanafuda-Anhänger", "Demon Slayer", 400, Chains::hanafuda);
+		chain("chain_controller", "Gamepad-Anhänger", "Neon Gamer", 500, Chains::controller);
+		chain("chain_cuban", "Cuban-Link mit Krone", "Street King", 700, Chains::cuban);
+		chain("chain_token", "Arcade-Münze", "Pixel Arcade", 400, Chains::token);
+		chain("chain_trophy", "Mini-Pokal", "Esports Pro", 600, Chains::trophy);
 	}
 
 	private Chains() {

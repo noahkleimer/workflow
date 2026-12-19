@@ -9,10 +9,10 @@ Client-seitige **Fabric-Mod** für Minecraft 26.3: ein Cosmetics-Store direkt im
   | Bundle | Cape | Hut | Flügel | Pet | Kette |
   |---|---|---|---|---|---|
   | **KLM Collection (gratis)** | KLM Cape | Bandana + Pixel-Brille | Glitch-Flügel | KLM-Katze | KLM Kette |
-  | Strohhut-Pirat (One Piece) | Strohhut-Flagge | Strohhut | Phönixflügel | Rentier-Doktor | Piraten-Dublone |
-  | Schatten-Ninja (Naruto) | Rote Wolken | Ninja-Stirnband | Chakra-Flügel | Neunschwänziger Fuchs | Kristall-Kette |
-  | Saiyajin-Krieger (Dragon Ball) | Kampfanzug-Cape | Super-Saiyajin-Haare | Ki-Flügel | Mini-Shenlong | Dragonball-Kette |
-  | Dämonenjäger (Demon Slayer) | Haori | Fuchsmaske | Flammenatmung | Kasugai-Krähe | Hanafuda-Anhänger |
+  | Neon-Gamer | Neon-Schaltkreis | RGB-Gaming-Headset | Neon-Wireframe | Mini-Drohne | Gamepad-Anhänger |
+  | Street King | Graffiti-Cape | Snapback (rückwärts) | Drip-Flügel | Street-Bulldogge | Cuban-Link mit Krone |
+  | Pixel-Arcade | Arcade-Cape | VR-Brille | 8-Bit-Flügel | Pixel-Slime | Arcade-Münze |
+  | Esports-Pro | Esports-Trikot | Cyber-Visor | Hologramm-Flügel | Cyber-Wolf | Mini-Pokal |
 - **Physik** (pro Spieler, feste 120-Hz-Teilschritte, auch für andere Levora-Spieler):
   - **Capes**: 8 Stoff-Segmente mit Federn – Fahrtwind hebt das Cape, Bremsen schleudert es nach vorne, Kurven schwingen es zur Seite, beim Schleichen liegt es nicht im Körper. Außenseite und Futter mit eigener Textur (160×128, 6 Frames).
   - **Flügel**: zweigliedrig mit Gelenk – kräftige Schläge beim Springen, ausgebreitet gleiten beim Fallen, eingeklappt beim Schleichen, im Wind nach hinten gelegt.
@@ -40,7 +40,7 @@ python tools/cosmetic-gen/main.py
 
 1. Tab **Actions** → neuester grüner Lauf auf dem passenden Branch
 2. Unten bei **Artifacts** → `levora-cosmetics-jar` herunterladen und entpacken
-3. `levora-cosmetics-mc26.3-1.6.0.jar` in den Ordner `mods/` legen
+3. `levora-cosmetics-mc26.3-1.7.0.jar` in den Ordner `mods/` legen
 
 Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
@@ -53,7 +53,7 @@ Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
 ## Selbst bauen
 
-Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-mc26.3-1.6.0.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
+Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-mc26.3-1.7.0.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
 
 ## Struktur
 

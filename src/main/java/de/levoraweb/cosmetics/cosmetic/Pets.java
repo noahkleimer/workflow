@@ -298,279 +298,230 @@ final class Pets {
 		return false;
 	}
 
-	// ================================================================== Rentier-Doktor
+	// ================================================================== Neon Gamer: Mini-Drohne
 
-	private static void reindeer(Kit k) {
-		int BR = 0xA8703C, BRL = 0xC08850, LT = 0xEBC892, DK = 0x4A2E14, PK = 0xF06BA0, PKD = 0xC4467E,
-				PKL = 0xFF9CC4, BL = 0x3E7BE8, SH = 0xB23A4A, AN = 0x6E4826, ANL = 0x8E6236, BP = 0x3B7FC4;
-		// Beine mit Hufen
-		for (int i = 0; i < 2; i++) {
-			float x = i == 0 ? -1.05f : 1.05f;
-			k.g("l" + i, x, -2.6f, 0).c(BR).box(x - 0.75f, -2.6f, -0.75f, 1.5f, 2.0f, 1.5f);
-			k.c(DK).box(x - 0.85f, -0.65f, -0.95f, 1.7f, 0.65f, 1.8f);
+	private static void drone(Kit k) {
+		int B = 0x22252E, B2 = 0x323644, BL = 0x4A5064, C = 0x2AF5FF, M = 0xFF2BD6;
+		// Rumpf (abgerundet) mit Bildschirm-Gesicht
+		k.g("b", 0, 0, 0).c(B).blob(0, 0, 0, 2.6f, 1.3f, 2.6f, 4);
+		k.c(B2).box(-1.9f, -1.5f, -1.9f, 3.8f, 0.4f, 3.8f);
+		k.g("h", 0, 0, -2.2f).c(0x08090C).box(-1.6f, -0.9f, -2.75f, 3.2f, 1.6f, 0.3f);
+		k.glow(C).box(-1.15f, -0.55f, -2.85f, 0.7f, 0.75f, 0.1f).box(0.45f, -0.55f, -2.85f, 0.7f, 0.75f, 0.1f);
+		k.glow(M).box(-0.5f, 0.35f, -2.85f, 1.0f, 0.18f, 0.1f);
+		// Kamera unten
+		k.g("b", 0, 0, 0).c(BL).box(-0.7f, 1.1f, -1.2f, 1.4f, 0.8f, 1.4f);
+		k.glow(C).box(-0.35f, 1.45f, -1.32f, 0.7f, 0.4f, 0.1f);
+		// RGB-Leiste rundum
+		k.b.rainbow().glow(true);
+		k.box(-2.65f, 0.2f, -2.65f, 5.3f, 0.25f, 0.15f).box(-2.65f, 0.2f, 2.5f, 5.3f, 0.25f, 0.15f);
+		k.box(-2.65f, 0.2f, -2.5f, 0.15f, 0.25f, 5.0f).box(2.5f, 0.2f, -2.5f, 0.15f, 0.25f, 5.0f);
+		k.b.glow(false);
+		// 4 Arme mit Motoren und Rotoren (Rotoren drehen sich: Tag r)
+		for (int i = 0; i < 4; i++) {
+			float sx = (i % 2 == 0) ? -1f : 1f, sz = (i < 2) ? -1f : 1f;
+			float ex = sx * 3.6f, ez = sz * 3.6f;
+			k.g("b", 0, 0, 0).c(B2);
+			for (int q = 0; q < 3; q++) {
+				float f = 0.35f + q * 0.28f;
+				k.box(sx * 3.6f * f - 0.45f, -0.75f, sz * 3.6f * f - 0.45f, 0.9f, 0.55f, 0.9f);
+			}
+			k.c(BL).box(ex - 0.6f, -1.2f, ez - 0.6f, 1.2f, 1.0f, 1.2f);
+			k.glow(i < 2 ? 0x3BFF6B : 0xFF3B3B).box(ex - 0.2f, -0.3f, ez - 0.2f, 0.4f, 0.25f, 0.4f);
+			k.g("r" + i, ex, -1.45f, ez).c(0x9AA3B8).rel(-1.8f, -0.1f, -0.3f, 3.6f, 0.15f, 0.6f);
+			k.c(0x6A7286).rel(-0.3f, -0.12f, -1.8f, 0.6f, 0.15f, 3.6f);
+			k.c(B).rel(-0.35f, -0.3f, -0.35f, 0.7f, 0.3f, 0.7f);
 		}
-		// Körper: Shorts, Fell, heller Bauch, Rucksack mit Kreuz
-		k.g("b", 0, 0, 0).c(SH).box(-2.25f, -3.9f, -1.55f, 4.5f, 1.5f, 3.1f);
-		k.c(0x8A2A38).box(-2.28f, -3.95f, -1.58f, 4.56f, 0.3f, 3.16f);
-		k.c(BR).blob(0, -5.3f, 0, 2.15f, 1.5f, 1.7f, 4);
-		k.c(LT).box(-1.2f, -6.0f, -1.75f, 2.4f, 1.8f, 0.3f);
-		k.c(BP).box(-1.7f, -6.8f, 1.2f, 3.4f, 3.0f, 1.6f);
-		k.c(0x2C5E94).box(-1.75f, -6.9f, 1.15f, 3.5f, 0.6f, 1.7f);
-		k.c(0xFFFFFF).box(-0.3f, -5.9f, 2.82f, 0.6f, 1.6f, 0.12f).box(-0.8f, -5.4f, 2.82f, 1.6f, 0.6f, 0.12f);
-		// Arme mit Hufen
-		for (int i = 0; i < 2; i++) {
-			float s = i == 0 ? -1f : 1f;
-			k.g("a" + i, s * 2.0f, -6.0f, 0).c(BR).rel(s < 0 ? -1.2f : 0f, -0.3f, -0.6f, 1.2f, 2.2f, 1.2f);
-			k.c(DK).rel(s < 0 ? -1.3f : -0.1f, 1.7f, -0.7f, 1.4f, 0.7f, 1.4f);
-		}
-		// Kopf: rund, heller Maulbereich, blaue Nase mit Glanz, große Augen, Bäckchen
-		k.g("h", 0, -6.4f, 0).c(BR).blob(0, -9.4f, -0.2f, 3.3f, 2.8f, 2.9f, 6);
-		k.c(BRL).blob(0, -10.2f, -0.6f, 2.8f, 1.8f, 2.6f, 4);
-		k.c(LT).blob(0, -8.1f, -2.4f, 1.9f, 1.0f, 0.9f, 3);
-		k.c(BL).box(-0.75f, -8.85f, -3.45f, 1.5f, 1.05f, 0.7f);
-		k.glow(0xBFE3FF).box(-0.45f, -8.75f, -3.55f, 0.45f, 0.35f, 0.12f);
-		eyes(k, 0.5f, -10.9f, -2.75f, 1.6f, 1.75f, 0x3A2412);
-		k.c(DK).pair(0.6f, -11.25f, -2.72f, 1.4f, 0.25f, 0.2f);
-		k.c(0xF7A8C0).pair(2.15f, -8.9f, -2.5f, 0.9f, 0.5f, 0.15f);
-		k.c(DK).box(-0.6f, -7.75f, -3.12f, 1.2f, 0.18f, 0.15f);
-		// Ohren seitlich
-		k.c(BR).pair(3.0f, -10.6f, -0.6f, 1.6f, 0.8f, 0.9f);
-		k.c(PK).pair(3.3f, -10.45f, -0.7f, 1.0f, 0.4f, 0.1f);
-		// Zylinder: Krempe, Krone, Band, weißes X
-		k.c(PKD).disc(0, -12.3f, -0.2f, 3.9f, 0.55f, 0.55f);
-		k.c(PK).disc(0, -12.55f, -0.2f, 3.6f, 0.3f, 0.55f);
-		k.c(PK).disc(0, -16.4f, -0.2f, 2.55f, 3.9f, 0.55f);
-		k.c(PKL).disc(0, -16.6f, -0.2f, 2.2f, 0.25f, 0.55f);
-		k.c(PKD).disc(0, -13.7f, -0.2f, 2.62f, 0.9f, 0.55f);
-		k.c(0xFFFFFF);
-		for (int q = -2; q <= 2; q++) {
-			k.box(q * 0.5f - 0.27f, -15.2f + q * 0.5f, -2.95f, 0.55f, 0.55f, 0.2f);
-			k.box(q * 0.5f - 0.27f, -15.2f - q * 0.5f, -2.96f, 0.55f, 0.55f, 0.2f);
-		}
-		// Geweih mit Verzweigungen
-		for (int s = -1; s <= 1; s += 2) {
-			float bx = s * 2.9f;
-			k.c(AN).box(bx - 0.4f + s * 0.6f, -13.6f, -0.6f, 0.8f, 1.8f, 0.8f);
-			k.box(s > 0 ? bx + 0.2f : bx - 2.6f, -14.2f, -0.6f, 2.4f, 0.8f, 0.8f);
-			k.c(ANL).box(s > 0 ? bx + 2.0f : bx - 2.6f, -16.4f, -0.6f, 0.75f, 2.4f, 0.75f);
-			k.c(AN).box(s > 0 ? bx + 0.9f : bx - 1.65f, -15.6f, -0.6f, 0.75f, 1.5f, 0.75f);
-			k.c(ANL).box(s > 0 ? bx + 2.6f : bx - 3.2f, -15.4f, -0.6f, 0.6f, 0.6f, 0.6f);
-		}
-		// Stummelschwanz
-		k.g("t", 0, -4.8f, 1.5f).c(BR).rel(-0.6f, -0.6f, 0, 1.2f, 1.2f, 0.9f);
-		k.c(LT).rel(-0.4f, -0.4f, 0.6f, 0.8f, 0.8f, 0.5f);
+		// Antenne
+		k.g("b", 0, 0, 0).c(BL).box(1.2f, -2.9f, 1.2f, 0.25f, 1.5f, 0.25f);
+		k.g("L", 0, 0, 0).glow(M).box(1.1f, -3.3f, 1.1f, 0.45f, 0.45f, 0.45f);
 	}
 
-	private static boolean reindeerLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
-		if (p.tag.equals("t")) {
-			p.ry = (float) Math.sin(m.t * (6f + walk * 6f)) * 0.4f;
+	private static boolean droneLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		char g = p.tag.charAt(0);
+		if (g == 'r') {
+			p.ry = m.t * (24f + walk * 10f) + Rig.digit(p.tag, 1) * 0.7f;
+			// Drohne neigt sich in Flugrichtung
+			p.rx += m.fwd * 0.05f;
 			return true;
+		}
+		if (g == 'L') {
+			p.hidden = (m.t % 1.0f) > 0.55f;
+			return true;
+		}
+		if (g == 'b' || g == 'h') {
+			p.rx += m.fwd * 0.05f;
+			p.rz += (float) Math.sin(m.t * 1.3f) * 0.04f;
 		}
 		return false;
 	}
 
-	// ================================================================== Neunschwänziger Fuchs
+	// ================================================================== Street King: Bulldogge
 
-	private static void fox(Kit k) {
-		int O = 0xFF7A1A, OD = 0xD9530C, OL = 0xFFB066, CR = 0xFFE6C2, K = 0x2A1208, R = 0xFF2A2A;
-		float[][] legs = {{-1.4f, -2.6f}, {1.4f, -2.6f}, {-1.4f, 2.2f}, {1.4f, 2.2f}};
+	private static void bulldog(Kit k) {
+		int F = 0xC9A27A, FL = 0xE8CDAE, FD = 0x9C7650, W = 0xF3EEE6, N = 0x2A2022, PK = 0xE58A9A, GD = 0xF2C14E, K = 0x1A1A1F;
+		// Kurze, kräftige Beine (O-Beine)
+		float[][] legs = {{-1.7f, -2.0f}, {1.7f, -2.0f}, {-1.6f, 2.4f}, {1.6f, 2.4f}};
 		for (int i = 0; i < 4; i++) {
 			float x = legs[i][0], z = legs[i][1];
-			k.g("l" + i, x, -3.4f, z).c(O).box(x - 0.7f, -3.4f, z - 0.7f, 1.4f, 3.4f, 1.4f);
-			k.c(K).box(x - 0.78f, -1.0f, z - 0.85f, 1.56f, 1.0f, 1.6f);
+			k.g("l" + i, x, -2.4f, z).c(i < 2 ? F : FD).box(x - 0.75f, -2.4f, z - 0.75f, 1.5f, 2.4f, 1.5f);
+			k.c(W).box(x - 0.85f, -0.55f, z - 0.95f, 1.7f, 0.55f, 1.8f);
 		}
-		k.g("b", 0, 0, 0).c(O).blob(0, -5.0f, 0, 2.4f, 1.9f, 3.9f, 5);
-		k.c(CR).blob(0, -4.2f, -0.6f, 1.7f, 1.1f, 2.8f, 3);
-		k.c(OL).blob(0, -5.6f, -3.2f, 1.9f, 1.6f, 1.2f, 3); // Brustfell
-		k.c(OD).box(-1.2f, -7.0f, -1.5f, 2.4f, 0.3f, 4.0f);
-		// Neun Schwänze aus je drei Gliedern
-		for (int i = 0; i < 9; i++) {
-			for (int j = 0; j < 3; j++) {
-				float w = j == 0 ? 1.5f : j == 1 ? 2.0f : 1.6f;
-				k.g("t" + i + j, 0, -5.6f, 3.4f).c(j == 1 ? OD : O).rel(-w / 2f, -w / 2f, 0, w, w, 2.5f);
-				if (j == 2) {
-					k.c(OL).rel(-0.6f, -0.6f, 2.3f, 1.2f, 1.2f, 0.9f);
-					k.c(CR).rel(-0.35f, -0.35f, 3.0f, 0.7f, 0.7f, 0.5f);
-				}
-			}
-		}
-		// Kopf
-		k.g("h", 0, -6.2f, -3.6f).c(O).blob(0, -8.7f, -5.4f, 2.9f, 2.3f, 2.4f, 5);
-		k.c(CR).box(-1.4f, -7.6f, -8.6f, 2.8f, 1.8f, 1.9f);
-		k.c(O).box(-1.3f, -8.6f, -8.4f, 2.6f, 1.0f, 1.7f);
-		k.c(K).box(-0.5f, -8.75f, -8.7f, 1.0f, 0.75f, 0.35f);
-		k.c(CR).pair(2.2f, -8.0f, -6.9f, 1.4f, 1.6f, 1.6f); // Wangenfell
-		k.c(OL).pair(2.9f, -7.6f, -6.6f, 0.8f, 1.0f, 1.0f);
-		// Ohren: hoch, schwarze Spitzen
-		k.c(O).pair(1.1f, -12.2f, -5.6f, 1.9f, 1.6f, 1.2f).pair(1.4f, -13.4f, -5.6f, 1.3f, 1.3f, 1.1f);
-		k.c(K).pair(1.6f, -14.2f, -5.6f, 0.8f, 0.9f, 1.0f);
-		k.c(OD).pair(1.4f, -12.6f, -5.7f, 1.0f, 1.2f, 0.1f);
-		// Rote Schlitzaugen mit dunkler Zeichnung
-		k.c(K).pair(0.55f, -10.05f, -7.62f, 1.9f, 0.35f, 0.2f);
-		k.glow(R).pair(0.7f, -9.75f, -7.65f, 1.6f, 0.85f, 0.2f);
-		k.c(0x1A0505).pair(1.25f, -9.75f, -7.7f, 0.4f, 0.85f, 0.2f);
-		k.c(K).pair(2.2f, -9.0f, -7.55f, 1.0f, 0.28f, 0.2f).pair(2.2f, -8.5f, -7.55f, 1.0f, 0.28f, 0.2f);
-		k.c(K).box(-0.9f, -7.65f, -8.65f, 1.8f, 0.15f, 0.1f);
-		// Chakra-Funken
-		for (int i = 0; i < 3; i++) {
-			k.g("f" + i, 0, -6f, 0).glow(i % 2 == 0 ? 0xFF8A2A : 0xFFE0A0).rel(-0.4f, -0.4f, -0.4f, 0.8f, 0.8f, 0.8f);
-		}
+		// Breiter, tiefer Körper mit heller Brust
+		k.g("b", 0, 0, 0).c(F).blob(0, -3.9f, 0.3f, 2.8f, 1.6f, 3.4f, 5);
+		k.c(W).blob(0, -3.2f, -1.8f, 1.9f, 1.2f, 1.6f, 3);
+		k.c(FD).box(-1.6f, -5.55f, 0.5f, 3.2f, 0.25f, 2.0f);
+		// Goldkette mit Dollar-Anhänger
+		k.c(GD).box(-2.2f, -5.5f, -2.85f, 4.4f, 0.5f, 0.6f);
+		for (int q = 0; q < 5; q++) k.c(q % 2 == 0 ? GD : 0xC79A2E).box(-2.1f + q * 0.9f, -5.15f, -3.05f, 0.7f, 0.4f, 0.3f);
+		k.glow(GD).box(-0.55f, -4.75f, -3.25f, 1.1f, 1.3f, 0.3f);
+		k.c(0xB8860B).box(-0.12f, -4.65f, -3.35f, 0.24f, 1.1f, 0.1f).box(-0.4f, -4.4f, -3.35f, 0.8f, 0.2f, 0.1f)
+				.box(-0.4f, -3.9f, -3.35f, 0.8f, 0.2f, 0.1f);
+		// Stummelschwanz
+		k.g("t", 0, -4.8f, 3.5f).c(F).rel(-0.4f, -0.5f, 0, 0.8f, 0.8f, 0.9f);
+		// Großer, breiter Kopf
+		k.g("h", 0, -5.2f, -2.6f).c(F).blob(0, -6.9f, -3.9f, 2.9f, 2.0f, 2.2f, 5);
+		// Stirnfalten
+		k.c(FD).box(-1.3f, -8.5f, -6.05f, 2.6f, 0.18f, 0.1f).box(-0.9f, -8.0f, -6.05f, 1.8f, 0.18f, 0.1f);
+		// Weiße Blesse und flache Schnauze mit Hängebacken
+		k.c(W).box(-0.45f, -8.9f, -6.1f, 0.9f, 2.0f, 0.2f);
+		k.c(FL).box(-1.9f, -6.6f, -6.35f, 3.8f, 1.8f, 1.0f);
+		k.c(FL).pair(1.2f, -5.5f, -6.25f, 1.0f, 0.9f, 1.0f);
+		k.c(N).box(-0.8f, -6.95f, -6.55f, 1.6f, 0.75f, 0.35f);
+		k.c(0x555055).box(-0.5f, -6.9f, -6.62f, 0.3f, 0.2f, 0.1f);
+		// Unterbiss mit Zähnchen
+		k.c(FD).box(-1.4f, -4.9f, -6.2f, 2.8f, 0.5f, 0.9f);
+		k.c(W).box(-1.1f, -5.25f, -6.4f, 0.35f, 0.4f, 0.2f).box(0.75f, -5.25f, -6.4f, 0.35f, 0.4f, 0.2f);
+		k.c(PK).box(-0.4f, -4.65f, -6.4f, 0.8f, 0.6f, 0.3f);
+		// Augen (weit auseinander) und Fledermausohren
+		k.c(0x1A1214).pair(1.25f, -8.0f, -6.05f, 0.75f, 0.75f, 0.15f);
+		k.c(0xFFFFFF).pair(1.5f, -7.95f, -6.12f, 0.25f, 0.25f, 0.1f);
+		k.c(FD).pair(1.9f, -10.0f, -4.4f, 1.2f, 1.5f, 0.5f).pair(2.1f, -10.6f, -4.4f, 0.8f, 0.7f, 0.5f);
+		k.c(PK).pair(2.1f, -9.8f, -4.47f, 0.7f, 1.1f, 0.1f);
+		// Mini-Snapback (schief, rückwärts)
+		k.g("c", 0, -8.9f, -3.9f).rot(0, 0.25f, 0.12f).c(K).rel(-2.3f, -1.2f, -1.9f, 4.6f, 1.2f, 3.8f);
+		k.c(0x26262D).rel(-1.8f, -1.6f, -1.5f, 3.6f, 0.45f, 3.0f);
+		k.c(K).rel(-1.9f, -0.15f, 1.9f, 3.8f, 0.3f, 2.0f);
+		k.c(0x2E7D32).rel(-1.85f, 0.15f, 2.0f, 3.7f, 0.05f, 1.8f);
+		k.c(GD).rel(-0.5f, -0.9f, -1.98f, 1.0f, 0.6f, 0.1f);
 	}
 
-	private static final float[] FOX_TAIL = {0.3f, 0.55f, 0.8f};
+	private static boolean bulldogLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		if (p.tag.equals("t")) {
+			p.ry = (float) Math.sin(m.t * (8f + walk * 8f)) * 0.6f;
+			p.rx = -0.3f;
+			return true;
+		}
+		if (p.tag.charAt(0) == 'c') { // Kappe wackelt mit dem Kopf mit
+			p.rx += (float) Math.sin(m.t * 9f) * 0.07f * walk + (float) Math.sin(m.t * 1.9f) * 0.04f;
+			return false;
+		}
+		if (p.tag.charAt(0) == 'b') { // Watschelgang
+			p.rz += (float) Math.sin(m.t * 9f) * 0.08f * walk;
+		}
+		return false;
+	}
 
-	private static boolean foxLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
-		if (p.tag.charAt(0) == 't') {
-			int i = Rig.digit(p.tag, 1), j = Rig.digit(p.tag, 2);
-			float off = i - 4f;
-			float lift = (4f - Math.abs(off)) * 0.09f;
-			float[] rest = {FOX_TAIL[0] + lift, FOX_TAIL[1] + lift, FOX_TAIL[2] + lift};
-			tailChain(p, m, j, 2.35f, rest, off * 0.17f, i * 0.7f, 0.16f, 0.55f);
-			p.rz = off * 0.08f;
+	// ================================================================== Pixel Arcade: Pixel-Slime
+
+	private static void slime(Kit k) {
+		int S = 0xE04DFF, SL = 0xF29BFF, SD = 0x9A1FBF, CORE = 0x7A0F9E, K = 0x1A0A22;
+		// Äußere halbtransparente Hülle (Kanten) + innerer Kern
+		k.g("s", 0, -3.0f, 0).c(SD).box(-3.0f, -6.0f, -3.0f, 6.0f, 6.0f, 6.0f);
+		k.c(S).box(-3.05f, -5.9f, -2.9f, 6.1f, 5.8f, 5.8f);
+		k.c(S).box(-2.9f, -5.95f, -3.05f, 5.8f, 5.9f, 6.1f);
+		k.c(SL).box(-2.9f, -6.05f, -2.9f, 5.8f, 0.2f, 5.8f);
+		// Glanzlichter (Pixel)
+		k.glow(0xFFFFFF).box(-2.5f, -5.4f, -3.12f, 0.8f, 0.8f, 0.1f).box(-1.7f, -5.4f, -3.12f, 0.4f, 0.4f, 0.1f)
+				.box(-2.5f, -4.6f, -3.12f, 0.4f, 0.4f, 0.1f);
+		// Gesicht
+		k.c(K).box(-1.9f, -4.3f, -3.15f, 1.0f, 1.2f, 0.1f).box(0.9f, -4.3f, -3.15f, 1.0f, 1.2f, 0.1f);
+		k.c(0xFFFFFF).box(-1.7f, -4.2f, -3.2f, 0.4f, 0.4f, 0.1f).box(1.1f, -4.2f, -3.2f, 0.4f, 0.4f, 0.1f);
+		k.c(K).box(-0.6f, -2.6f, -3.15f, 1.2f, 0.3f, 0.1f).box(-0.9f, -2.9f, -3.15f, 0.3f, 0.3f, 0.1f)
+				.box(0.6f, -2.9f, -3.15f, 0.3f, 0.3f, 0.1f);
+		k.c(0xFF8AC8).box(-2.6f, -3.0f, -3.15f, 0.7f, 0.4f, 0.1f).box(1.9f, -3.0f, -3.15f, 0.7f, 0.4f, 0.1f);
+		// Kern im Inneren (sichtbar von der Seite durch die Pixel-Löcher)
+		k.c(CORE).box(-1.2f, -3.6f, 1.6f, 2.4f, 2.4f, 1.6f);
+		// Mini-Krone (Arcade-Highscore)
+		k.c(0xFFD34D).box(-1.3f, -6.8f, -0.6f, 2.6f, 0.8f, 1.2f);
+		k.c(0xFFD34D).box(-1.3f, -7.4f, -0.6f, 0.5f, 0.6f, 1.2f).box(-0.25f, -7.6f, -0.6f, 0.5f, 0.8f, 1.2f)
+				.box(0.8f, -7.4f, -0.6f, 0.5f, 0.6f, 1.2f);
+		k.glow(0x2AF5FF).box(-0.2f, -6.6f, -0.7f, 0.4f, 0.4f, 0.1f);
+		// Kleine Mini-Slimes, die mithüpfen
+		k.g("m0", -4.2f, -0.8f, 1.8f).c(S).rel(-0.8f, -0.8f, -0.8f, 1.6f, 1.6f, 1.6f);
+		k.c(K).rel(-0.5f, -0.45f, -0.85f, 0.25f, 0.3f, 0.05f).rel(0.25f, -0.45f, -0.85f, 0.25f, 0.3f, 0.05f);
+		k.g("m1", 3.9f, -0.7f, 2.6f).c(0x5CFF8A).rel(-0.7f, -0.7f, -0.7f, 1.4f, 1.4f, 1.4f);
+		k.c(K).rel(-0.45f, -0.4f, -0.75f, 0.22f, 0.25f, 0.05f).rel(0.22f, -0.4f, -0.75f, 0.22f, 0.25f, 0.05f);
+	}
+
+	private static boolean slimeLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		char g = p.tag.charAt(0);
+		// Eigener Hüpf-Zyklus: zusammendrücken, springen, landen
+		float per = 1.1f - walk * 0.45f;
+		float ph = (m.t % per) / per;
+		float jump = ph < 0.55f ? (float) Math.sin(ph / 0.55f * PI) : 0f;
+		float squash = ph >= 0.55f ? (float) Math.sin((ph - 0.55f) / 0.45f * PI) : 0f;
+		if (g == 's' || g == 'b') {
+			p.py = p.baseY - jump * (0.9f + walk * 2.6f) + squash * 0.7f + (m.sneak ? 1.0f : 0f);
+			p.rx = -jump * 0.12f * walk;
+			return true;
+		}
+		if (g == 'm') {
+			int i = Rig.digit(p.tag, 1);
+			float ph2 = ((m.t + 0.3f + i * 0.4f) % per) / per;
+			float j2 = ph2 < 0.55f ? (float) Math.sin(ph2 / 0.55f * PI) : 0f;
+			p.py = p.baseY - j2 * (0.6f + walk * 1.6f);
+			p.ry = (float) Math.sin(m.t * 1.5f + i) * 0.3f;
 			return true;
 		}
 		return false;
 	}
 
-	// ================================================================== Shenlong
+	// ================================================================== Esports Pro: Cyber-Wolf
 
-	private static final int DRAGON_SEGS = 12;
-
-	private static void shenlong(Kit k) {
-		int G = 0x2E9E4F, GL = 0x46BE66, GD = 0x1D6B33, Y = 0xF5D04A, YD = 0xD8A82A, R = 0xE04A3A, H = 0xF2E6D0;
-		// Körpersegmente (je eigener Pivot, Position und Richtung aus der Bahn)
-		for (int i = 1; i < DRAGON_SEGS; i++) {
-			float w = 2.6f - i * 0.12f;
-			if (i == DRAGON_SEGS - 1) w = 1.2f;
-			String t = "s" + (char) ('a' + i);
-			k.g(t, 0, 0, 0).c(i % 2 == 0 ? G : GD).rel(-w / 2f, -w / 2f, -1.3f, w, w, 2.7f);
-			k.c(GL).rel(-w * 0.32f, -w / 2f - 0.05f, -1.2f, w * 0.64f, 0.3f, 2.4f);
-			k.c(Y).rel(-w * 0.36f, w / 2f - 0.1f, -1.25f, w * 0.72f, 0.35f, 2.5f);
-			k.c(YD).rel(-w * 0.36f, w / 2f, -0.1f, w * 0.72f, 0.3f, 0.2f);
-			if (i % 2 == 1 && i < DRAGON_SEGS - 1) k.c(R).rel(-0.22f, -w / 2f - 0.75f, -0.5f, 0.44f, 0.8f, 1.0f);
-			if (i == 2 || i == 7) { // Beine mit goldenen Krallen
-				k.c(GD).rel(-w / 2f - 0.6f, 0, -0.4f, 0.6f, 1.4f, 0.8f).rel(w / 2f, 0, -0.4f, 0.6f, 1.4f, 0.8f);
-				k.c(Y).rel(-w / 2f - 0.7f, 1.3f, -0.6f, 0.8f, 0.35f, 1.0f).rel(w / 2f - 0.1f, 1.3f, -0.6f, 0.8f, 0.35f, 1.0f);
-			}
-			if (i == DRAGON_SEGS - 1) { // Schwanzquaste
-				k.c(GL).rel(-0.9f, -0.9f, 1.2f, 1.8f, 1.8f, 1.0f);
-				k.c(R).rel(-0.25f, -1.5f, 0.6f, 0.5f, 0.8f, 1.6f);
-			}
+	private static void cyberwolf(Kit k) {
+		int D = 0x1C2030, D2 = 0x2A3046, M = 0x3E4660, C = 0x2AD8FF, CL = 0xB6F4FF, W = 0xE6EAF2;
+		// Beine mit leuchtenden Gelenken
+		float[][] legs = {{-1.2f, -2.8f}, {1.2f, -2.8f}, {-1.2f, 2.6f}, {1.2f, 2.6f}};
+		for (int i = 0; i < 4; i++) {
+			float x = legs[i][0], z = legs[i][1];
+			k.g("l" + i, x, -4.0f, z).c(D2).box(x - 0.6f, -4.0f, z - 0.6f, 1.2f, 4.0f, 1.2f);
+			k.glow(C).box(x - 0.65f, -2.2f, z - 0.65f, 1.3f, 0.25f, 1.3f);
+			k.c(M).box(x - 0.7f, -0.6f, z - 0.85f, 1.4f, 0.6f, 1.6f);
 		}
-		// Kopf
-		String hd = "sa";
-		k.g(hd, 0, 0, 0).c(G).rel(-1.8f, -1.8f, -2.6f, 3.6f, 3.2f, 3.6f);
-		k.c(GL).rel(-1.5f, -1.95f, -2.4f, 3.0f, 0.4f, 3.0f);
-		k.c(G).rel(-1.3f, -1.0f, -4.8f, 2.6f, 1.6f, 2.4f);
-		k.c(GD).rel(-1.25f, 0.6f, -4.6f, 2.5f, 0.8f, 2.2f);
-		k.c(Y).rel(-1.1f, 1.3f, -4.3f, 2.2f, 0.35f, 2.8f);
-		k.c(0x111118).rel(-0.8f, -0.9f, -4.9f, 0.4f, 0.3f, 0.2f).rel(0.4f, -0.9f, -4.9f, 0.4f, 0.3f, 0.2f);
-		k.c(0xFFFFFF).rel(-1.1f, 0.4f, -4.75f, 0.35f, 0.6f, 0.3f).rel(0.75f, 0.4f, -4.75f, 0.35f, 0.6f, 0.3f);
-		k.glow(0xFF2A2A).rel(-1.85f, -1.1f, -2.3f, 0.3f, 0.7f, 1.0f).rel(1.55f, -1.1f, -2.3f, 0.3f, 0.7f, 1.0f);
-		k.c(R).rel(-1.85f, -1.55f, -2.4f, 0.3f, 0.3f, 1.2f).rel(1.55f, -1.55f, -2.4f, 0.3f, 0.3f, 1.2f);
-		// Hörner nach hinten oben
-		k.c(H).rel(-1.4f, -3.4f, -0.4f, 0.5f, 1.8f, 0.5f).rel(0.9f, -3.4f, -0.4f, 0.5f, 1.8f, 0.5f);
-		k.c(H).rel(-1.4f, -4.0f, 0.1f, 0.5f, 0.6f, 1.2f).rel(0.9f, -4.0f, 0.1f, 0.5f, 0.6f, 1.2f);
-		// Lange Barthaare
-		k.c(Y).rel(-3.6f, 0.0f, -4.2f, 2.3f, 0.22f, 0.22f).rel(1.3f, 0.0f, -4.2f, 2.3f, 0.22f, 0.22f);
-		k.c(Y).rel(-4.4f, 0.2f, -4.2f, 0.9f, 0.22f, 0.22f).rel(3.5f, 0.2f, -4.2f, 0.9f, 0.22f, 0.22f);
-		// Mähne
-		k.c(GD).rel(-0.4f, -2.5f, -1.8f, 0.8f, 0.8f, 3.6f).rel(-1.9f, -1.6f, 0.4f, 0.6f, 1.6f, 1.2f)
-				.rel(1.3f, -1.6f, 0.4f, 0.6f, 1.6f, 1.2f);
-		// Dragonballs
-		for (int i = 0; i < 3; i++) {
-			k.g("f" + i, 0, -2f, 0).glow(0xFFA21A).rel(-0.65f, -0.65f, -0.65f, 1.3f, 1.3f, 1.3f);
-			k.glow(0xFFE07A).rel(-0.45f, -0.75f, -0.45f, 0.5f, 0.2f, 0.5f);
-			k.glow(0xE53935).rel(-0.2f, -0.2f, -0.75f, 0.4f, 0.4f, 0.2f);
+		// Schlanker Körper mit Panzerplatten und Leitungen
+		k.g("b", 0, 0, 0).c(D).blob(0, -5.2f, 0, 1.9f, 1.5f, 4.0f, 5);
+		k.c(D2).box(-1.5f, -6.85f, -2.6f, 3.0f, 0.4f, 5.2f);
+		k.c(M).box(-1.2f, -7.0f, -1.8f, 2.4f, 0.2f, 1.2f).box(-1.2f, -7.0f, 0.4f, 2.4f, 0.2f, 1.2f);
+		k.glow(C).box(-0.15f, -7.05f, -2.6f, 0.3f, 0.1f, 5.2f);
+		k.glow(C).pair(1.85f, -5.6f, -2.5f, 0.12f, 0.2f, 5.0f);
+		// Halskrause (Fell-Stacheln, metallisch)
+		k.c(D2).box(-2.2f, -7.6f, -3.6f, 4.4f, 2.6f, 1.5f);
+		k.c(M).box(-1.8f, -8.1f, -3.4f, 3.6f, 0.6f, 1.0f);
+		// Schwanz (3 Glieder, buschig, leuchtende Spitze)
+		for (int j = 0; j < 3; j++) {
+			float w = 1.3f - j * 0.15f;
+			k.g("t0" + j, 0, -6.2f, 3.8f).c(j == 2 ? C : D2).b.glow(j == 2);
+			k.rel(-w / 2f, -w / 2f, 0, w, w, 1.9f);
+			if (j < 2) k.glow(C).rel(-0.1f, -w / 2f - 0.05f, 0.3f, 0.2f, 0.1f, 1.3f);
 		}
+		// Kopf: lange Schnauze, Visier-Augen, spitze Ohren
+		k.g("h", 0, -7.2f, -3.6f).c(D).blob(0, -8.6f, -4.6f, 1.9f, 1.6f, 1.8f, 4);
+		k.c(D2).box(-1.1f, -8.3f, -8.0f, 2.2f, 1.4f, 2.4f);
+		k.c(D).box(-0.9f, -7.0f, -7.7f, 1.8f, 0.6f, 2.0f);
+		k.c(0x0A0A10).box(-0.45f, -8.4f, -8.15f, 0.9f, 0.55f, 0.25f);
+		k.c(M).box(-1.15f, -8.5f, -6.4f, 2.3f, 0.25f, 1.2f);
+		k.glow(C).box(-1.85f, -9.3f, -6.2f, 3.7f, 0.5f, 0.2f);
+		k.glow(CL).pair(0.8f, -9.25f, -6.3f, 0.7f, 0.4f, 0.1f);
+		k.c(W).box(-0.7f, -6.85f, -7.85f, 0.25f, 0.35f, 0.15f).box(0.45f, -6.85f, -7.85f, 0.25f, 0.35f, 0.15f);
+		k.c(D2).pair(0.7f, -11.4f, -4.4f, 1.1f, 1.4f, 0.8f).pair(0.85f, -12.2f, -4.4f, 0.7f, 0.9f, 0.7f);
+		k.glow(C).pair(0.95f, -11.6f, -4.85f, 0.45f, 1.2f, 0.1f);
 	}
 
-	/** Bahn des Drachen: Spirale, die sich nach oben windet (Kopf oben), s = Segment (kontinuierlich). */
-	private static float[] dragonPath(float t, float s, float wind) {
-		float a = t * 1.0f - s * 0.62f;
-		float r = 3.0f + s * 0.12f;
-		float x = (float) Math.cos(a) * r;
-		float z = (float) Math.sin(a) * r * 0.85f + s * wind * 0.9f;
-		float y = -3.2f + s * 0.8f + (float) Math.sin(t * 1.7f - s * 0.5f) * 0.35f;
-		return new float[]{x, y, z};
-	}
+	private static final float[] WOLF_TAIL = {0.55f, 0.35f, 0.15f};
 
-	private static boolean shenlongLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
-		if (p.tag.charAt(0) != 's') return false;
-		int i = p.tag.charAt(1) - 'a';
-		float wind = Rig.wind(m);
-		float[] a = dragonPath(m.t, i, wind), b = dragonPath(m.t, i - 0.2f, wind);
-		float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-		p.px = p.baseX + a[0];
-		p.py = p.baseY + a[1] + bob * 0.3f;
-		p.pz = p.baseZ + a[2];
-		float hl = (float) Math.sqrt(dx * dx + dz * dz);
-		p.ry = (float) Math.atan2(-dx, -dz);
-		p.rx = (float) Math.atan2(dy, hl);
-		if (i == 0) { // Kopf schaut eher nach vorne als die Spirale entlang
-			p.rx *= 0.4f;
-		}
-		return true;
-	}
-
-	// ================================================================== Kasugai-Krähe
-
-	private static void crow(Kit k) {
-		int K = 0x1A1A22, KL = 0x2E2E3E, KS = 0x3A3F5C, Y = 0xF2B705, YD = 0xC98A00;
-		k.g("b", 0, 0, 0).c(K).blob(0, -0.3f, 0.2f, 1.8f, 1.7f, 2.6f, 5);
-		k.c(KS).blob(0, -1.2f, 0.4f, 1.3f, 0.7f, 2.0f, 2);
-		k.c(KL).box(-1.1f, -0.2f, -2.4f, 2.2f, 1.6f, 0.4f);
-		// Schwanzfedern (Fächer)
-		k.g("tt", 0, -0.5f, 2.4f).c(K).rel(-0.7f, -0.2f, 0, 1.4f, 0.4f, 3.2f);
-		k.c(KL).rel(-1.5f, -0.1f, 0.2f, 0.9f, 0.35f, 2.6f).rel(0.6f, -0.1f, 0.2f, 0.9f, 0.35f, 2.6f);
-		// Kopf
-		k.g("h", 0, -1.8f, -2.4f).c(K).blob(0, -3.3f, -3.3f, 1.75f, 1.6f, 1.75f, 4);
-		k.c(KS).box(-1.2f, -4.9f, -4.2f, 2.4f, 0.35f, 2.0f);
-		k.c(Y).box(-0.6f, -3.6f, -6.2f, 1.2f, 0.75f, 1.9f);
-		k.c(Y).box(-0.4f, -3.55f, -6.9f, 0.8f, 0.55f, 0.8f);
-		k.c(YD).box(-0.5f, -2.9f, -5.8f, 1.0f, 0.4f, 1.3f);
-		k.c(0xFFFFFF).pair(1.25f, -4.2f, -3.9f, 0.55f, 0.75f, 0.8f);
-		k.c(0x0A0A0A).pair(1.32f, -4.0f, -3.8f, 0.55f, 0.45f, 0.5f);
-		k.c(0xFFFFFF).pair(1.4f, -4.1f, -3.82f, 0.5f, 0.15f, 0.15f);
-		// Flügel: innen + außen mit Schwungfedern
-		for (int s = 0; s < 2; s++) {
-			float sg = s == 0 ? -1f : 1f;
-			k.g("w" + s, sg * 1.7f, -1.0f, 0.2f).c(K).rel(sg < 0 ? -3.0f : 0f, -0.3f, -1.8f, 3.0f, 0.55f, 3.4f);
-			k.c(KL).rel(sg < 0 ? -2.8f : 0.2f, -0.35f, -1.9f, 2.6f, 0.2f, 1.0f);
-			float jx = sg * (1.7f + 2.9f);
-			k.g("x" + s, jx, -1.0f, 0.2f).c(K).rel(sg < 0 ? -2.8f : 0f, -0.25f, -1.6f, 2.8f, 0.45f, 3.0f);
-			for (int f = 0; f < 4; f++) {
-				float fx = sg < 0 ? -2.8f - 0.9f - f * 0.15f : 2.8f + f * 0.15f;
-				k.c(f % 2 == 0 ? KL : K).rel(fx, -0.2f, -1.4f + f * 0.75f, 0.9f, 0.35f, 0.6f);
-			}
-		}
-		// Füße
-		k.g("b", 0, 0, 0).c(YD).box(-1.0f, 1.3f, -0.4f, 0.55f, 1.0f, 0.55f).box(0.45f, 1.3f, -0.4f, 0.55f, 1.0f, 0.55f);
-		k.c(Y).box(-1.1f, 2.2f, -0.8f, 0.75f, 0.25f, 1.0f).box(0.35f, 2.2f, -0.8f, 0.75f, 0.25f, 1.0f);
-	}
-
-	private static boolean crowLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
-		char g = p.tag.charAt(0);
-		if (g == 'w' || g == 'x') {
-			int s = Rig.digit(p.tag, 1);
-			float sg = s == 0 ? -1f : 1f;
-			float sp = 9f + walk * 6f;
-			float amp = 0.55f + walk * 0.2f;
-			float ph = m.t * sp;
-			float rzI = -sg * ((float) Math.sin(ph) * amp + 0.1f);
-			if (g == 'w') {
-				p.rz = rzI;
-			} else {
-				float L = 2.9f;
-				p.px = p.baseX - sg * L + sg * L * (float) Math.cos(rzI);
-				p.py += sg * L * (float) Math.sin(rzI);
-				p.rz = rzI - sg * (float) Math.sin(ph - 0.8f) * amp * 0.7f;
-			}
-			return true;
-		}
-		if (p.tag.equals("tt")) {
-			p.rx = -0.15f + (float) Math.sin(m.t * 2.3f) * 0.06f + Rig.wind(m) * 0.2f;
-			p.ry = (float) Math.sin(m.t * 1.7f) * 0.1f - m.lagX * 0.03f;
+	private static boolean cyberwolfLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		if (p.tag.charAt(0) == 't') {
+			tailChain(p, m, Rig.digit(p.tag, 2), 1.85f, WOLF_TAIL, 0f, 0.4f, 0.22f, 1.0f);
 			return true;
 		}
 		return false;
@@ -578,10 +529,10 @@ final class Pets {
 
 	static void register() {
 		pet("pet_klm", "KLM-Katze", "KLM", 0, false, GX, GY, GZ, Pets::klmCat, Pets::klmLocal);
-		pet("pet_reindeer", "Rentier-Doktor", "One Piece", 1000, false, GX, GY, GZ, Pets::reindeer, Pets::reindeerLocal);
-		pet("pet_fox", "Neunschwänziger Fuchs", "Naruto", 1500, false, GX, GY, GZ + 1f, Pets::fox, Pets::foxLocal);
-		pet("pet_shenlong", "Mini-Shenlong", "Dragon Ball", 1600, true, GX, FY - 3f, GZ + 2f, Pets::shenlong, Pets::shenlongLocal);
-		pet("pet_crow", "Kasugai-Krähe", "Demon Slayer", 900, true, GX - 2f, FY - 4f, GZ, Pets::crow, Pets::crowLocal);
+		pet("pet_drone", "Mini-Drohne", "Neon Gamer", 1300, true, GX, FY - 2f, GZ, Pets::drone, Pets::droneLocal);
+		pet("pet_bulldog", "Street-Bulldogge", "Street King", 1100, false, GX, GY, GZ, Pets::bulldog, Pets::bulldogLocal);
+		pet("pet_slime", "Pixel-Slime", "Pixel Arcade", 900, false, GX, GY, GZ, Pets::slime, Pets::slimeLocal);
+		pet("pet_cyberwolf", "Cyber-Wolf", "Esports Pro", 1500, false, GX, GY, GZ + 1f, Pets::cyberwolf, Pets::cyberwolfLocal);
 	}
 
 	private Pets() {

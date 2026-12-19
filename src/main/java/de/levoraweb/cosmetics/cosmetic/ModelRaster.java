@@ -162,7 +162,6 @@ public final class ModelRaster {
 
 	/** Blickwinkel (Yaw) für ein Cosmetic: Rückenteile von hinten, sonst schräg von vorne. */
 	public static float yawFor(Cosmetic c) {
-		if (c.id.equals("hat_foxmask")) return -1.0f;
 		if (c.slot == Slot.BACK) return (float) Math.PI * 0.9f;
 		if (c.slot == Slot.WINGS) return (float) Math.PI * 0.94f;
 		if (c.slot == Slot.PET) return 0.65f;

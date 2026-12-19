@@ -77,10 +77,10 @@ final class Capes {
 
 	static void register() {
 		cape("cape_klm", "KLM Cape", "KLM", 0, 0xE8182E, 0x7A0A16);
-		cape("cape_pirate", "Strohhut-Flagge", "One Piece", 900, 0xE9C46A, 0x9A7A2A);
-		cape("cape_ninja", "Rote Wolken", "Naruto", 900, 0xC9CED8, 0x6A7080);
-		cape("cape_saiyan", "Kampfanzug-Cape", "Dragon Ball", 1000, 0xF5C542, 0xB07A10);
-		cape("cape_haori", "Haori des Dämonenjägers", "Demon Slayer", 900, 0xE8E2D0, 0x8A8270);
+		cape("cape_circuit", "Neon-Schaltkreis", "Neon Gamer", 1000, 0x2AF5FF, 0x0B5560);
+		cape("cape_graffiti", "Graffiti-Cape", "Street King", 900, 0xF2C14E, 0x8A6208);
+		cape("cape_arcade", "Arcade-Cape", "Pixel Arcade", 900, 0xFFD34D, 0x8A6208);
+		cape("cape_jersey", "Esports-Trikot", "Esports Pro", 1000, 0xFFFFFF, 0x8FA8D8);
 	}
 
 	private Capes() {

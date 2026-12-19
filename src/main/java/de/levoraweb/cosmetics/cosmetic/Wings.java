@@ -184,125 +184,6 @@ final class Wings {
 		return h - (float) Math.floor(h);
 	}
 
-	private static final String[][] FONT = {
-			{"X.X", "X.X", "XX.", "X.X", "X.X"}, // K
-			{"X..", "X..", "X..", "X..", "XXX"}, // L
-			{"X.X", "XXX", "XXX", "X.X", "X.X"}, // M
-	};
-
-	/** Pixel von "KLM" im äußeren Flügel; mirror = von hinten gesehen von rechts nach links. */
-	private static boolean klmLetter(int col, float y, boolean mirror) {
-		int c = col - 8;
-		if (c < 0 || c > 10) return false;
-		if (mirror) c = 10 - c;
-		int r = (int) Math.floor((y - (-9.2f)) / CELL);
-		if (r < 0 || r > 4) return false;
-		int letter = c / 4, lc = c % 4;
-		if (lc == 3) return false;
-		char ch = FONT[letter][r].charAt(lc);
-		return ch == 'X';
-	}
-
-	/** KLM: schwarze Federn, rote Kante, Glitch-Zeilen und leuchtende Buchstaben. */
-	static Style klm(boolean mirror) {
-		int K = 0x16161A, K2 = 0x24242B, R = 0xE8182E, RD = 0x8E0E1C;
-		return (u, y, col) -> {
-			float top = featherTop(u);
-			float bot = featherBottom(u, col, 0);
-			if (y < top || y > bot) return -1;
-			float v = (y - top) / (bot - top);
-			if (v < 0.07f) return R | GLOW;
-			if (klmLetter(col, y, mirror)) return R | GLOW;
-			int row = (int) Math.floor(y / CELL);
-			float h = hash(row, col / 4);
-			if (h > 0.92f) return R | GLOW | GLITCH;
-			if (h > 0.87f) return 0xFFFFFF | GLOW | GLITCH;
-			if (v > 0.86f) return mix(RD, R, (v - 0.86f) * 6f) | GLOW;
-			float alt = (col % 2 == 0) ? 1f : 0.82f;
-			return scale(v < 0.36f ? K2 : K, alt);
-		};
-	}
-
-	/** Neon-Wireframe: dunkle Fläche, leuchtende Kontur und Gitterlinien (Tron-Look). */
-	static Style neon(int line, int line2, int fill) {
-		return (u, y, col) -> {
-			float top = featherTop(u);
-			float bot = featherBottom(u, col, 0);
-			if (y < top || y > bot) return -1;
-			float v = (y - top) / (bot - top);
-			if (y - top < 0.9f || bot - y < 0.9f) return line | GLOW;
-			if (col % 6 == 5) return mix(line, line2, v) | GLOW;
-			for (int k = 1; k < 4; k++) {
-				if (Math.abs(y - (top + (bot - top) * k / 4f)) < 0.45f) return mix(line, line2, v) | GLOW;
-			}
-			float rows = v * 4f;
-			float alt = ((col / 6 + (int) rows) % 2 == 0) ? 1f : 0.78f;
-			return scale(fill, alt * (1.15f - v * 0.4f));
-		};
-	}
-
-	/** Drip: schwarze Federn, goldene Kante, flüssiges Gold tropft von den Spitzen. */
-	static Style drip(int base, int gold, int goldDark) {
-		return (u, y, col) -> {
-			float top = featherTop(u);
-			float bot = featherBottom(u, col, 0);
-			float drop = 1.2f + 2.8f * hash(col, 7) * (hash(col, 3) > 0.45f ? 1f : 0.2f);
-			if (y < top || y > bot + drop) return -1;
-			if (y > bot) { // Tropfen: schmaler Faden, unten rund
-				float k = (y - bot) / drop;
-				return (k > 0.75f ? gold : mix(gold, goldDark, 0.3f)) | GLOW;
-			}
-			float v = (y - top) / (bot - top);
-			if (v < 0.07f) return scale(gold, 1.12f) | GLOW;
-			if (v < 0.12f) return goldDark;
-			// Gold läuft von unten die Federn hoch, gewellte Grenze
-			float edge = 0.78f - 0.1f * (float) Math.sin(col * 1.7f) - 0.06f * hash(col, 1);
-			if (v > edge) return (v - edge < 0.04f ? scale(gold, 1.2f) : mix(gold, goldDark, (v - edge) * 2f)) | GLOW;
-			float alt = (col % 2 == 0) ? 1f : 0.82f;
-			float rf = (y - top) / 1.7f;
-			if (v < 0.36f && rf - Math.floor(rf) > 0.72f) return scale(base, 1.6f);
-			return scale(base, alt);
-		};
-	}
-
-	/** 8-Bit: grob gestufter Umriss (2x2-Pixel), Regenbogen-Bänder wie ein Retro-Sprite. */
-	static Style pixel8() {
-		int[] bands = {0xFF3B3B, 0xFF9A1F, 0xFFE22E, 0x3BE05A, 0x2EA8FF, 0x8F4BFF};
-		return (u, y, col) -> {
-			int cc = col / 2 * 2;
-			float uq = (cc + 1f) / COLS;
-			float top = (float) Math.floor(featherTop(uq) / 1.7f) * 1.7f;
-			float bot = (float) Math.floor(featherBottom(uq, 0, 0) / 1.7f) * 1.7f + ((col / 2) % 2) * 1.7f;
-			if (y < top || y > bot) return -1;
-			if (y - top < 1.7f || bot - y < 1.7f) return 0x101018;
-			float v = (y - top - 1.7f) / Math.max(1f, bot - top - 3.4f);
-			int band = Math.min(bands.length - 1, (int) Math.floor(v * bands.length));
-			int c = bands[band];
-			if (cc == 2 && (int) Math.floor((y - top) / 1.7f) == 2) return 0xFFFFFF | GLOW; // Glanzpixel
-			return scale(c, (col % 2 == 0) ? 1f : 0.9f) | GLOW;
-		};
-	}
-
-	/** Hologramm: halbleuchtendes Cyan mit Sechseck-Gitter, Scanlinien und Glitch. */
-	static Style holo(int base, int line, int hi) {
-		return (u, y, col) -> {
-			float top = featherTop(u);
-			float bot = featherBottom(u, col, 0.4f * Math.abs((float) Math.sin(col * 2.1f)));
-			if (y < top || y > bot) return -1;
-			float v = (y - top) / (bot - top);
-			if (v < 0.06f) return hi | GLOW;
-			// Sechseck-Gitter: versetzte Zellen
-			float hy = y / 3.4f + ((col / 4) % 2) * 0.5f;
-			float fh = (float) (hy - Math.floor(hy));
-			boolean hexEdge = fh < 0.13f || (col % 4 == 0 && fh < 0.55f);
-			int row = (int) Math.floor(y / CELL);
-			float h = hash(row, col / 5);
-			if (h > 0.97f) return hi | GLOW | GLITCH;
-			if (hexEdge) return line | GLOW;
-			return scale(base, (row % 3 == 0 ? 1.12f : 1f) - v * 0.35f) | GLOW;
-		};
-	}
-
 	static int scale(int c, float k) {
 		int r = Math.min(255, (int) (((c >> 16) & 255) * k));
 		int g = Math.min(255, (int) (((c >> 8) & 255) * k));
@@ -318,16 +199,37 @@ final class Wings {
 		return (r << 16) | (g << 8) | bl;
 	}
 
+	/** Dämonenschatten: dunkle Federn mit gelben Augenflecken (Monster im Rücken). */
+	static Style monster(int base, int edge, int eye) {
+		Style f = feathers(edge, scale(base, 1.3f), base, scale(base, 0.6f), false, 1.8f, false);
+		return (u, y, col) -> {
+			int c = f.at(u, y, col);
+			if (c == -1) return -1;
+			// zwei Augen-Ringe im inneren Flügel
+			float du = (u - 0.33f) * COLS * CELL, dy = y + 5.2f;
+			float r = (float) Math.sqrt(du * du * 0.8f + dy * dy * 1.4f);
+			if (r < 3.0f) return Math.abs(du) < 0.6f ? 0x0A0A0A : (r > 2.4f ? scale(eye, 0.7f) | GLOW : eye | GLOW);
+			// Grinsen mit Zackenzähnen darunter
+			float gu = (u - 0.38f) * COLS * CELL, gy = y - 1.6f + gu * gu * 0.07f;
+			if (Math.abs(gu) < 4.6f && gy > -0.5f && gy < 1.4f) {
+				boolean tooth = ((int) Math.floor((gu + 10f) / CELL)) % 2 == 0 ? gy < 0.6f : gy > 0.4f;
+				return tooth ? 0xF4F0E4 : 0x400A12;
+			}
+			return c;
+		};
+	}
+
 	static void register() {
-		wings("wings_klm", "KLM Glitch-Flügel", "KLM", 0, klm(false), klm(true));
-		Style neon = neon(0x2AF5FF, 0xFF2BD6, 0x0B0F1C);
-		wings("wings_neon", "Neon-Wireframe", "Neon Gamer", 1500, neon, neon);
-		Style drip = drip(0x141416, 0xFFC531, 0xA8740E);
-		wings("wings_drip", "Drip-Flügel", "Street King", 1500, drip, drip);
-		Style px = pixel8();
-		wings("wings_pixel", "8-Bit-Flügel", "Pixel Arcade", 1400, px, px);
-		Style holo = holo(0x1A9FD6, 0x7CF3FF, 0xE6FDFF);
-		wings("wings_holo", "Hologramm-Flügel", "Esports Pro", 1700, holo, holo);
+		Style phoenix = feathers(0xFFE66B, 0x5CD0FF, 0x1E8BF0, 0xB8F0FF, true, 1.6f, true);
+		wings("wings_phoenix", "Phönixflügel", "One Piece", 1800, phoenix, phoenix);
+		Style wind = feathers(0xF4FFF4, 0x9BE3A8, 0x3E9E55, 0x1F5C30, false, 0.8f, false);
+		wings("wings_dragonwind", "Drachen-Wirbel", "One Piece", 1500, wind, wind);
+		Style flame = feathers(0xFFE7A0, 0xFF9E2C, 0xE8401C, 0x8C140C, true, 2.6f, true);
+		wings("wings_flame", "Feuerfaust-Flügel", "One Piece", 1600, flame, flame);
+		Style ego = lightning(0x1E4FD8, 0x5CA8FF, 0xE6F4FF, 0xB8DCFF);
+		wings("wings_ego", "Ego-Blitz", "Blue Lock", 1600, ego, ego);
+		Style mon = monster(0x1A1620, 0x3A3046, 0xF2C21E);
+		wings("wings_monster", "Monster-Schatten", "Blue Lock", 1500, mon, mon);
 	}
 
 	private Wings() {

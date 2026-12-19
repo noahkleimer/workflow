@@ -35,7 +35,7 @@ public final class Cosmetics {
 		return PRICE.getOrDefault(c.id, 500);
 	}
 
-	/** Kollektion/Thema (z. B. "Street King") oder "Levora". */
+	/** Kollektion/Thema (z. B. "One Piece") oder "Levora". */
 	public static String themeOf(Cosmetic c) {
 		return THEME.getOrDefault(c.id, "Levora");
 	}
@@ -47,10 +47,10 @@ public final class Cosmetics {
 
 	/** Neu in diesem Update (Badge im Store). */
 	private static final java.util.Set<String> NEW = java.util.Set.of(
-			"cape_circuit", "hat_headset", "wings_neon", "pet_drone", "chain_controller",
-			"cape_graffiti", "hat_snapback", "wings_drip", "pet_bulldog", "chain_cuban",
-			"cape_arcade", "hat_vr", "wings_pixel", "pet_slime", "chain_token",
-			"cape_jersey", "hat_cyber", "wings_holo", "pet_cyberwolf", "chain_trophy");
+			"cape_swords", "hat_swordband", "wings_dragonwind", "pet_snail", "chain_katana",
+			"cape_fire", "hat_cowboy", "pet_devilfruit", "chain_beads",
+			"cape_egoist", "hat_striker", "wings_ego", "pet_football", "chain_puzzle",
+			"cape_monster", "hat_dribbler", "wings_monster", "pet_monster", "chain_boot");
 
 	public static boolean isNew(String id) {
 		return NEW.contains(id);
@@ -70,16 +70,16 @@ public final class Cosmetics {
 		Pets.register();
 		Chains.register();
 		Dances.register();
-		BUNDLES.add(new Bundle("bundle_klm", "KLM Collection", "KLM", 0xD3162B,
-				"cape_klm", "hat_klm", "wings_klm", "pet_klm", "chain_klm"));
-		BUNDLES.add(new Bundle("bundle_neon", "Neon-Gamer", "Neon Gamer", 0x2AF5FF,
-				"cape_circuit", "hat_headset", "wings_neon", "pet_drone", "chain_controller"));
-		BUNDLES.add(new Bundle("bundle_street", "Street King", "Street King", 0xF2C14E,
-				"cape_graffiti", "hat_snapback", "wings_drip", "pet_bulldog", "chain_cuban"));
-		BUNDLES.add(new Bundle("bundle_arcade", "Pixel-Arcade", "Pixel Arcade", 0xE04DFF,
-				"cape_arcade", "hat_vr", "wings_pixel", "pet_slime", "chain_token"));
-		BUNDLES.add(new Bundle("bundle_esports", "Esports-Pro", "Esports Pro", 0x1E5BFF,
-				"cape_jersey", "hat_cyber", "wings_holo", "pet_cyberwolf", "chain_trophy"));
+		BUNDLES.add(new Bundle("bundle_strawhat", "Strohhut-Kapitän", "One Piece", 0xE53935,
+				"cape_pirate", "hat_straw", "wings_phoenix", "pet_reindeer", "chain_pirate"));
+		BUNDLES.add(new Bundle("bundle_swords", "Drei-Schwerter-Kämpfer", "One Piece", 0x3E8E4A,
+				"cape_swords", "hat_swordband", "wings_dragonwind", "pet_snail", "chain_katana"));
+		BUNDLES.add(new Bundle("bundle_firefist", "Feuerfaust", "One Piece", 0xF08A24,
+				"cape_fire", "hat_cowboy", "wings_flame", "pet_devilfruit", "chain_beads"));
+		BUNDLES.add(new Bundle("bundle_egoist", "Ego-Stürmer", "Blue Lock", 0x1E4FD8,
+				"cape_egoist", "hat_striker", "wings_ego", "pet_football", "chain_puzzle"));
+		BUNDLES.add(new Bundle("bundle_monster", "Monster-Dribbler", "Blue Lock", 0xF2C21E,
+				"cape_monster", "hat_dribbler", "wings_monster", "pet_monster", "chain_boot"));
 	}
 
 	private Cosmetics() {

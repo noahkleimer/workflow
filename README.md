@@ -1,6 +1,6 @@
 # Levora Cosmetics
 
-Client-seitige **Fabric-Mod** für Minecraft 1.21.11: ein Cosmetics-Store direkt im Spiel — Capes, Hüte, Flügel, Pets, Ketten und Tänze in fünf Kollektionen, mit echter Physik. Über den Levora-Server sehen auch andere Spieler mit der Mod deine Cosmetics.
+Client-seitige **Fabric-Mod** für Minecraft 1.21.11: ein Cosmetics-Store direkt im Spiel — Capes, Hüte, Flügel, Pets, Ketten und Tänze in fünf Kollektionen aus One Piece und Blue Lock, mit echter Physik. Über den Levora-Server sehen auch andere Spieler mit der Mod deine Cosmetics.
 
 ## Features
 
@@ -8,11 +8,11 @@ Client-seitige **Fabric-Mod** für Minecraft 1.21.11: ein Cosmetics-Store direkt
 - **Fünf Kollektionen, je ein Teil pro Kategorie** (Bundle = alle fünf Teile mit 30 % Rabatt):
   | Bundle | Cape | Hut | Flügel | Pet | Kette |
   |---|---|---|---|---|---|
-  | **KLM Collection (gratis)** | KLM Cape | Bandana + Pixel-Brille | Glitch-Flügel | KLM-Katze | KLM Kette |
-  | Neon-Gamer | Neon-Schaltkreis | RGB-Gaming-Headset | Neon-Wireframe | Mini-Drohne | Gamepad-Anhänger |
-  | Street King | Graffiti-Cape | Snapback (rückwärts) | Drip-Flügel | Street-Bulldogge | Cuban-Link mit Krone |
-  | Pixel-Arcade | Arcade-Cape | VR-Brille | 8-Bit-Flügel | Pixel-Slime | Arcade-Münze |
-  | Esports-Pro | Esports-Trikot | Cyber-Visor | Hologramm-Flügel | Cyber-Wolf | Mini-Pokal |
+  | Strohhut-Kapitän (One Piece) | Strohhut-Flagge | Strohhut | Phönixflügel | Rentier-Doktor | Piraten-Dublone |
+  | Drei-Schwerter-Kämpfer (One Piece) | Drei-Schwerter-Cape | Schwertkämpfer-Bandana | Drachen-Wirbel | Teleschnecke | Drei-Schwerter-Anhänger |
+  | Feuerfaust (One Piece) | Feuerfaust-Cape | Feuerfaust-Cowboyhut | Feuerfaust-Flügel | Teufelsfrucht | Rote Perlenkette |
+  | Ego-Stürmer (Blue Lock) | Ego-Trikot | Stürmer-Haare | Ego-Blitz | Fußball-Kumpel | Ego-Puzzleteil |
+  | Monster-Dribbler (Blue Lock) | Monster-Cape | Monster-Dribbler-Haare | Monster-Schatten | Schatten-Monster | Goldener Schuh |
 - **Physik** (pro Spieler, feste 120-Hz-Teilschritte, auch für andere Levora-Spieler):
   - **Capes**: 8 Stoff-Segmente mit Federn – Fahrtwind hebt das Cape, Bremsen schleudert es nach vorne, Kurven schwingen es zur Seite, beim Schleichen liegt es nicht im Körper. Außenseite und Futter mit eigener Textur (160×128, 6 Frames).
   - **Flügel**: zweigliedrig mit Gelenk – kräftige Schläge beim Springen, ausgebreitet gleiten beim Fallen, eingeklappt beim Schleichen, im Wind nach hinten gelegt.
@@ -40,7 +40,7 @@ python tools/cosmetic-gen/main.py
 
 1. Tab **Actions** → neuester grüner Lauf auf dem passenden Branch
 2. Unten bei **Artifacts** → `levora-cosmetics-jar` herunterladen und entpacken
-3. `levora-cosmetics-mc1.21.11-1.7.0.jar` in den Ordner `mods/` legen
+3. `levora-cosmetics-mc1.21.11-1.8.0.jar` in den Ordner `mods/` legen
 
 Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
@@ -53,7 +53,7 @@ Benötigt: Fabric Loader, **Fabric API**, Java 25.
 
 ## Selbst bauen
 
-Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-mc1.21.11-1.7.0.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
+Gradle 9.x (oder IntelliJ): `gradle build` → `build/libs/levora-cosmetics-mc1.21.11-1.8.0.jar`. Ohne lokales Gradle baut GitHub Actions bei jedem Push (`.github/workflows/build.yml`).
 
 ## Struktur
 

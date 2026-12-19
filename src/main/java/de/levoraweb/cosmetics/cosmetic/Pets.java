@@ -231,308 +231,296 @@ final class Pets {
 		k.c(0xFFFFFF).pair(x + w * 0.55f, y + h * 0.3f, z - 0.15f, w * 0.26f, h * 0.24f, 0.2f);
 	}
 
-	// ================================================================== KLM-Katze
+	// ================================================================== One Piece: Rentier-Doktor
 
-	private static void klmCat(Kit k) {
-		int K = 0x1C1C22, KL = 0x2E2E3A, KH = 0x3E3E4C, R = 0xD3162B, RD = 0x8E0E1C, PK = 0xF7A8C0, GD = 0xF2C14E;
-		// Beine mit Pfoten
-		float[][] legs = {{-1.1f, -2.6f}, {1.1f, -2.6f}, {-1.1f, 2.3f}, {1.1f, 2.3f}};
-		for (int i = 0; i < 4; i++) {
-			float x = legs[i][0], z = legs[i][1];
-			k.g("l" + i, x, -3.2f, z).c(K).box(x - 0.6f, -3.2f, z - 0.6f, 1.2f, 3.2f, 1.2f);
-			k.c(KL).box(x - 0.68f, -0.6f, z - 0.8f, 1.36f, 0.6f, 1.5f);
+	private static void reindeer(Kit k) {
+		int BR = 0xA8703C, BRL = 0xC08850, LT = 0xEBC892, DK = 0x4A2E14, PK = 0xF06BA0, PKD = 0xC4467E,
+				PKL = 0xFF9CC4, BL = 0x3E7BE8, SH = 0xB23A4A, AN = 0x6E4826, ANL = 0x8E6236, BP = 0x3B7FC4;
+		// Beine mit Hufen
+		for (int i = 0; i < 2; i++) {
+			float x = i == 0 ? -1.05f : 1.05f;
+			k.g("l" + i, x, -2.6f, 0).c(BR).box(x - 0.75f, -2.6f, -0.75f, 1.5f, 2.0f, 1.5f);
+			k.c(DK).box(x - 0.85f, -0.65f, -0.95f, 1.7f, 0.65f, 1.8f);
 		}
-		// Körper, Brust und Halsband
-		k.g("b", 0, 0, 0).c(K).blob(0, -4.5f, 0.2f, 2.1f, 1.7f, 3.7f, 5);
-		k.c(KL).blob(0, -4.0f, -0.4f, 1.5f, 1.1f, 2.6f, 3);
-		k.c(R).box(-1.75f, -6.6f, -3.35f, 3.5f, 0.6f, 1.6f);
-		k.c(GD).box(-0.4f, -6.1f, -3.55f, 0.8f, 0.8f, 0.3f);
-		// Schwanz (4 Glieder, wedelt und weht)
-		for (int j = 0; j < 4; j++) {
-			float w = j == 3 ? 0.8f : 1.0f;
-			k.g("t0" + j, 0, -5.4f, 3.6f).c(j == 3 ? R : K).rel(-w / 2f, -w / 2f, 0, w, w, 1.75f);
+		// Körper: Shorts, Fell, heller Bauch, Rucksack mit Kreuz
+		k.g("b", 0, 0, 0).c(SH).box(-2.25f, -3.9f, -1.55f, 4.5f, 1.5f, 3.1f);
+		k.c(0x8A2A38).box(-2.28f, -3.95f, -1.58f, 4.56f, 0.3f, 3.16f);
+		k.c(BR).blob(0, -5.3f, 0, 2.15f, 1.5f, 1.7f, 4);
+		k.c(LT).box(-1.2f, -6.0f, -1.75f, 2.4f, 1.8f, 0.3f);
+		k.c(BP).box(-1.7f, -6.8f, 1.2f, 3.4f, 3.0f, 1.6f);
+		k.c(0x2C5E94).box(-1.75f, -6.9f, 1.15f, 3.5f, 0.6f, 1.7f);
+		k.c(0xFFFFFF).box(-0.3f, -5.9f, 2.82f, 0.6f, 1.6f, 0.12f).box(-0.8f, -5.4f, 2.82f, 1.6f, 0.6f, 0.12f);
+		// Arme mit Hufen
+		for (int i = 0; i < 2; i++) {
+			float s = i == 0 ? -1f : 1f;
+			k.g("a" + i, s * 2.0f, -6.0f, 0).c(BR).rel(s < 0 ? -1.2f : 0f, -0.3f, -0.6f, 1.2f, 2.2f, 1.2f);
+			k.c(DK).rel(s < 0 ? -1.3f : -0.1f, 1.7f, -0.7f, 1.4f, 0.7f, 1.4f);
 		}
-		// Kopf
-		k.g("h", 0, -5.8f, -3.2f).c(K).blob(0, -8.0f, -4.6f, 2.7f, 2.3f, 2.25f, 5);
-		k.c(KL).blob(0, -6.9f, -6.2f, 1.4f, 0.8f, 0.9f, 3);
-		// Ohren (gestuft) mit rosa Innenseite
-		k.c(K).pair(0.8f, -11.2f, -5.2f, 1.8f, 1.1f, 1.1f).pair(1.1f, -12.0f, -5.2f, 1.2f, 0.9f, 1.0f)
-				.pair(1.4f, -12.6f, -5.2f, 0.6f, 0.7f, 0.9f);
-		k.c(PK).pair(1.1f, -11.6f, -5.28f, 0.9f, 0.9f, 0.1f);
-		// Bandana mit Muster und Knoten
-		k.c(R).box(-2.75f, -9.95f, -6.7f, 5.5f, 1.15f, 4.4f);
-		k.c(RD).box(-2.78f, -8.9f, -6.73f, 5.56f, 0.2f, 4.46f);
-		k.c(K).box(-1.9f, -9.6f, -6.76f, 0.45f, 0.45f, 0.1f).box(0.1f, -9.7f, -6.76f, 0.45f, 0.45f, 0.1f)
-				.box(1.5f, -9.5f, -6.76f, 0.45f, 0.45f, 0.1f);
-		k.c(0xF4F4F4).box(-0.9f, -9.4f, -6.77f, 0.25f, 0.25f, 0.1f).box(1.05f, -9.3f, -6.77f, 0.25f, 0.25f, 0.1f);
-		k.c(RD).box(-0.55f, -9.9f, -2.5f, 1.1f, 1.1f, 0.7f);
-		// Pixel-Brille
-		k.c(0x0A0A0C).box(-2.75f, -8.35f, -6.85f, 5.5f, 0.5f, 0.25f)
-				.box(-2.4f, -7.85f, -6.85f, 2.1f, 0.5f, 0.25f).box(0.3f, -7.85f, -6.85f, 2.1f, 0.5f, 0.25f)
-				.box(-2.0f, -7.35f, -6.85f, 1.2f, 0.5f, 0.25f).box(0.8f, -7.35f, -6.85f, 1.2f, 0.5f, 0.25f);
-		k.glow(0xFFFFFF).box(-2.15f, -7.8f, -6.92f, 0.3f, 0.3f, 0.1f).box(0.55f, -7.8f, -6.92f, 0.3f, 0.3f, 0.1f);
-		k.glow(0xFF2A3A).box(-1.6f, -7.3f, -6.92f, 0.35f, 0.35f, 0.1f).box(1.1f, -7.3f, -6.92f, 0.35f, 0.35f, 0.1f);
-		// Nase, Mund, Schnurrhaare
-		k.c(PK).box(-0.35f, -6.95f, -7.05f, 0.7f, 0.45f, 0.25f);
-		k.c(KH).box(-0.05f, -6.5f, -7.05f, 0.1f, 0.4f, 0.2f).box(-0.6f, -6.15f, -7.05f, 0.55f, 0.12f, 0.2f)
-				.box(0.05f, -6.15f, -7.05f, 0.55f, 0.12f, 0.2f);
-		k.c(0xC8C8D0).pair(1.2f, -6.9f, -6.85f, 2.4f, 0.12f, 0.12f).pair(1.2f, -6.4f, -6.85f, 2.2f, 0.12f, 0.12f);
-		// Knotenenden des Bandanas (pendeln)
-		k.g("q0", -0.3f, -9.3f, -2.1f).c(R).rel(-0.35f, 0, 0, 0.7f, 1.6f, 0.2f);
-		k.g("q1", 0.3f, -9.3f, -2.1f).c(R).rel(-0.35f, 0, 0, 0.7f, 1.3f, 0.2f);
+		// Kopf: rund, heller Maulbereich, blaue Nase mit Glanz, große Augen, Bäckchen
+		k.g("h", 0, -6.4f, 0).c(BR).blob(0, -9.4f, -0.2f, 3.3f, 2.8f, 2.9f, 6);
+		k.c(BRL).blob(0, -10.2f, -0.6f, 2.8f, 1.8f, 2.6f, 4);
+		k.c(LT).blob(0, -8.1f, -2.4f, 1.9f, 1.0f, 0.9f, 3);
+		k.c(BL).box(-0.75f, -8.85f, -3.45f, 1.5f, 1.05f, 0.7f);
+		k.glow(0xBFE3FF).box(-0.45f, -8.75f, -3.55f, 0.45f, 0.35f, 0.12f);
+		eyes(k, 0.5f, -10.9f, -2.75f, 1.6f, 1.75f, 0x3A2412);
+		k.c(DK).pair(0.6f, -11.25f, -2.72f, 1.4f, 0.25f, 0.2f);
+		k.c(0xF7A8C0).pair(2.15f, -8.9f, -2.5f, 0.9f, 0.5f, 0.15f);
+		k.c(DK).box(-0.6f, -7.75f, -3.12f, 1.2f, 0.18f, 0.15f);
+		// Ohren seitlich
+		k.c(BR).pair(3.0f, -10.6f, -0.6f, 1.6f, 0.8f, 0.9f);
+		k.c(PK).pair(3.3f, -10.45f, -0.7f, 1.0f, 0.4f, 0.1f);
+		// Zylinder: Krempe, Krone, Band, weißes X
+		k.c(PKD).disc(0, -12.3f, -0.2f, 3.9f, 0.55f, 0.55f);
+		k.c(PK).disc(0, -12.55f, -0.2f, 3.6f, 0.3f, 0.55f);
+		k.c(PK).disc(0, -16.4f, -0.2f, 2.55f, 3.9f, 0.55f);
+		k.c(PKL).disc(0, -16.6f, -0.2f, 2.2f, 0.25f, 0.55f);
+		k.c(PKD).disc(0, -13.7f, -0.2f, 2.62f, 0.9f, 0.55f);
+		k.c(0xFFFFFF);
+		for (int q = -2; q <= 2; q++) {
+			k.box(q * 0.5f - 0.27f, -15.2f + q * 0.5f, -2.95f, 0.55f, 0.55f, 0.2f);
+			k.box(q * 0.5f - 0.27f, -15.2f - q * 0.5f, -2.96f, 0.55f, 0.55f, 0.2f);
+		}
+		// Geweih mit Verzweigungen
+		for (int s = -1; s <= 1; s += 2) {
+			float bx = s * 2.9f;
+			k.c(AN).box(bx - 0.4f + s * 0.6f, -13.6f, -0.6f, 0.8f, 1.8f, 0.8f);
+			k.box(s > 0 ? bx + 0.2f : bx - 2.6f, -14.2f, -0.6f, 2.4f, 0.8f, 0.8f);
+			k.c(ANL).box(s > 0 ? bx + 2.0f : bx - 2.6f, -16.4f, -0.6f, 0.75f, 2.4f, 0.75f);
+			k.c(AN).box(s > 0 ? bx + 0.9f : bx - 1.65f, -15.6f, -0.6f, 0.75f, 1.5f, 0.75f);
+			k.c(ANL).box(s > 0 ? bx + 2.6f : bx - 3.2f, -15.4f, -0.6f, 0.6f, 0.6f, 0.6f);
+		}
+		// Stummelschwanz
+		k.g("t", 0, -4.8f, 1.5f).c(BR).rel(-0.6f, -0.6f, 0, 1.2f, 1.2f, 0.9f);
+		k.c(LT).rel(-0.4f, -0.4f, 0.6f, 0.8f, 0.8f, 0.5f);
 	}
 
-	private static final float[] CAT_TAIL = {0.45f, 0.95f, 1.45f, 1.95f};
+	private static boolean reindeerLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		if (p.tag.equals("t")) {
+			p.ry = (float) Math.sin(m.t * (6f + walk * 6f)) * 0.4f;
+			return true;
+		}
+		return false;
+	}
 
-	private static boolean klmLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+	// ================================================================== One Piece: Teleschnecke
+
+	private static void snail(Kit k) {
+		int SK = 0x8FD06A, SKL = 0xB5E890, SKD = 0x5E9A40, SH = 0xF2E4C8, SHD = 0xC9B48E, K = 0x1A1A1A, W = 0xF4F4F4,
+				GR = 0x3A3A44, GRL = 0x5A5A66, Y = 0xF2C14E;
+		// Fuß / Körper (lang, flach) und Hals
+		k.g("b", 0, 0, 0).c(SKD).box(-1.6f, -0.7f, -3.6f, 3.2f, 0.7f, 7.4f);
+		k.c(SK).box(-1.5f, -1.6f, -3.4f, 3.0f, 1.0f, 7.0f);
+		k.c(SKL).box(-1.2f, -1.65f, -3.2f, 2.4f, 0.1f, 2.0f);
+		// Hals + Kopf (wackelt): Tag h
+		k.g("h", 0, -1.6f, -3.0f).c(SK).box(-1.2f, -4.6f, -4.2f, 2.4f, 3.2f, 2.2f);
+		k.c(SK).box(-1.4f, -6.4f, -4.6f, 2.8f, 2.2f, 2.6f);
+		// Augenstiele mit Brille wie ein Profi
+		k.c(SKD).box(-1.1f, -8.0f, -4.0f, 0.5f, 1.8f, 0.5f).box(0.6f, -8.0f, -4.0f, 0.5f, 1.8f, 0.5f);
+		k.c(W).box(-1.35f, -8.9f, -4.3f, 1.0f, 1.0f, 1.0f).box(0.35f, -8.9f, -4.3f, 1.0f, 1.0f, 1.0f);
+		k.c(K).box(-1.05f, -8.6f, -4.38f, 0.5f, 0.55f, 0.1f).box(0.65f, -8.6f, -4.38f, 0.5f, 0.55f, 0.1f);
+		// Mund mit Hörer (grinst)
+		k.c(K).box(-0.8f, -5.0f, -4.68f, 1.6f, 0.2f, 0.1f);
+		k.c(0xE05A6A).box(-0.5f, -4.85f, -4.68f, 1.0f, 0.3f, 0.1f);
+		// Gehäuse: Spirale + Telefon-Wählscheibe obendrauf
+		k.g("b", 0, 0, 0).c(SH).blob(0, -4.2f, 1.4f, 2.6f, 2.6f, 2.6f, 5);
+		k.c(SHD).box(-2.65f, -4.5f, 1.0f, 0.1f, 0.4f, 1.2f).box(2.55f, -4.5f, 1.0f, 0.1f, 0.4f, 1.2f);
+		k.c(SHD);
+		for (int q = 0; q < 10; q++) {
+			float a = q * 0.62f, r = 0.4f + q * 0.2f;
+			k.box(2.62f, -4.2f + (float) Math.sin(a) * r - 0.15f, 1.4f + (float) Math.cos(a) * r - 0.15f, 0.12f, 0.3f, 0.3f);
+			k.box(-2.74f, -4.2f + (float) Math.sin(a) * r - 0.15f, 1.4f - (float) Math.cos(a) * r - 0.15f, 0.12f, 0.3f, 0.3f);
+		}
+		k.c(GR).disc(0, -7.1f, 1.4f, 1.8f, 0.4f, 0.4f);
+		k.c(W).disc(0, -7.25f, 1.4f, 1.3f, 0.15f, 0.4f);
+		k.c(GRL);
+		for (int q = 0; q < 8; q++) {
+			float a = q * 0.68f;
+			k.box((float) Math.sin(a) * 0.95f - 0.15f, -7.35f, 1.4f - (float) Math.cos(a) * 0.95f - 0.15f, 0.3f, 0.12f, 0.3f);
+		}
+		k.c(Y).box(-0.2f, -7.4f, 1.2f, 0.4f, 0.15f, 0.4f);
+		// Hörer auf Gabel (Tag r: hüpft beim Klingeln)
+		k.g("r", 0, -7.6f, 1.4f).c(GR).rel(-2.3f, -0.6f, -0.4f, 4.6f, 0.5f, 0.8f);
+		k.c(GR).rel(-2.4f, -0.4f, -0.5f, 0.8f, 0.9f, 1.0f).rel(1.6f, -0.4f, -0.5f, 0.8f, 0.9f, 1.0f);
+		// Kabel zum Mund
+		k.g("b", 0, 0, 0).c(K).box(-2.0f, -6.8f, -0.4f, 0.2f, 2.0f, 0.2f).box(-2.0f, -4.9f, -3.0f, 0.2f, 0.2f, 2.8f);
+	}
+
+	private static boolean snailLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		char g = p.tag.charAt(0);
+		if (g == 'r') { // klingelt alle paar Sekunden: Hörer hüpft
+			float ph = m.t % 5f;
+			float ring = ph < 0.8f ? (float) Math.abs(Math.sin(ph * 30f)) * 0.5f : 0f;
+			p.py -= ring;
+			p.rz = ring * 0.3f * (float) Math.sin(ph * 40f);
+			return true;
+		}
+		if (g == 'b') { // Schnecken-Wellen statt Hüpfen
+			p.py -= bob;
+			p.py += (float) Math.sin(m.t * 6f) * 0.08f * walk;
+			return true;
+		}
+		return false;
+	}
+
+	// ================================================================== One Piece: Teufelsfrucht
+
+	private static void devilFruit(Kit k) {
+		int P = 0x8A3FC8, PL = 0xB070E8, PD = 0x5A1F90, ST = 0x6A4A22, L = 0x4CAF50, LL = 0x7CD67E, K = 0x1A0A22;
+		// Frucht aus Kugel mit Spiral-Rillen
+		k.g("b", 0, 0, 0).c(P).blob(0, 0, 0, 2.7f, 2.6f, 2.7f, 6);
+		k.c(PL);
+		for (int q = 0; q < 26; q++) {
+			float a = q * 0.75f, r = 0.5f + q * 0.075f;
+			float y = -2.2f + q * 0.17f;
+			float rr = (float) Math.sqrt(Math.max(0.05f, 2.7f * 2.7f - y * y)) * 0.98f;
+			for (int sgn = -1; sgn <= 1; sgn += 2) {
+				float ang = a + (sgn < 0 ? PI : 0);
+				k.box((float) Math.sin(ang) * rr - 0.3f, y - 0.15f, -(float) Math.cos(ang) * rr * 0.75f - 0.3f, 0.6f, 0.3f, 0.6f);
+			}
+			if (r > 99) break;
+		}
+		k.c(PL).box(-1.6f, -1.9f, -2.1f, 0.8f, 0.6f, 0.2f).box(-1.9f, -1.3f, -2.1f, 0.3f, 0.6f, 0.2f);
+		// Gesicht (frech)
+		k.c(K).box(-1.2f, -0.4f, -2.05f, 0.55f, 0.75f, 0.1f).box(0.65f, -0.4f, -2.05f, 0.55f, 0.75f, 0.1f);
+		k.c(0xFFFFFF).box(-1.05f, -0.35f, -2.1f, 0.22f, 0.22f, 0.05f).box(0.8f, -0.35f, -2.1f, 0.22f, 0.22f, 0.05f);
+		k.c(K).box(-0.7f, 0.75f, -2.05f, 1.4f, 0.22f, 0.1f);
+		k.c(0xFF6A8A).box(-0.4f, 0.95f, -2.05f, 0.8f, 0.3f, 0.1f);
+		// Stiel (Ranke) und zwei Blätter (wippen)
+		k.g("b", 0, 0, 0).c(ST).box(-0.3f, -3.6f, -0.3f, 0.6f, 1.4f, 0.6f);
+		k.box(-0.2f, -4.1f, -0.9f, 0.4f, 0.6f, 0.9f);
+		k.g("w0", 0.3f, -3.2f, 0).c(L).rel(0, -0.15f, -0.7f, 2.2f, 0.3f, 1.4f);
+		k.c(LL).rel(0.4f, -0.2f, -0.2f, 1.4f, 0.1f, 0.3f);
+		k.g("w1", -0.3f, -3.2f, 0.2f).c(L).rel(-1.9f, -0.15f, -0.6f, 1.9f, 0.3f, 1.2f);
+		// Funken, die um die Frucht kreisen (Tag f)
+		for (int i = 0; i < 3; i++) k.g("f" + i, 0, 0, 0).glow(0xE6B8FF).rel(-0.25f, -0.25f, -0.25f, 0.5f, 0.5f, 0.5f);
+	}
+
+	private static boolean fruitLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		char g = p.tag.charAt(0);
+		if (g == 'w') {
+			int s = Rig.digit(p.tag, 1);
+			p.rz = (s == 0 ? -0.35f : 0.35f) + (float) Math.sin(m.t * 3f + s) * 0.15f + Rig.wind(m) * (s == 0 ? -0.4f : 0.4f);
+			return true;
+		}
+		if (g == 'b') {
+			p.ry += (float) Math.sin(m.t * 0.9f) * 0.25f;
+			p.rz += (float) Math.sin(m.t * 1.7f) * 0.08f;
+		}
+		return false;
+	}
+
+	// ================================================================== Blue Lock: Fußball-Kumpel
+
+	private static void football(Kit k) {
+		int W = 0xF4F4F4, WS = 0xD6D8DE, K = 0x1A1A22, B = 0x1E4FD8, R = 0xFF6A8A;
+		// Ball (rollt): Tag s
+		k.g("s", 0, -3.0f, 0).c(W).blob(0, -3.0f, 0, 3.0f, 3.0f, 3.0f, 6);
+		k.c(WS).box(-2.3f, -0.4f, -2.0f, 4.6f, 0.3f, 4.0f);
+		// Fünfecke (schwarz) rundum
+		k.c(K);
+		float[][] pent = {{0, -3.0f, -3.05f}, {0, -6.05f, 0}, {0, -3.0f, 3.05f}, {-3.05f, -3.0f, 0}, {3.05f, -3.0f, 0},
+				{-1.9f, -5.2f, -1.9f}, {1.9f, -5.2f, 1.9f}, {1.9f, -1.0f, -1.9f}, {-1.9f, -1.0f, 1.9f}};
+		for (float[] q : pent) {
+			float x = q[0], y = q[1], z = q[2];
+			boolean side = Math.abs(x) > 2.5f, top = y < -5.5f, front = Math.abs(z) > 2.5f;
+			if (top) k.box(x - 0.8f, y - 0.1f, z - 0.8f, 1.6f, 0.2f, 1.6f);
+			else if (side) k.box(x - 0.1f, y - 0.8f, z - 0.8f, 0.2f, 1.6f, 1.6f);
+			else if (front) k.box(x - 0.8f, y - 0.8f, z - 0.1f, 1.6f, 1.6f, 0.2f);
+			else k.box(x - 0.6f, y - 0.6f, z - 0.6f, 1.2f, 1.2f, 1.2f);
+		}
+		// Gesicht vorne über dem Fünfeck nach oben versetzt: Tag h (bleibt aufrecht)
+		k.g("h", 0, -3.0f, 0).c(K).box(-1.5f, -4.9f, -3.15f, 0.7f, 0.9f, 0.1f).box(0.8f, -4.9f, -3.15f, 0.7f, 0.9f, 0.1f);
+		k.c(0xFFFFFF).box(-1.3f, -4.8f, -3.2f, 0.25f, 0.25f, 0.05f).box(1.0f, -4.8f, -3.2f, 0.25f, 0.25f, 0.05f);
+		k.c(R).box(-2.4f, -3.7f, -3.12f, 0.8f, 0.4f, 0.1f).box(1.6f, -3.7f, -3.12f, 0.8f, 0.4f, 0.1f);
+		// Kapitänsbinde-Stirnband (blau) mit wehenden Enden
+		k.c(B).box(-2.6f, -5.6f, -2.35f, 5.2f, 0.55f, 0.25f).box(-2.6f, -5.6f, 2.1f, 5.2f, 0.55f, 0.25f)
+				.box(-2.6f, -5.6f, -2.35f, 0.25f, 0.55f, 4.7f).box(2.35f, -5.6f, -2.35f, 0.25f, 0.55f, 4.7f);
+		k.g("r0", 0.4f, -5.4f, 2.35f).c(B).rel(-0.3f, 0, -0.1f, 0.6f, 1.6f, 0.2f);
+		k.g("r1", -0.4f, -5.4f, 2.35f).c(B).rel(-0.3f, 0, -0.1f, 0.6f, 1.3f, 0.2f);
+		// Kleine Füße (Schuhe mit Stollen)
+		for (int i = 0; i < 2; i++) {
+			float x = i == 0 ? -1.3f : 1.3f;
+			k.g("l" + (i == 0 ? 0 : 1), x, -0.5f, -0.6f).c(B).box(x - 0.6f, -0.6f, -1.4f, 1.2f, 0.6f, 2.0f);
+			k.c(W).box(x - 0.6f, -0.1f, -1.4f, 1.2f, 0.1f, 2.0f);
+		}
+	}
+
+	private static boolean footballLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
+		char g = p.tag.charAt(0);
+		if (g == 's') { // rollt beim Laufen, hüpft wie ein Ball
+			p.rx = -m.t * 6f * walk;
+			p.py += -(float) Math.abs(Math.sin(m.t * 6f)) * 0.8f * (0.3f + walk);
+			return true;
+		}
+		if (g == 'h') {
+			p.py += -(float) Math.abs(Math.sin(m.t * 6f)) * 0.8f * (0.3f + walk);
+			return true;
+		}
+		if (g == 'r') {
+			p.rx = 0.4f + Rig.wind(m) * 0.9f + (float) Math.sin(m.t * 4f + Rig.digit(p.tag, 1)) * 0.12f;
+			p.py += -(float) Math.abs(Math.sin(m.t * 6f)) * 0.8f * (0.3f + walk);
+			return true;
+		}
+		return false;
+	}
+
+	// ================================================================== Blue Lock: Schatten-Monster
+
+	private static void shadowMonster(Kit k) {
+		int K = 0x15121C, K2 = 0x241E30, K3 = 0x342C46, Y = 0xF2C21E, YL = 0xFFF08A, W = 0xF4F0E4, M = 0x400A12;
+		// Körper: Blob, unten in Fetzen auslaufend
+		k.g("b", 0, 0, 0).c(K).blob(0, -1.0f, 0, 3.0f, 2.8f, 2.6f, 6);
+		k.c(K2).blob(0, -2.2f, 0.4f, 2.4f, 1.4f, 2.2f, 3);
+		for (int q = 0; q < 5; q++) {
+			float x = -2.2f + q * 1.1f;
+			k.g("t" + q, x, 1.6f, (q % 2) * 0.6f - 0.3f).c(q % 2 == 0 ? K : K2).rel(-0.45f, 0, -0.45f, 0.9f, 1.4f + (q % 2) * 0.6f, 0.9f);
+		}
+		// Hörner
+		k.g("h", 0, -3.0f, 0).c(K3).box(-2.6f, -4.6f, -0.5f, 0.9f, 1.6f, 0.9f).box(1.7f, -4.6f, -0.5f, 0.9f, 1.6f, 0.9f);
+		k.c(K3).box(-2.9f, -5.5f, -0.4f, 0.6f, 1.0f, 0.6f).box(2.3f, -5.5f, -0.4f, 0.6f, 1.0f, 0.6f);
+		// Große gelbe Augen mit Schlitz
+		k.glow(Y).box(-2.1f, -2.6f, -2.75f, 1.5f, 1.3f, 0.2f).box(0.6f, -2.6f, -2.75f, 1.5f, 1.3f, 0.2f);
+		k.glow(YL).box(-1.9f, -2.5f, -2.8f, 0.4f, 0.3f, 0.1f).box(0.8f, -2.5f, -2.8f, 0.4f, 0.3f, 0.1f);
+		k.c(0x0A0A0A).box(-1.45f, -2.6f, -2.82f, 0.25f, 1.3f, 0.1f).box(1.25f, -2.6f, -2.82f, 0.25f, 1.3f, 0.1f);
+		// Breites Zackengrinsen
+		k.c(M).box(-2.0f, -0.6f, -2.7f, 4.0f, 1.0f, 0.15f);
+		k.c(W);
+		for (int q = 0; q < 6; q++) {
+			float x = -1.95f + q * 0.66f;
+			k.box(x, -0.6f, -2.78f, 0.4f, 0.45f, 0.1f);
+			k.box(x + 0.3f, -0.05f, -2.78f, 0.36f, 0.45f, 0.1f);
+		}
+		// Schwebende Krallen-Hände
+		for (int i = 0; i < 2; i++) {
+			float s = i == 0 ? -1f : 1f;
+			k.g("a" + i, s * 3.4f, -1.0f, -0.6f).c(K2).rel(s < 0 ? -1.0f : 0f, -0.5f, -0.6f, 1.0f, 1.2f, 1.2f);
+			k.c(W).rel(s < 0 ? -1.1f : 0.6f, 0.6f, -0.7f, 0.5f, 0.5f, 0.2f).rel(s < 0 ? -0.5f : 0.1f, 0.6f, -0.7f, 0.4f, 0.5f, 0.2f);
+		}
+	}
+
+	private static boolean monsterLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
 		char g = p.tag.charAt(0);
 		if (g == 't') {
-			tailChain(p, m, Rig.digit(p.tag, 2), 1.65f, CAT_TAIL, 0f, 0f, 0.32f, 0.9f);
+			int q = Rig.digit(p.tag, 1);
+			p.rx = 0.25f + Rig.wind(m) * 1.1f + (float) Math.sin(m.t * 4.5f + q * 1.3f) * 0.25f;
+			p.rz = (float) Math.sin(m.t * 3.1f + q) * 0.15f;
 			return true;
 		}
-		if (g == 'q') {
-			p.rx = p.baseRx + 0.35f + Rig.wind(m) * 0.8f + (float) Math.sin(m.t * 3f + Rig.digit(p.tag, 1)) * 0.08f;
-			p.rz = (Rig.digit(p.tag, 1) == 0 ? -0.2f : 0.2f) + m.swingZ * 0.4f;
-			return true;
-		}
-		return false;
-	}
-
-	// ================================================================== Neon Gamer: Mini-Drohne
-
-	private static void drone(Kit k) {
-		int B = 0x22252E, B2 = 0x323644, BL = 0x4A5064, C = 0x2AF5FF, M = 0xFF2BD6;
-		// Rumpf (abgerundet) mit Bildschirm-Gesicht
-		k.g("b", 0, 0, 0).c(B).blob(0, 0, 0, 2.6f, 1.3f, 2.6f, 4);
-		k.c(B2).box(-1.9f, -1.5f, -1.9f, 3.8f, 0.4f, 3.8f);
-		k.g("h", 0, 0, -2.2f).c(0x08090C).box(-1.6f, -0.9f, -2.75f, 3.2f, 1.6f, 0.3f);
-		k.glow(C).box(-1.15f, -0.55f, -2.85f, 0.7f, 0.75f, 0.1f).box(0.45f, -0.55f, -2.85f, 0.7f, 0.75f, 0.1f);
-		k.glow(M).box(-0.5f, 0.35f, -2.85f, 1.0f, 0.18f, 0.1f);
-		// Kamera unten
-		k.g("b", 0, 0, 0).c(BL).box(-0.7f, 1.1f, -1.2f, 1.4f, 0.8f, 1.4f);
-		k.glow(C).box(-0.35f, 1.45f, -1.32f, 0.7f, 0.4f, 0.1f);
-		// RGB-Leiste rundum
-		k.b.rainbow().glow(true);
-		k.box(-2.65f, 0.2f, -2.65f, 5.3f, 0.25f, 0.15f).box(-2.65f, 0.2f, 2.5f, 5.3f, 0.25f, 0.15f);
-		k.box(-2.65f, 0.2f, -2.5f, 0.15f, 0.25f, 5.0f).box(2.5f, 0.2f, -2.5f, 0.15f, 0.25f, 5.0f);
-		k.b.glow(false);
-		// 4 Arme mit Motoren und Rotoren (Rotoren drehen sich: Tag r)
-		for (int i = 0; i < 4; i++) {
-			float sx = (i % 2 == 0) ? -1f : 1f, sz = (i < 2) ? -1f : 1f;
-			float ex = sx * 3.6f, ez = sz * 3.6f;
-			k.g("b", 0, 0, 0).c(B2);
-			for (int q = 0; q < 3; q++) {
-				float f = 0.35f + q * 0.28f;
-				k.box(sx * 3.6f * f - 0.45f, -0.75f, sz * 3.6f * f - 0.45f, 0.9f, 0.55f, 0.9f);
-			}
-			k.c(BL).box(ex - 0.6f, -1.2f, ez - 0.6f, 1.2f, 1.0f, 1.2f);
-			k.glow(i < 2 ? 0x3BFF6B : 0xFF3B3B).box(ex - 0.2f, -0.3f, ez - 0.2f, 0.4f, 0.25f, 0.4f);
-			k.g("r" + i, ex, -1.45f, ez).c(0x9AA3B8).rel(-1.8f, -0.1f, -0.3f, 3.6f, 0.15f, 0.6f);
-			k.c(0x6A7286).rel(-0.3f, -0.12f, -1.8f, 0.6f, 0.15f, 3.6f);
-			k.c(B).rel(-0.35f, -0.3f, -0.35f, 0.7f, 0.3f, 0.7f);
-		}
-		// Antenne
-		k.g("b", 0, 0, 0).c(BL).box(1.2f, -2.9f, 1.2f, 0.25f, 1.5f, 0.25f);
-		k.g("L", 0, 0, 0).glow(M).box(1.1f, -3.3f, 1.1f, 0.45f, 0.45f, 0.45f);
-	}
-
-	private static boolean droneLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
-		char g = p.tag.charAt(0);
-		if (g == 'r') {
-			p.ry = m.t * (24f + walk * 10f) + Rig.digit(p.tag, 1) * 0.7f;
-			// Drohne neigt sich in Flugrichtung
-			p.rx += m.fwd * 0.05f;
-			return true;
-		}
-		if (g == 'L') {
-			p.hidden = (m.t % 1.0f) > 0.55f;
-			return true;
-		}
-		if (g == 'b' || g == 'h') {
-			p.rx += m.fwd * 0.05f;
-			p.rz += (float) Math.sin(m.t * 1.3f) * 0.04f;
-		}
-		return false;
-	}
-
-	// ================================================================== Street King: Bulldogge
-
-	private static void bulldog(Kit k) {
-		int F = 0xC9A27A, FL = 0xE8CDAE, FD = 0x9C7650, W = 0xF3EEE6, N = 0x2A2022, PK = 0xE58A9A, GD = 0xF2C14E, K = 0x1A1A1F;
-		// Kurze, kräftige Beine (O-Beine)
-		float[][] legs = {{-1.7f, -2.0f}, {1.7f, -2.0f}, {-1.6f, 2.4f}, {1.6f, 2.4f}};
-		for (int i = 0; i < 4; i++) {
-			float x = legs[i][0], z = legs[i][1];
-			k.g("l" + i, x, -2.4f, z).c(i < 2 ? F : FD).box(x - 0.75f, -2.4f, z - 0.75f, 1.5f, 2.4f, 1.5f);
-			k.c(W).box(x - 0.85f, -0.55f, z - 0.95f, 1.7f, 0.55f, 1.8f);
-		}
-		// Breiter, tiefer Körper mit heller Brust
-		k.g("b", 0, 0, 0).c(F).blob(0, -3.9f, 0.3f, 2.8f, 1.6f, 3.4f, 5);
-		k.c(W).blob(0, -3.2f, -1.8f, 1.9f, 1.2f, 1.6f, 3);
-		k.c(FD).box(-1.6f, -5.55f, 0.5f, 3.2f, 0.25f, 2.0f);
-		// Goldkette mit Dollar-Anhänger
-		k.c(GD).box(-2.2f, -5.5f, -2.85f, 4.4f, 0.5f, 0.6f);
-		for (int q = 0; q < 5; q++) k.c(q % 2 == 0 ? GD : 0xC79A2E).box(-2.1f + q * 0.9f, -5.15f, -3.05f, 0.7f, 0.4f, 0.3f);
-		k.glow(GD).box(-0.55f, -4.75f, -3.25f, 1.1f, 1.3f, 0.3f);
-		k.c(0xB8860B).box(-0.12f, -4.65f, -3.35f, 0.24f, 1.1f, 0.1f).box(-0.4f, -4.4f, -3.35f, 0.8f, 0.2f, 0.1f)
-				.box(-0.4f, -3.9f, -3.35f, 0.8f, 0.2f, 0.1f);
-		// Stummelschwanz
-		k.g("t", 0, -4.8f, 3.5f).c(F).rel(-0.4f, -0.5f, 0, 0.8f, 0.8f, 0.9f);
-		// Großer, breiter Kopf
-		k.g("h", 0, -5.2f, -2.6f).c(F).blob(0, -6.9f, -3.9f, 2.9f, 2.0f, 2.2f, 5);
-		// Stirnfalten
-		k.c(FD).box(-1.3f, -8.5f, -6.05f, 2.6f, 0.18f, 0.1f).box(-0.9f, -8.0f, -6.05f, 1.8f, 0.18f, 0.1f);
-		// Weiße Blesse und flache Schnauze mit Hängebacken
-		k.c(W).box(-0.45f, -8.9f, -6.1f, 0.9f, 2.0f, 0.2f);
-		k.c(FL).box(-1.9f, -6.6f, -6.35f, 3.8f, 1.8f, 1.0f);
-		k.c(FL).pair(1.2f, -5.5f, -6.25f, 1.0f, 0.9f, 1.0f);
-		k.c(N).box(-0.8f, -6.95f, -6.55f, 1.6f, 0.75f, 0.35f);
-		k.c(0x555055).box(-0.5f, -6.9f, -6.62f, 0.3f, 0.2f, 0.1f);
-		// Unterbiss mit Zähnchen
-		k.c(FD).box(-1.4f, -4.9f, -6.2f, 2.8f, 0.5f, 0.9f);
-		k.c(W).box(-1.1f, -5.25f, -6.4f, 0.35f, 0.4f, 0.2f).box(0.75f, -5.25f, -6.4f, 0.35f, 0.4f, 0.2f);
-		k.c(PK).box(-0.4f, -4.65f, -6.4f, 0.8f, 0.6f, 0.3f);
-		// Augen (weit auseinander) und Fledermausohren
-		k.c(0x1A1214).pair(1.25f, -8.0f, -6.05f, 0.75f, 0.75f, 0.15f);
-		k.c(0xFFFFFF).pair(1.5f, -7.95f, -6.12f, 0.25f, 0.25f, 0.1f);
-		k.c(FD).pair(1.9f, -10.0f, -4.4f, 1.2f, 1.5f, 0.5f).pair(2.1f, -10.6f, -4.4f, 0.8f, 0.7f, 0.5f);
-		k.c(PK).pair(2.1f, -9.8f, -4.47f, 0.7f, 1.1f, 0.1f);
-		// Mini-Snapback (schief, rückwärts)
-		k.g("c", 0, -8.9f, -3.9f).rot(0, 0.25f, 0.12f).c(K).rel(-2.3f, -1.2f, -1.9f, 4.6f, 1.2f, 3.8f);
-		k.c(0x26262D).rel(-1.8f, -1.6f, -1.5f, 3.6f, 0.45f, 3.0f);
-		k.c(K).rel(-1.9f, -0.15f, 1.9f, 3.8f, 0.3f, 2.0f);
-		k.c(0x2E7D32).rel(-1.85f, 0.15f, 2.0f, 3.7f, 0.05f, 1.8f);
-		k.c(GD).rel(-0.5f, -0.9f, -1.98f, 1.0f, 0.6f, 0.1f);
-	}
-
-	private static boolean bulldogLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
-		if (p.tag.equals("t")) {
-			p.ry = (float) Math.sin(m.t * (8f + walk * 8f)) * 0.6f;
-			p.rx = -0.3f;
-			return true;
-		}
-		if (p.tag.charAt(0) == 'c') { // Kappe wackelt mit dem Kopf mit
-			p.rx += (float) Math.sin(m.t * 9f) * 0.07f * walk + (float) Math.sin(m.t * 1.9f) * 0.04f;
-			return false;
-		}
-		if (p.tag.charAt(0) == 'b') { // Watschelgang
-			p.rz += (float) Math.sin(m.t * 9f) * 0.08f * walk;
-		}
-		return false;
-	}
-
-	// ================================================================== Pixel Arcade: Pixel-Slime
-
-	private static void slime(Kit k) {
-		int S = 0xE04DFF, SL = 0xF29BFF, SD = 0x9A1FBF, CORE = 0x7A0F9E, K = 0x1A0A22;
-		// Äußere halbtransparente Hülle (Kanten) + innerer Kern
-		k.g("s", 0, -3.0f, 0).c(SD).box(-3.0f, -6.0f, -3.0f, 6.0f, 6.0f, 6.0f);
-		k.c(S).box(-3.05f, -5.9f, -2.9f, 6.1f, 5.8f, 5.8f);
-		k.c(S).box(-2.9f, -5.95f, -3.05f, 5.8f, 5.9f, 6.1f);
-		k.c(SL).box(-2.9f, -6.05f, -2.9f, 5.8f, 0.2f, 5.8f);
-		// Glanzlichter (Pixel)
-		k.glow(0xFFFFFF).box(-2.5f, -5.4f, -3.12f, 0.8f, 0.8f, 0.1f).box(-1.7f, -5.4f, -3.12f, 0.4f, 0.4f, 0.1f)
-				.box(-2.5f, -4.6f, -3.12f, 0.4f, 0.4f, 0.1f);
-		// Gesicht
-		k.c(K).box(-1.9f, -4.3f, -3.15f, 1.0f, 1.2f, 0.1f).box(0.9f, -4.3f, -3.15f, 1.0f, 1.2f, 0.1f);
-		k.c(0xFFFFFF).box(-1.7f, -4.2f, -3.2f, 0.4f, 0.4f, 0.1f).box(1.1f, -4.2f, -3.2f, 0.4f, 0.4f, 0.1f);
-		k.c(K).box(-0.6f, -2.6f, -3.15f, 1.2f, 0.3f, 0.1f).box(-0.9f, -2.9f, -3.15f, 0.3f, 0.3f, 0.1f)
-				.box(0.6f, -2.9f, -3.15f, 0.3f, 0.3f, 0.1f);
-		k.c(0xFF8AC8).box(-2.6f, -3.0f, -3.15f, 0.7f, 0.4f, 0.1f).box(1.9f, -3.0f, -3.15f, 0.7f, 0.4f, 0.1f);
-		// Kern im Inneren (sichtbar von der Seite durch die Pixel-Löcher)
-		k.c(CORE).box(-1.2f, -3.6f, 1.6f, 2.4f, 2.4f, 1.6f);
-		// Mini-Krone (Arcade-Highscore)
-		k.c(0xFFD34D).box(-1.3f, -6.8f, -0.6f, 2.6f, 0.8f, 1.2f);
-		k.c(0xFFD34D).box(-1.3f, -7.4f, -0.6f, 0.5f, 0.6f, 1.2f).box(-0.25f, -7.6f, -0.6f, 0.5f, 0.8f, 1.2f)
-				.box(0.8f, -7.4f, -0.6f, 0.5f, 0.6f, 1.2f);
-		k.glow(0x2AF5FF).box(-0.2f, -6.6f, -0.7f, 0.4f, 0.4f, 0.1f);
-		// Kleine Mini-Slimes, die mithüpfen
-		k.g("m0", -4.2f, -0.8f, 1.8f).c(S).rel(-0.8f, -0.8f, -0.8f, 1.6f, 1.6f, 1.6f);
-		k.c(K).rel(-0.5f, -0.45f, -0.85f, 0.25f, 0.3f, 0.05f).rel(0.25f, -0.45f, -0.85f, 0.25f, 0.3f, 0.05f);
-		k.g("m1", 3.9f, -0.7f, 2.6f).c(0x5CFF8A).rel(-0.7f, -0.7f, -0.7f, 1.4f, 1.4f, 1.4f);
-		k.c(K).rel(-0.45f, -0.4f, -0.75f, 0.22f, 0.25f, 0.05f).rel(0.22f, -0.4f, -0.75f, 0.22f, 0.25f, 0.05f);
-	}
-
-	private static boolean slimeLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
-		char g = p.tag.charAt(0);
-		// Eigener Hüpf-Zyklus: zusammendrücken, springen, landen
-		float per = 1.1f - walk * 0.45f;
-		float ph = (m.t % per) / per;
-		float jump = ph < 0.55f ? (float) Math.sin(ph / 0.55f * PI) : 0f;
-		float squash = ph >= 0.55f ? (float) Math.sin((ph - 0.55f) / 0.45f * PI) : 0f;
-		if (g == 's' || g == 'b') {
-			p.py = p.baseY - jump * (0.9f + walk * 2.6f) + squash * 0.7f + (m.sneak ? 1.0f : 0f);
-			p.rx = -jump * 0.12f * walk;
-			return true;
-		}
-		if (g == 'm') {
+		if (g == 'a') {
 			int i = Rig.digit(p.tag, 1);
-			float ph2 = ((m.t + 0.3f + i * 0.4f) % per) / per;
-			float j2 = ph2 < 0.55f ? (float) Math.sin(ph2 / 0.55f * PI) : 0f;
-			p.py = p.baseY - j2 * (0.6f + walk * 1.6f);
-			p.ry = (float) Math.sin(m.t * 1.5f + i) * 0.3f;
-			return true;
-		}
-		return false;
-	}
-
-	// ================================================================== Esports Pro: Cyber-Wolf
-
-	private static void cyberwolf(Kit k) {
-		int D = 0x1C2030, D2 = 0x2A3046, M = 0x3E4660, C = 0x2AD8FF, CL = 0xB6F4FF, W = 0xE6EAF2;
-		// Beine mit leuchtenden Gelenken
-		float[][] legs = {{-1.2f, -2.8f}, {1.2f, -2.8f}, {-1.2f, 2.6f}, {1.2f, 2.6f}};
-		for (int i = 0; i < 4; i++) {
-			float x = legs[i][0], z = legs[i][1];
-			k.g("l" + i, x, -4.0f, z).c(D2).box(x - 0.6f, -4.0f, z - 0.6f, 1.2f, 4.0f, 1.2f);
-			k.glow(C).box(x - 0.65f, -2.2f, z - 0.65f, 1.3f, 0.25f, 1.3f);
-			k.c(M).box(x - 0.7f, -0.6f, z - 0.85f, 1.4f, 0.6f, 1.6f);
-		}
-		// Schlanker Körper mit Panzerplatten und Leitungen
-		k.g("b", 0, 0, 0).c(D).blob(0, -5.2f, 0, 1.9f, 1.5f, 4.0f, 5);
-		k.c(D2).box(-1.5f, -6.85f, -2.6f, 3.0f, 0.4f, 5.2f);
-		k.c(M).box(-1.2f, -7.0f, -1.8f, 2.4f, 0.2f, 1.2f).box(-1.2f, -7.0f, 0.4f, 2.4f, 0.2f, 1.2f);
-		k.glow(C).box(-0.15f, -7.05f, -2.6f, 0.3f, 0.1f, 5.2f);
-		k.glow(C).pair(1.85f, -5.6f, -2.5f, 0.12f, 0.2f, 5.0f);
-		// Halskrause (Fell-Stacheln, metallisch)
-		k.c(D2).box(-2.2f, -7.6f, -3.6f, 4.4f, 2.6f, 1.5f);
-		k.c(M).box(-1.8f, -8.1f, -3.4f, 3.6f, 0.6f, 1.0f);
-		// Schwanz (3 Glieder, buschig, leuchtende Spitze)
-		for (int j = 0; j < 3; j++) {
-			float w = 1.3f - j * 0.15f;
-			k.g("t0" + j, 0, -6.2f, 3.8f).c(j == 2 ? C : D2).b.glow(j == 2);
-			k.rel(-w / 2f, -w / 2f, 0, w, w, 1.9f);
-			if (j < 2) k.glow(C).rel(-0.1f, -w / 2f - 0.05f, 0.3f, 0.2f, 0.1f, 1.3f);
-		}
-		// Kopf: lange Schnauze, Visier-Augen, spitze Ohren
-		k.g("h", 0, -7.2f, -3.6f).c(D).blob(0, -8.6f, -4.6f, 1.9f, 1.6f, 1.8f, 4);
-		k.c(D2).box(-1.1f, -8.3f, -8.0f, 2.2f, 1.4f, 2.4f);
-		k.c(D).box(-0.9f, -7.0f, -7.7f, 1.8f, 0.6f, 2.0f);
-		k.c(0x0A0A10).box(-0.45f, -8.4f, -8.15f, 0.9f, 0.55f, 0.25f);
-		k.c(M).box(-1.15f, -8.5f, -6.4f, 2.3f, 0.25f, 1.2f);
-		k.glow(C).box(-1.85f, -9.3f, -6.2f, 3.7f, 0.5f, 0.2f);
-		k.glow(CL).pair(0.8f, -9.25f, -6.3f, 0.7f, 0.4f, 0.1f);
-		k.c(W).box(-0.7f, -6.85f, -7.85f, 0.25f, 0.35f, 0.15f).box(0.45f, -6.85f, -7.85f, 0.25f, 0.35f, 0.15f);
-		k.c(D2).pair(0.7f, -11.4f, -4.4f, 1.1f, 1.4f, 0.8f).pair(0.85f, -12.2f, -4.4f, 0.7f, 0.9f, 0.7f);
-		k.glow(C).pair(0.95f, -11.6f, -4.85f, 0.45f, 1.2f, 0.1f);
-	}
-
-	private static final float[] WOLF_TAIL = {0.55f, 0.35f, 0.15f};
-
-	private static boolean cyberwolfLocal(Cosmetic.Piece p, Motion m, float walk, float bob) {
-		if (p.tag.charAt(0) == 't') {
-			tailChain(p, m, Rig.digit(p.tag, 2), 1.85f, WOLF_TAIL, 0f, 0.4f, 0.22f, 1.0f);
+			p.py += (float) Math.sin(m.t * 2.6f + i * PI) * 0.7f;
+			p.rz = (i == 0 ? 1f : -1f) * (0.1f + (float) Math.sin(m.t * 2.6f + i * PI) * 0.15f);
 			return true;
 		}
 		return false;
 	}
 
 	static void register() {
-		pet("pet_klm", "KLM-Katze", "KLM", 0, false, GX, GY, GZ, Pets::klmCat, Pets::klmLocal);
-		pet("pet_drone", "Mini-Drohne", "Neon Gamer", 1300, true, GX, FY - 2f, GZ, Pets::drone, Pets::droneLocal);
-		pet("pet_bulldog", "Street-Bulldogge", "Street King", 1100, false, GX, GY, GZ, Pets::bulldog, Pets::bulldogLocal);
-		pet("pet_slime", "Pixel-Slime", "Pixel Arcade", 900, false, GX, GY, GZ, Pets::slime, Pets::slimeLocal);
-		pet("pet_cyberwolf", "Cyber-Wolf", "Esports Pro", 1500, false, GX, GY, GZ + 1f, Pets::cyberwolf, Pets::cyberwolfLocal);
+		pet("pet_reindeer", "Rentier-Doktor", "One Piece", 1000, false, GX, GY, GZ, Pets::reindeer, Pets::reindeerLocal);
+		pet("pet_snail", "Teleschnecke", "One Piece", 800, false, GX, GY, GZ, Pets::snail, Pets::snailLocal);
+		pet("pet_devilfruit", "Teufelsfrucht", "One Piece", 900, true, GX - 1f, FY - 2f, GZ, Pets::devilFruit, Pets::fruitLocal);
+		pet("pet_football", "Fußball-Kumpel", "Blue Lock", 800, false, GX, GY, GZ, Pets::football, Pets::footballLocal);
+		pet("pet_monster", "Schatten-Monster", "Blue Lock", 1200, true, GX, FY - 3f, GZ + 1f, Pets::shadowMonster, Pets::monsterLocal);
 	}
 
 	private Pets() {

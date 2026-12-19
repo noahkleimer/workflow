@@ -127,95 +127,6 @@ def P(pts):
     return [(x * S, y * S) for x, y in pts]
 
 
-# ================================================================ Pixel-Schrift (KLM)
-FONT = {
-    'K': ["X..X", "X.X.", "XX..", "XX..", "X.X.", "X..X"],
-    'L': ["X...", "X...", "X...", "X...", "X...", "XXXX"],
-    'M': ["X...X", "XX.XX", "X.X.X", "X...X", "X...X", "X...X"],
-}
-
-
-def pixel_text(d, text, x, y, cell, col):
-    for ch in text:
-        g = FONT[ch]
-        for r, row in enumerate(g):
-            for c, v in enumerate(row):
-                if v == 'X':
-                    d.rectangle([(x + c * cell) * S, (y + r * cell) * S,
-                                 (x + (c + 1) * cell) * S - 1, (y + (r + 1) * cell) * S - 1], fill=col)
-        x += (len(g[0]) + 1) * cell
-
-
-# ================================================================ KLM
-def cape_klm(f):
-    ph = f / 6.0
-    a = base(C('1B1B21'), C('0B0B0E'))
-    fabric(a, 11, k=5, weave=2.5)
-    # Diagonale Satin-Streifen
-    y, x = np.mgrid[0:H, 0:W]
-    a += (((x + y) // 6) % 2 == 0)[:, :, None] * 5.0
-    # Rote Scanlines unten, nach oben auslaufend
-    for yy in range(70, H, 3):
-        k = (yy - 70) / (H - 70)
-        a[yy, :] = a[yy, :] * (1 - 0.5 * k) + np.array(C('B0101F'), np.float32) * 0.5 * k
-    # Pixel-Brille als Emblem
-    im, d = canvas()
-    glasses = ["XXXXXXXXXXXXXXXX", ".XXXXXX..XXXXXX.", "..XXXX....XXXX.."]
-    for r, row in enumerate(glasses):
-        for c, v in enumerate(row):
-            if v == 'X':
-                d.rectangle([(16 + c * 3) * S, (14 + r * 3) * S, (19 + c * 3) * S - 1, (17 + r * 3) * S - 1],
-                            fill=(12, 12, 14, 255))
-    d.rectangle([(22) * S, (17) * S, (25) * S - 1, (20) * S - 1], fill=(255, 255, 255, 255))
-    d.rectangle([(46) * S, (17) * S, (49) * S - 1, (20) * S - 1], fill=(255, 255, 255, 255))
-    d.rectangle([(28) * S, (20) * S, (31) * S - 1, (23) * S - 1], fill=(255, 42, 58, 255))
-    d.rectangle([(52) * S, (20) * S, (55) * S - 1, (23) * S - 1], fill=(255, 42, 58, 255))
-    # Rote Plakette hinter der Brille
-    pl, pd = canvas()
-    pd.rounded_rectangle([12 * S, 9 * S, 68 * S, 27 * S], radius=3 * S, fill=(232, 24, 46, 255))
-    pd.rounded_rectangle([12 * S, 9 * S, 68 * S, 27 * S], radius=3 * S, outline=(255, 120, 130, 255), width=S)
-    glow(a, pl, radius=3, strength=0.35)
-    paste(a, pl)
-    paste(a, im)
-    # KLM: Schatten, Glühen, Buchstaben, Glitch
-    txt, td = canvas()
-    pixel_text(td, 'KLM', 10, 40, 4.0, (232, 24, 46, 255))
-    sh, sd = canvas()
-    pixel_text(sd, 'KLM', 11.5, 41.5, 4.0, (90, 8, 18, 255))
-    paste(a, sh)
-    glow(a, txt, radius=3.5, strength=0.55 + 0.15 * math.sin(ph * 6.283))
-    paste(a, txt)
-    hi, hd = canvas()
-    pixel_text(hd, 'KLM', 10, 40, 4.0, (255, 120, 130, 255))
-    hi_arr = np.zeros((H, W, 3), np.float32)
-    small = np.asarray(hi.resize((W, H), Image.LANCZOS)).astype(np.float32)
-    # obere Kante der Buchstaben heller
-    m = small[:, :, 3] > 128
-    top = m & ~np.roll(m, 1, axis=0)
-    a[top] = a[top] * 0.4 + np.array(C('FF8A96'), np.float32) * 0.6
-    # Glitch: pro Frame andere Zeilen verschoben, mit Farbversatz
-    rng = random.Random(100 + f)
-    for _ in range(2):
-        yy = rng.randrange(38, 66)
-        hgt = rng.randrange(1, 3)
-        sh_x = rng.choice([-2, 2, 3])
-        a[yy:yy + hgt] = np.roll(a[yy:yy + hgt], sh_x, axis=1)
-        a[yy:yy + hgt, :, 2] += 40
-    # Pixel-Tropfen unten
-    rng = random.Random(7)
-    for i in range(14):
-        xx = 5 + i * 5 + rng.randrange(0, 2)
-        ln = rng.randrange(6, 22)
-        y0 = H - 4 - ln
-        a[y0:H - 4, xx:xx + 2] = a[y0:H - 4, xx:xx + 2] * 0.3 + np.array(C('E8182E'), np.float32) * 0.7
-    folds(a, ph, k=0.10)
-    sheen(a, ph, k=0.10)
-    trim(a, C('E8182E'), C('7A0A16'), width=3, stitch=C('1A1A1E'))
-    lining = quilt(C('A0101E'), C('2A0408'), 12)
-    trim(lining, C('1A1A1E'), C('0A0A0C'), width=2)
-    return frame(a, lining)
-
-
 # ================================================================ 3x5-Pixelschrift
 FONT5 = {
     'A': ["XXX", "X.X", "XXX", "X.X", "X.X"], 'E': ["XXX", "X..", "XX.", "X..", "XXX"],
@@ -256,263 +167,282 @@ def sprite(d, rows, x, y, cell, cols):
                              (x + (c + 1) * cell) * S - 1, (y + (r + 1) * cell) * S - 1], fill=cols[v])
 
 
-# ================================================================ Neon Gamer: Schaltkreis
-def cape_circuit(f):
+# ================================================================ One Piece: Piratenflagge
+def cape_pirate(f):
     ph = f / 6.0
-    a = base(C('0E1426'), C('060912'))
-    fabric(a, 21, k=4, weave=1.5)
-    # feines Raster
-    y, x = np.mgrid[0:H, 0:W]
-    a += (((x % 8) == 0) | ((y % 8) == 0))[:, :, None] * 6.0
-    rng = random.Random(42)
-    lines, ld = canvas()
-    pulses, pd = canvas()
-    nodes = []
-    cols = [(42, 245, 255, 255), (255, 43, 214, 255)]
-    # Leiterbahnen: von oben nach unten mit 45°-Knicken
-    for i in range(9):
-        xx = 8 + i * 8 + rng.randrange(-2, 3)
-        yy = 6
-        col = cols[i % 3 == 1]
-        pts = [(xx, yy)]
-        while yy < H - 10:
-            step = rng.randrange(8, 20)
-            yy = min(H - 10, yy + step)
-            pts.append((xx, yy))
-            if yy < H - 14 and rng.random() < 0.6:
-                dx = rng.choice([-6, 6])
-                if 6 < xx + dx < W - 6:
-                    xx += dx
-                    yy += 6
-                    pts.append((xx, yy))
-        ld.line(P(pts), fill=(col[0], col[1], col[2], 150), width=S)
-        nodes.append((pts[-1], col))
-        nodes.append((pts[len(pts) // 2], col))
-        # Lauflicht entlang der Bahn
-        seg_len = [math.dist(pts[k], pts[k + 1]) for k in range(len(pts) - 1)]
-        total = sum(seg_len)
-        pos = ((ph + i * 0.37) % 1.0) * total
-        for k, L in enumerate(seg_len):
-            if pos <= L:
-                t = pos / max(L, 1e-3)
-                px = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t
-                py = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t
-                pd.ellipse([(px - 1.3) * S, (py - 1.3) * S, (px + 1.3) * S, (py + 1.3) * S], fill=(255, 255, 255, 255))
-                break
-            pos -= L
-    for (nx, ny), col in nodes:
-        ld.rectangle([(nx - 1.5) * S, (ny - 1.5) * S, (nx + 1.5) * S, (ny + 1.5) * S], fill=col)
-        ld.rectangle([(nx - 0.5) * S, (ny - 0.5) * S, (nx + 0.5) * S, (ny + 0.5) * S], fill=(10, 14, 28, 255))
-    glow(a, lines, radius=2.0, strength=0.55)
-    paste(a, lines)
-    glow(a, pulses, radius=2.5, strength=1.0)
-    paste(a, pulses)
-    # Chip in der Mitte
-    chip, cd = canvas()
-    cd.rectangle([26 * S, 30 * S, 54 * S, 58 * S], fill=(18, 22, 40, 255), outline=(42, 245, 255, 255), width=S)
-    for k in range(6):
-        for side in (0, 1):
-            xx = 29 + k * 4
-            cd.rectangle([xx * S, (27 if side == 0 else 58) * S, (xx + 2) * S - 1, (30 if side == 0 else 61) * S - 1],
-                         fill=(160, 170, 190, 255))
-            cd.rectangle([(23 if side == 0 else 54) * S, xx * S, (26 if side == 0 else 57) * S - 1, (xx + 2) * S - 1],
-                         fill=(160, 170, 190, 255))
-    a_s = 0.6 + 0.4 * math.sin(ph * 6.283)
-    cd.rectangle([33 * S, 37 * S, 47 * S, 51 * S], fill=(int(255 * a_s), 43, 214, 255))
-    text5(cd, 'GG', 34.5, 41.5, 1.5, (255, 255, 255, 255))
-    glow(a, chip, radius=3, strength=0.35)
-    paste(a, chip)
-    folds(a, ph, k=0.08)
-    sheen(a, ph, k=0.06)
-    trim(a, C('2AF5FF'), C('0B5560'), width=3, stitch=C('FF2BD6'))
-    lining = quilt(C('1A1030'), C('FF2BD6'), 22, cell=10)
-    trim(lining, C('0E1426'), C('060912'), width=2)
-    return frame(a, lining)
-
-
-# ================================================================ Street King: Graffiti
-def cape_graffiti(f):
-    ph = f / 6.0
-    a = base(C('3A3A3E'), C('26262A'))
-    fabric(a, 31, k=9, weave=2.0)
-    # Betonflecken
+    a = base(C('1E1C20'), C('121014'))
+    fabric(a, 21, k=8, weave=3)
+    # verwitterte Flecken
     rng = np.random.default_rng(5)
-    blot = Image.fromarray((rng.random((H // 4, W // 4)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)
-    a += ((np.asarray(blot).astype(np.float32) - 128) * 0.12)[:, :, None]
-    rnd = random.Random(9)
-    sp, sd = canvas()
-    # Sprühnebel-Flecken
-    for col in [(255, 43, 214), (42, 200, 255), (255, 210, 60), (90, 255, 120)]:
-        for _ in range(2):
-            cx, cy, r = rnd.randrange(8, 72), rnd.randrange(50, 120), rnd.randrange(6, 12)
-            sd.ellipse([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], fill=col + (90,))
-    paste(a, sp, blur=2.5)
-    # Großes Bubble-Tag "LV" mit Outline, Schatten und Tropfen
-    tag, td = canvas()
-    out, od = canvas()
-
-    word, cell = 'DRIP', 4.5
-    x0 = (W - text5_width(word, cell)) / 2
-    for dx in range(-2, 3):
-        for dy in range(-2, 3):
-            text5(od, word, x0 + dx * 0.6 + 1.2, 40 + dy * 0.6 + 1.2, cell, (0, 0, 0, 255))
-    for dx in range(-2, 3):
-        for dy in range(-2, 3):
-            if abs(dx) + abs(dy) <= 3:
-                text5(od, word, x0 + dx * 0.6, 40 + dy * 0.6, cell, (255, 255, 255, 255))
-    text5(td, word, x0, 40, cell, (255, 43, 214, 255))
-    paste(a, out)
-    paste(a, tag)
-    # Farbverlauf im Tag (oben pink, unten orange) + Glanzpunkte
-    m = np.asarray(tag.resize((W, H), Image.LANCZOS))[:, :, 3] > 128
-    yy, xx = np.mgrid[0:H, 0:W]
-    grad = ((yy - 40) / 22.5).clip(0, 1)[:, :, None]
-    colmix = np.array(C('FF2BD6'), np.float32) * (1 - grad) + np.array(C('FF9A1F'), np.float32) * grad
-    a[m] = colmix[m]
-    hl, hd = canvas()
-    for (hx, hy) in [(7.5, 41), (25.5, 41), (43.5, 41), (52.5, 41)]:
-        hd.rectangle([hx * S, hy * S, (hx + 2) * S, (hy + 1) * S], fill=(255, 255, 255, 230))
-    paste(a, hl)
-    # Tropfen (wachsen über die Frames ein wenig)
-    dr, dd = canvas()
-    for k, (x0, y0, ln) in enumerate([(9, 62, 10), (24, 62, 6), (44, 62, 14), (63, 62, 8), (35, 62, 4)]):
-        L = ln + 2 * math.sin(ph * 6.283 + k)
-        dd.rectangle([x0 * S, y0 * S, (x0 + 1.6) * S, (y0 + L) * S], fill=(255, 140, 40, 255))
-        dd.ellipse([(x0 - 0.5) * S, (y0 + L - 1) * S, (x0 + 2.1) * S, (y0 + L + 1.6) * S], fill=(255, 140, 40, 255))
-    paste(a, dr)
-    # Krone über dem Tag, Sterne, kleine Tags
-    cr, cd = canvas()
-    cd.polygon(P([(28, 34), (30, 24), (35, 30), (40, 20), (45, 30), (50, 24), (52, 34)]), fill=(255, 210, 60, 255),
-               outline=(0, 0, 0, 255))
-    cd.line(P([(28, 34), (52, 34)]), fill=(0, 0, 0, 255), width=S)
-    for (sx, sy, r) in [(12, 18, 4), (66, 22, 3), (70, 96, 3.5), (10, 100, 2.5)]:
-        pts = []
-        for q in range(10):
-            ang = -math.pi / 2 + q * math.pi / 5
-            rr = r if q % 2 == 0 else r * 0.45
-            pts.append((sx + math.cos(ang) * rr, sy + math.sin(ang) * rr))
-        cd.polygon(P(pts), fill=(255, 255, 255, 255))
-    text5(cd, 'STREET', 16, 96, 2, (42, 200, 255, 255))
-    text5(cd, 'KING', 24, 108, 2, (90, 255, 120, 255))
-    paste(a, cr)
-    folds(a, ph, k=0.11)
-    trim(a, C('F2C14E'), C('8A6208'), width=3, stitch=C('1A1A1E'))
-    lining = quilt(C('C99A2E'), C('6A4A08'), 32, cell=14)
-    trim(lining, C('1A1A1F'), C('0A0A0C'), width=2)
+    blot = Image.fromarray((rng.random((16, 10)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)
+    a += ((np.asarray(blot).astype(np.float32) / 255 - 0.5) * 16)[:, :, None]
+    im, d = canvas()
+    cx, cy = 40, 56
+    # gekreuzte Knochen
+    for sgn in (-1, 1):
+        x0, y0, x1, y1 = cx - 26 * sgn, cy - 14, cx + 26 * sgn, cy + 30
+        d.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=(238, 232, 216, 255), width=7 * S)
+        for (bx, by) in ((x0, y0), (x1, y1)):
+            for dx, dy in ((-3, -2), (2, 3)):
+                d.ellipse([(bx + dx - 4) * S, (by + dy - 4) * S, (bx + dx + 4) * S, (by + dy + 4) * S],
+                          fill=(238, 232, 216, 255))
+    # Schädel
+    d.ellipse([(cx - 17) * S, (cy - 20) * S, (cx + 17) * S, (cy + 12) * S], fill=(246, 242, 230, 255))
+    d.rounded_rectangle([(cx - 11) * S, (cy + 4) * S, (cx + 11) * S, (cy + 20) * S], radius=4 * S,
+                        fill=(246, 242, 230, 255))
+    d.ellipse([(cx - 12) * S, (cy - 6) * S, (cx - 2) * S, (cy + 5) * S], fill=(20, 18, 22, 255))
+    d.ellipse([(cx + 2) * S, (cy - 6) * S, (cx + 12) * S, (cy + 5) * S], fill=(20, 18, 22, 255))
+    d.polygon(P([(cx, cy + 6), (cx - 3, cy + 11), (cx + 3, cy + 11)]), fill=(20, 18, 22, 255))
+    for i in range(5):
+        xx = cx - 9 + i * 4.2
+        d.line([(xx * S, (cy + 14) * S), (xx * S, (cy + 20) * S)], fill=(60, 56, 60, 255), width=S)
+    # Strohhut mit rotem Band
+    d.ellipse([(cx - 30) * S, (cy - 24) * S, (cx + 30) * S, (cy - 12) * S], fill=(222, 182, 92, 255),
+              outline=(160, 118, 44, 255), width=S)
+    d.chord([(cx - 18) * S, (cy - 44) * S, (cx + 18) * S, (cy - 8) * S], 180, 360, fill=(233, 196, 106, 255),
+            outline=(160, 118, 44, 255), width=S)
+    d.rectangle([(cx - 18) * S, (cy - 26) * S, (cx + 18) * S, (cy - 20) * S], fill=(214, 40, 40, 255))
+    for i in range(7):  # Flechtlinien
+        yy = cy - 42 + i * 3
+        d.line([((cx - 14) * S, yy * S), ((cx + 14) * S, yy * S)], fill=(200, 160, 74, 255), width=S // 2)
+    paste(a, im)
+    # Ausgefranste untere Kante (dunkler, gezackt)
+    rng = random.Random(3)
+    for xx in range(W):
+        ln = 4 + int(4 * abs(math.sin(xx * 0.9))) + rng.randrange(0, 3)
+        a[H - ln:, xx] *= 0.55
+    folds(a, ph, k=0.14)
+    sheen(a, ph, k=0.07, width=22)
+    trim(a, C('E9C46A'), C('8A6A20'), width=3, stitch=C('F7E2A0'), bottom=False)
+    lining = quilt(C('6E1418'), C('2C0608'), 22, cell=14)
+    trim(lining, C('C99A3E'), C('6A4E18'), width=2)
     return frame(a, lining)
 
 
-# ================================================================ Pixel Arcade
-def cape_arcade(f):
+# ================================================================ One Piece: Drei Schwerter
+def katana(d, cx, cy, ang, length, wrap):
+    """Katana als gedrehtes Polygon: Griff mit Wicklung, Stichblatt, leicht gebogene Klinge."""
+    ca, sa = math.cos(ang), math.sin(ang)
+
+    def T(pts):
+        return [((cx + x * ca - y * sa) * S, (cy + x * sa + y * ca) * S) for x, y in pts]
+
+    L = length
+    top = -L * 0.5
+    d.polygon(T([(-2.4, top), (2.4, top), (2.4, top + 18), (-2.4, top + 18)]), fill=wrap)
+    for k in range(6):
+        yy = top + 2 + k * 2.7
+        d.polygon(T([(-2.5, yy), (2.5, yy + 1.4), (2.5, yy + 2.0), (-2.5, yy + 0.6)]), fill=(20, 20, 24, 255))
+    d.polygon(T([(-2.6, top - 1.5), (2.6, top - 1.5), (2.6, top), (-2.6, top)]), fill=(214, 170, 60, 255))
+    d.polygon(T([(-6, top + 18), (6, top + 18), (6, top + 21), (-6, top + 21)]), fill=(214, 170, 60, 255))
+    blade = []
+    n = 10
+    for k in range(n + 1):
+        t = k / n
+        bend = 2.5 * t * t
+        blade.append((2.0 + bend - t * 0.8, top + 21 + t * (L - 25)))
+    blade.append((0.5 + 2.5, L * 0.5))
+    for k in range(n, -1, -1):
+        t = k / n
+        bend = 2.5 * t * t
+        blade.append((-2.0 + bend + t * 0.6, top + 21 + t * (L - 25)))
+    d.polygon(T(blade), fill=(214, 222, 232, 255))
+    d.line(T([(0.6, top + 22), (2.6, L * 0.5 - 5)]), fill=(255, 255, 255, 255), width=S)
+
+
+def cape_swords(f):
     ph = f / 6.0
-    a = base(C('2A1260'), C('12062E'))
-    fabric(a, 41, k=3, weave=1.0)
-    y, x = np.mgrid[0:H, 0:W]
-    # Pixel-Raster und Scanlines
-    a += (((x % 4) == 0) | ((y % 4) == 0))[:, :, None] * -6.0
+    a = base(C('2F6B3A'), C('1A3E22'))
+    fabric(a, 61, k=6, weave=2.5)
+    # Haramaki-Streifen unten
+    for yy in range(96, 118):
+        if (yy // 4) % 2 == 0:
+            a[yy, :] = a[yy, :] * 0.6 + np.array(C('5DB86A'), np.float32) * 0.4
     im, d = canvas()
-    # Sterne (blinken)
-    rnd = random.Random(3)
-    for k in range(26):
-        sx, sy = rnd.randrange(5, 75), rnd.randrange(6, 124)
-        if (k + f) % 3 != 0:
-            d.rectangle([sx * S, sy * S, (sx + 1) * S - 1, (sy + 1) * S - 1], fill=(255, 255, 255, 200))
-    text5(d, '1UP', 6, 7, 1.5, (255, 60, 80, 255))
-    text5(d, '00500', 44, 7, 1.5, (255, 255, 255, 255))
-    # Pixel-Aliens (eigene Designs), wippen pro Frame
-    # Einäugige Blob-Monster mit Antenne (eigenes Design)
-    alien_a = [".....O.....", ".....X.....", "...XXXXX...", "..XXWWWXX..", ".XXWWPWWXX.", ".XXXWWWXXX.",
-               "XXXXXXXXXXX", "X.X.X.X.X.X"]
-    alien_b = [".....O.....", ".....X.....", "...XXXXX...", "..XXWWWXX..", ".XXWPWWWXX.", ".XXXWWWXXX.",
-               "XXXXXXXXXXX", ".X.X.X.X.X."]
-    spr = alien_a if f % 2 == 0 else alien_b
-    off = (f % 3) - 1
-    for row, (col, y0) in enumerate([((90, 255, 120, 255), 20), ((42, 200, 255, 255), 32)]):
-        for k in range(3):
-            sprite(d, spr, 10 + k * 22 + off, y0, 1.5, {'X': col, 'W': (255, 255, 255, 255), 'P': (20, 10, 40, 255), 'O': (255, 210, 60, 255)})
-    # Spieler-Schiff unten mit Schuss
-    ship = ["....X....", "...XXX...", "...XWX...", "..XXXXX..", ".XXXXXXX.", "XX.XXX.XX", "X..FFF..X", "....F...."]
-    sprite(d, ship, 33.25, 96, 1.5, {'X': (235, 235, 245, 255), 'W': (42, 200, 255, 255),
-                                      'F': (255, 140 + 40 * (f % 2), 40, 255)})
-    shot_y = 92 - (f * 9) % 46
-    d.rectangle([39 * S, shot_y * S, 40 * S - 1, (shot_y + 4) * S - 1], fill=(255, 255, 255, 255))
-    # Herzen (Leben)
-    heart = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
-    for k in range(3):
-        sprite(d, heart, 7 + k * 9, 112, 1.0, {'X': (255, 60, 80, 255)})
-    # PRESS START blinkt
-    if f % 2 == 0:
-        w = text5_width('PRESS START', 1.2)
-        text5(d, 'PRESS START', (W - w) / 2, 62, 1.2, (255, 255, 255, 255))
-    else:
-        w = text5_width('PRESS START', 1.2)
-        text5(d, 'PRESS START', (W - w) / 2, 62, 1.2, (255, 210, 60, 255))
-    # Arcade-Logo-Band
-    d.rectangle([4 * S, 72 * S, 76 * S, 86 * S], fill=(255, 43, 214, 255))
-    d.rectangle([4 * S, 73 * S, 76 * S, 74 * S], fill=(255, 160, 235, 255))
-    w = text5_width('ARCADE', 2)
-    text5(d, 'ARCADE', (W - w) / 2 + 0.8, 75.8, 2, (60, 0, 50, 255))
-    text5(d, 'ARCADE', (W - w) / 2, 75, 2, (255, 255, 255, 255))
-    glow(a, im, radius=2.0, strength=0.45)
-    paste(a, im)
-    # CRT-Scanlines über allem
-    a[::2] *= 0.9
-    folds(a, ph, k=0.07)
-    trim(a, C('FFD34D'), C('8A6208'), width=3, stitch=C('2A1260'))
-    lining = quilt(C('3A1A80'), C('FFD34D'), 42, cell=8)
-    trim(lining, C('12062E'), C('080214'), width=2)
+    # Wirbelnde Windstreifen (bewegen sich)
+    for k in range(4):
+        y0 = 16 + k * 20 + (ph * 20) % 20
+        d.arc([(-20) * S, (y0 - 10) * S, (100) * S, (y0 + 10) * S], 200, 340, fill=(200, 255, 210, 70), width=S)
+    paste(a, im, blur=0.6)
+    sw, sd = canvas()
+    katana(sd, 40, 52, -0.6, 64, (244, 240, 228, 255))
+    katana(sd, 40, 52, 0.6, 64, (26, 26, 30, 255))
+    katana(sd, 40, 52, 0.0, 66, (176, 24, 42, 255))
+    sh, shd = canvas()
+    shd.ellipse([18 * S, 30 * S, 62 * S, 74 * S], fill=(0, 0, 0, 110))
+    paste(a, sh, blur=3)
+    glow(a, sw, radius=2.5, strength=0.25)
+    paste(a, sw)
+    # Glanz über die Klingen
+    folds(a, ph, k=0.10)
+    sheen(a, ph, k=0.10)
+    trim(a, C('1A1A1E'), C('0A0A0C'), width=3, stitch=C('5DB86A'))
+    lining = quilt(C('1E1E24'), C('3E8E4A'), 62, cell=12)
+    trim(lining, C('2F6B3A'), C('1A3E22'), width=2)
     return frame(a, lining)
 
 
-# ================================================================ Esports Pro: Trikot
-def cape_jersey(f):
+# ================================================================ One Piece: Feuerfaust
+def cape_fire(f):
     ph = f / 6.0
-    a = base(C('1E5BFF'), C('0F2E99'))
-    # Mesh-Struktur (Lochmuster)
-    y, x = np.mgrid[0:H, 0:W]
-    mesh = (((x % 3) == 1) & ((y % 3) == 1)).astype(np.float32)
-    a -= mesh[:, :, None] * 18
-    fabric(a, 51, k=3, weave=1.0)
+    a = base(C('1A0A06'), C('3A1204'))
+    fabric(a, 71, k=5, weave=2.0)
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    # Animierte Flammen von unten: Rauschfeld nach oben verschoben
+    rng = np.random.default_rng(7)
+    noise = rng.random((14, 9)).astype(np.float32)
+    big = np.asarray(Image.fromarray((noise * 255).astype(np.uint8)).resize((W, H * 2), Image.BICUBIC)).astype(np.float32) / 255
+    off = int(ph * H) % H
+    n = big[off:off + H]
+    height = (y / H) + (n - 0.5) * 0.7 + 0.1 * np.sin(x / 5 + ph * 6.283)
+    t = np.clip((height - 0.35) / 0.55, 0, 1)
+    col = np.zeros((H, W, 3), np.float32)
+    stops = [(0.0, C('3A1204')), (0.25, C('B8300A')), (0.5, C('F06414')), (0.75, C('FFB030')), (1.0, C('FFF2B0'))]
+    for c in range(3):
+        col[:, :, c] = np.interp(t, [s_[0] for s_ in stops], [s_[1][c] for s_ in stops])
+    m = (t > 0.02)[:, :, None]
+    a[:] = np.where(m, a * 0.2 + col * 0.8 + (t[:, :, None] > 0.7) * 30, a)
+    # Funken
     im, d = canvas()
-    # Diagonale Seitenstreifen
-    for k in range(3):
-        o = k * 5
-        d.polygon(P([(0, 88 + o), (0, 91 + o), (W, 46 + o), (W, 43 + o)]), fill=(255, 255, 255, 60))
-    # Schulterpasse
-    d.rectangle([0, 4 * S, W * S, 14 * S], fill=(12, 20, 60, 255))
-    d.rectangle([0, 14 * S, W * S, 16 * S], fill=(42, 216, 255, 255))
-    # Name und Nummer (von hinten lesbar)
-    name = 'LEVORA'
-    w = text5_width(name, 2)
-    text5(d, name, (W - w) / 2 + 0.6, 22.6, 2, (8, 20, 70, 255))
-    text5(d, name, (W - w) / 2, 22, 2, (255, 255, 255, 255))
-    num = '01'
-    w = text5_width(num, 7)
-    text5(d, num, (W - w) / 2 + 1.5, 39.5, 7, (8, 20, 70, 255))
-    text5(d, num, (W - w) / 2 - 0.8, 37.2, 7, (42, 216, 255, 255))
-    text5(d, num, (W - w) / 2, 38, 7, (255, 255, 255, 255))
-    # Kleines Team-Wappen und Sponsor-Leiste
-    d.polygon(P([(36, 82), (44, 82), (44, 88), (40, 92), (36, 88)]), fill=(255, 210, 60, 255), outline=(8, 20, 70, 255))
-    text5(d, 'GG', 37, 84, 1, (8, 20, 70, 255))
-    d.rectangle([8 * S, 100 * S, 72 * S, 110 * S], fill=(8, 20, 70, 255))
-    w = text5_width('PRO TEAM', 1.5)
-    text5(d, 'PRO TEAM', (W - w) / 2, 101.5, 1.5, (42, 216, 255, 255))
+    rnd = random.Random(11)
+    for k in range(18):
+        sx = rnd.randrange(6, 74)
+        sy = (rnd.randrange(0, H) - f * 7) % H
+        d.rectangle([sx * S, sy * S, (sx + 1) * S - 1, (sy + 1) * S - 1], fill=(255, 220, 120, 255))
+    glow(a, im, radius=1.5, strength=0.8)
     paste(a, im)
-    folds(a, ph, k=0.09, period=15.0)
-    sheen(a, ph, k=0.12)
-    trim(a, C('FFFFFF'), C('8FA8D8'), width=3, stitch=C('2AD8FF'))
+    # Feuer-Faust-Emblem oben: Kreis mit Flammenkranz
+    em, ed = canvas()
+    cx, cy = 40, 30
+    for k in range(12):
+        ang = k * math.pi / 6 + ph * 0.5
+        r1, r2 = 13, 18 + 2 * math.sin(k * 1.7 + ph * 6.283)
+        ed.polygon(P([(cx + math.cos(ang - 0.22) * r1, cy + math.sin(ang - 0.22) * r1),
+                      (cx + math.cos(ang) * r2, cy + math.sin(ang) * r2),
+                      (cx + math.cos(ang + 0.22) * r1, cy + math.sin(ang + 0.22) * r1)]), fill=(255, 140, 30, 255))
+    ed.ellipse([(cx - 13) * S, (cy - 13) * S, (cx + 13) * S, (cy + 13) * S], fill=(255, 200, 70, 255))
+    ed.ellipse([(cx - 10) * S, (cy - 10) * S, (cx + 10) * S, (cy + 10) * S], fill=(40, 14, 6, 255))
+    # Faust (vereinfacht): vier Fingerknöchel + Daumen
+    for k in range(4):
+        ed.rounded_rectangle([(cx - 7 + k * 3.6) * S, (cy - 6) * S, (cx - 4 + k * 3.6) * S, (cy - 1) * S], radius=S,
+                             fill=(255, 176, 48, 255))
+    ed.rounded_rectangle([(cx - 7) * S, (cy - 2) * S, (cx + 7) * S, (cy + 6) * S], radius=2 * S, fill=(255, 176, 48, 255))
+    ed.rounded_rectangle([(cx - 8) * S, (cy + 1) * S, (cx - 3) * S, (cy + 4) * S], radius=S, fill=(240, 140, 30, 255))
+    glow(a, em, radius=3, strength=0.5)
+    paste(a, em)
+    folds(a, ph, k=0.10)
+    trim(a, C('F08A24'), C('8A420A'), width=3, stitch=C('FFD070'))
+    lining = quilt(C('8A1E0A'), C('F08A24'), 72, cell=12)
+    trim(lining, C('1A0A06'), C('0A0402'), width=2)
+    return frame(a, lining)
+
+
+# ================================================================ Blue Lock: Ego-Trikot
+def cape_egoist(f):
+    ph = f / 6.0
+    a = base(C('121A3A'), C('080C1E'))
+    # Trainingsanzug: Kompressions-Struktur (feine Diagonalen)
+    y, x = np.mgrid[0:H, 0:W]
+    a += (((x - y) % 5) == 0)[:, :, None] * 8.0
+    fabric(a, 81, k=3, weave=1.0)
+    im, d = canvas()
+    # Blaue Seitenpaneele mit Kante
+    d.polygon(P([(0, 20), (14, 30), (10, H), (0, H)]), fill=(30, 79, 216, 255))
+    d.polygon(P([(W, 20), (W - 14, 30), (W - 10, H), (W, H)]), fill=(30, 79, 216, 255))
+    d.line(P([(14, 30), (10, H)]), fill=(92, 168, 255, 255), width=S)
+    d.line(P([(W - 14, 30), (W - 10, H)]), fill=(92, 168, 255, 255), width=S)
+    # Schultern
+    d.rectangle([0, 4 * S, W * S, 12 * S], fill=(30, 79, 216, 255))
+    d.rectangle([0, 12 * S, W * S, 13 * S], fill=(92, 168, 255, 255))
+    # EGO-Schriftzug und große Nummer 11
+    w = text5_width('EGO', 2.5)
+    text5(d, 'EGO', (W - w) / 2 + 0.8, 20.8, 2.5, (4, 8, 30, 255))
+    text5(d, 'EGO', (W - w) / 2, 20, 2.5, (255, 255, 255, 255))
+    w = text5_width('11', 7)
+    text5(d, '11', (W - w) / 2 + 1.4, 41.4, 7, (4, 8, 30, 255))
+    text5(d, '11', (W - w) / 2 - 0.7, 39.3, 7, (30, 79, 216, 255))
+    text5(d, '11', (W - w) / 2, 40, 7, (255, 255, 255, 255))
+    paste(a, im)
+    # Blaue Ego-Flammen von unten (animiert)
+    fl, fd = canvas()
+    for k in range(9):
+        x0 = 6 + k * 8.5
+        hgt = 18 + 8 * math.sin(k * 1.9 + ph * 6.283) + (k % 3) * 4
+        fd.polygon(P([(x0 - 5, H - 4), (x0 + 1 * math.sin(ph * 6.283 + k), H - 4 - hgt), (x0 + 5, H - 4)]),
+                   fill=(60, 140, 255, 200))
+        fd.polygon(P([(x0 - 2.5, H - 4), (x0, H - 4 - hgt * 0.55), (x0 + 2.5, H - 4)]), fill=(200, 235, 255, 230))
+    glow(a, fl, radius=3, strength=0.7)
+    paste(a, fl)
+    # Puzzleteil-Emblem
+    pz, pd = canvas()
+    pd.rectangle([35 * S, 84 * S, 45 * S, 94 * S], fill=(245, 197, 66, 255))
+    pd.ellipse([38 * S, 81 * S, 42 * S, 85 * S], fill=(245, 197, 66, 255))
+    pd.ellipse([44 * S, 87 * S, 48 * S, 91 * S], fill=(245, 197, 66, 255))
+    pd.ellipse([32.5 * S, 87 * S, 36.5 * S, 91 * S], fill=(18, 26, 58, 255))
+    paste(a, pz)
+    folds(a, ph, k=0.08, period=15.0)
+    sheen(a, ph, k=0.10)
+    trim(a, C('1E4FD8'), C('0C2266'), width=3, stitch=C('5CA8FF'))
     lining = base(C('0C1440'), C('070C28'))
-    y, x = np.mgrid[0:H, 0:W]
-    lining -= ((((x % 3) == 1) & ((y % 3) == 1)).astype(np.float32) * 10)[:, :, None]
-    fabric(lining, 52, k=3, weave=1.0)
-    trim(lining, C('2AD8FF'), C('0B5560'), width=2)
+    fabric(lining, 82, k=3, weave=1.0)
+    trim(lining, C('5CA8FF'), C('1E4FD8'), width=2)
+    return frame(a, lining)
+
+
+# ================================================================ Blue Lock: Monster
+def cape_monster(f):
+    ph = f / 6.0
+    a = base(C('17141E'), C('0A080E'))
+    fabric(a, 91, k=6, weave=2.0)
+    im, d = canvas()
+    cx = 40
+    # Schatten-Wolke als Kopf
+    for (ox, oy, r) in [(-18, 40, 16), (18, 40, 16), (0, 30, 20), (-8, 58, 18), (10, 58, 18)]:
+        d.ellipse([(cx + ox - r) * S, (oy - r) * S, (cx + ox + r) * S, (oy + r) * S], fill=(40, 32, 54, 255))
+    # Hörner
+    d.polygon(P([(cx - 22, 26), (cx - 30, 4), (cx - 14, 20)]), fill=(52, 44, 70, 255))
+    d.polygon(P([(cx + 22, 26), (cx + 30, 4), (cx + 14, 20)]), fill=(52, 44, 70, 255))
+    paste(a, im, blur=0.8)
+    face, fd = canvas()
+    blink = f == 3
+    for sx in (-1, 1):
+        ex = cx + sx * 12
+        if blink:
+            fd.rectangle([(ex - 7) * S, 39 * S, (ex + 7) * S, 41 * S], fill=(242, 194, 30, 255))
+        else:
+            fd.polygon(P([(ex - 8, 36 - sx * 2), (ex + 8, 36 + sx * 2), (ex + 6, 46), (ex - 6, 46)]), fill=(242, 194, 30, 255))
+            fd.rectangle([(ex - 1) * S, 37 * S, (ex + 1) * S, 46 * S], fill=(10, 10, 10, 255))
+    # Grinsen mit Zähnen
+    fd.chord([(cx - 22) * S, 44 * S, (cx + 22) * S, 74 * S], 0, 180, fill=(64, 10, 18, 255))
+    for k in range(9):
+        tx = cx - 19 + k * 4.75
+        fd.polygon(P([(tx - 2.2, 59), (tx + 2.2, 59), (tx, 64)]), fill=(244, 240, 228, 255))
+    for k in range(7):
+        tx = cx - 14 + k * 4.75
+        fd.polygon(P([(tx - 2, 73.5), (tx + 2, 73.5), (tx, 69.5)]), fill=(244, 240, 228, 255))
+    glow(a, face, radius=2.5, strength=0.35)
+    paste(a, face)
+    # Fetzen unten und gelbe Kratzspuren
+    sc, sdd = canvas()
+    for k in range(3):
+        x0 = 18 + k * 18
+        sdd.line(P([(x0, 86), (x0 + 10, 112)]), fill=(242, 194, 30, 255), width=2 * S)
+    paste(a, sc)
+    rng = random.Random(4)
+    for xx in range(W):
+        ln = 3 + int(6 * abs(math.sin(xx * 0.7 + ph * 2))) + rng.randrange(0, 3)
+        a[H - ln:, xx] *= 0.45
+    folds(a, ph, k=0.12)
+    trim(a, C('F2C21E'), C('8A6A08'), width=3, stitch=C('17141E'), bottom=False)
+    lining = quilt(C('2A2236'), C('F2C21E'), 92, cell=12)
+    trim(lining, C('17141E'), C('0A080E'), width=2)
     return frame(a, lining)
 
 
 GENERATORS = {
-    'cape_klm': cape_klm,
-    'cape_circuit': cape_circuit,
-    'cape_graffiti': cape_graffiti,
-    'cape_arcade': cape_arcade,
-    'cape_jersey': cape_jersey,
+    'cape_pirate': cape_pirate,
+    'cape_swords': cape_swords,
+    'cape_fire': cape_fire,
+    'cape_egoist': cape_egoist,
+    'cape_monster': cape_monster,
 }

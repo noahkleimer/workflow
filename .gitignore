@@ -4,3 +4,4 @@ run/
 .idea/
 *.iml
 __pycache__/
+tools/cosmetic-gen/preview/out/

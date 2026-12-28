@@ -46,7 +46,7 @@ public final class Cosmetics {
 	}
 
 	/** Neu in diesem Update (Badge im Store). */
-	private static final java.util.Set<String> NEW = java.util.Set.of("hat_water", "cape_water");
+	private static final java.util.Set<String> NEW = java.util.Set.of("hat_water", "cape_water", "chain_water", "wings_water");
 
 	public static boolean isNew(String id) {
 		return NEW.contains(id);
@@ -62,6 +62,7 @@ public final class Cosmetics {
 	static {
 		Capes.register();
 		Hats.register();
+		Gear.register();
 		Dances.register();
 	}
 

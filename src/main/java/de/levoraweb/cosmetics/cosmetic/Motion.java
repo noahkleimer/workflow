@@ -33,6 +33,9 @@ public final class Motion {
 	/** Flügel: Phase (rad, läuft durch), Amplitude, eingeklappt (Schleichen) 0..1, Gleiten 0..1. */
 	public float flapPhase, flapAmp, fold, glide;
 
+	/** Getragene Ausrüstung: Hüte und Capes machen Platz bzw. werden bei Elytren ausgeblendet. */
+	public boolean helmet, chest, elytra;
+
 	public Motion() {
 		for (int i = 0; i < CAPE_SEGS; i++) cape[i] = 0.08f + i * 0.012f;
 		flapAmp = 0.1f;
@@ -73,6 +76,9 @@ public final class Motion {
 		m.flapAmp = flapAmp;
 		m.fold = fold;
 		m.glide = glide;
+		m.helmet = helmet;
+		m.chest = chest;
+		m.elytra = elytra;
 		return m;
 	}
 }

@@ -46,8 +46,7 @@ public final class Dances {
 	private static void dance(String id, String name, String theme, int price, float length, boolean loop,
 							  float thumb, Pose pose) {
 		BY_ID.put(id, new Dance(id, length, loop, thumb, pose));
-		Cosmetics.add(new Cosmetic(id, name, Slot.EMOTE, Attach.BODY, b -> {
-		}), price, theme);
+		Cosmetics.add(new Cosmetic(id, name, Slot.EMOTE, null, null, null, 0xFFD84A), price, theme);
 	}
 
 	/** Pose für das Vorschaubild. */

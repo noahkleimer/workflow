@@ -41,8 +41,13 @@ public abstract class AvatarRendererMixin {
 		try {
 			net.minecraft.world.phys.Vec3 p = entity.getPosition(partialTick);
 			float limb = Math.min(1f, state.walkAnimationSpeed * 1.4f);
-			local.levora$setMotion(de.levoraweb.cosmetics.cosmetic.Physics.update(entity.getUUID(), p.x, p.y, p.z,
-					state.bodyRot, entity.onGround(), state.isCrouching, limb, System.nanoTime()));
+			de.levoraweb.cosmetics.cosmetic.Motion mo = de.levoraweb.cosmetics.cosmetic.Physics.update(entity.getUUID(),
+					p.x, p.y, p.z, state.bodyRot, entity.onGround(), state.isCrouching, limb, System.nanoTime());
+			net.minecraft.world.item.ItemStack chest = entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+			mo.elytra = chest.is(net.minecraft.world.item.Items.ELYTRA);
+			mo.chest = !chest.isEmpty() && !mo.elytra;
+			mo.helmet = !entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty();
+			local.levora$setMotion(mo);
 		} catch (Throwable e) {
 			de.levoraweb.cosmetics.cosmetic.CosmeticSubmitter.fail(e);
 		}

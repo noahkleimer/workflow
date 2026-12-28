@@ -15,10 +15,6 @@ import net.minecraft.resources.Identifier;
  * Das eigentliche Zeichnen passiert später im Callback (Submit-Rendering von 26.x).
  */
 public final class CosmeticSubmitter {
-	private static final Identifier WHITE = Identifier.fromNamespaceAndPath("levoracosmetics", "textures/white.png");
-
-	private static final int FRAMES = 6;
-
 	public static void submit(PoseStack poseStack, SubmitNodeCollector collector, int light,
 							  AvatarRenderState state, LocalRenderState s) {
 		// eigene Kopie der Pose: Das Zeichnen passiert später im Frame
@@ -51,20 +47,32 @@ public final class CosmeticSubmitter {
 
 	private static void submitOne(Cosmetic cosmetic, PoseStack poseStack, SubmitNodeCollector collector, int light,
 								  Motion motion, float[][] parts) {
-		float t = motion.t;
-		String name = cosmetic.texture;
-		if (name != null && name.endsWith("_#")) // animierte Textur: Frames _0 bis _5, ~10 Bilder/s
-			name = name.substring(0, name.length() - 1) + Math.floorMod((int) (t * 10f), FRAMES);
-		Identifier tex = name == null ? WHITE
-				: Identifier.fromNamespaceAndPath("levoracosmetics", "textures/" + name + ".png");
-		collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(tex),
-				(pose, consumer) -> {
-					try {
-						CosmeticGeometry.draw(cosmetic, pose, consumer, light, motion, parts);
-					} catch (Throwable e) {
-						fail(e);
-					}
-				});
+		// Elytren hängen am Rücken: Cape und Flügel würden hindurchragen
+		if (motion.elytra && !Preview.active && (cosmetic.slot == Slot.BACK || cosmetic.slot == Slot.WINGS)) return;
+		if (cosmetic.cloth != null) {
+			collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(texture(cosmetic.cloth.texture(motion.t))),
+					(pose, consumer) -> {
+						try {
+							CosmeticGeometry.cloth(cosmetic, pose, consumer, light, motion, parts);
+						} catch (Throwable e) {
+							fail(e);
+						}
+					});
+		}
+		if (cosmetic.model != null && cosmetic.model.quads > 0) {
+			collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(texture(cosmetic.model.texture(motion.t))),
+					(pose, consumer) -> {
+						try {
+							CosmeticGeometry.model(cosmetic, pose, consumer, light, motion, parts);
+						} catch (Throwable e) {
+							fail(e);
+						}
+					});
+		}
+	}
+
+	private static Identifier texture(String name) {
+		return Identifier.fromNamespaceAndPath("levoracosmetics", "textures/cosmetic/" + name + ".png");
 	}
 
 	private static boolean failed;
